@@ -1,0 +1,304 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Deepbox",
+  "projectDescription": "The TypeScript Toolkit for AI & Numerical Computing",
+  "theme": "aspen",
+  "primaryColor": "#2563eb",
+  "lightColor": "#3b82f6",
+  "darkColor": "#1e40af",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "core/types",
+              "core/configuration",
+              "core/dtypes"
+            ]
+          },
+          {
+            "group": "NDArray & Tensors",
+            "pages": [
+              "ndarray/tensor",
+              "ndarray/operations",
+              "ndarray/broadcasting",
+              "ndarray/autograd",
+              "ndarray/sparse"
+            ]
+          },
+          {
+            "group": "Linear Algebra",
+            "pages": [
+              "linalg/decompositions",
+              "linalg/solvers",
+              "linalg/norms"
+            ]
+          },
+          {
+            "group": "DataFrames",
+            "pages": [
+              "dataframe/overview",
+              "dataframe/operations",
+              "dataframe/groupby",
+              "dataframe/io"
+            ]
+          },
+          {
+            "group": "Statistics",
+            "pages": [
+              "stats/descriptive",
+              "stats/correlations",
+              "stats/hypothesis-tests"
+            ]
+          },
+          {
+            "group": "Preprocessing",
+            "pages": [
+              "preprocess/scalers",
+              "preprocess/encoders",
+              "preprocess/splitting"
+            ]
+          },
+          {
+            "group": "Machine Learning",
+            "pages": [
+              "ml/linear",
+              "ml/trees",
+              "ml/ensemble",
+              "ml/svm",
+              "ml/neighbors",
+              "ml/naive-bayes",
+              "ml/clustering",
+              "ml/decomposition"
+            ]
+          },
+          {
+            "group": "Neural Networks",
+            "pages": [
+              "nn/module",
+              "nn/layers",
+              "nn/activations",
+              "nn/losses",
+              "nn/containers"
+            ]
+          },
+          {
+            "group": "Optimization",
+            "pages": [
+              "optim/optimizers",
+              "optim/schedulers"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "metrics/classification",
+              "metrics/regression",
+              "metrics/clustering",
+              "random/distributions",
+              "random/sampling",
+              "datasets/builtin",
+              "datasets/synthetic",
+              "plot/basic",
+              "plot/ml"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Examples",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "examples/quick-start",
+              "examples/tensor-basics",
+              "examples/tensor-operations"
+            ]
+          },
+          {
+            "group": "Data Analysis",
+            "pages": [
+              "examples/data-analysis",
+              "examples/dataframe-basics",
+              "examples/dataframe-groupby"
+            ]
+          },
+          {
+            "group": "Machine Learning",
+            "pages": [
+              "examples/ml-pipeline",
+              "examples/linear-regression",
+              "examples/logistic-regression",
+              "examples/ridge-lasso",
+              "examples/advanced-ml-models",
+              "examples/tree-ensemble-models",
+              "examples/complete-pipeline"
+            ]
+          },
+          {
+            "group": "Neural Networks",
+            "pages": [
+              "examples/neural-network-training",
+              "examples/autograd",
+              "examples/activation-functions",
+              "examples/lr-schedulers"
+            ]
+          },
+          {
+            "group": "Advanced Topics",
+            "pages": [
+              "examples/preprocessing-encoders",
+              "examples/preprocessing-scalers",
+              "examples/statistics",
+              "examples/linear-algebra",
+              "examples/random-sampling",
+              "examples/datasets",
+              "examples/cross-validation",
+              "examples/metrics",
+              "examples/plotting",
+              "examples/sparse-matrices"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core",
+            "pages": [
+              "api/core"
+            ]
+          },
+          {
+            "group": "NDArray",
+            "pages": [
+              "api/ndarray/tensor",
+              "api/ndarray/operations",
+              "api/ndarray/autograd",
+              "api/ndarray/sparse"
+            ]
+          },
+          {
+            "group": "Linear Algebra",
+            "pages": [
+              "api/linalg"
+            ]
+          },
+          {
+            "group": "DataFrame",
+            "pages": [
+              "api/dataframe"
+            ]
+          },
+          {
+            "group": "Statistics",
+            "pages": [
+              "api/stats"
+            ]
+          },
+          {
+            "group": "Preprocessing",
+            "pages": [
+              "api/preprocess"
+            ]
+          },
+          {
+            "group": "Machine Learning",
+            "pages": [
+              "api/ml/linear",
+              "api/ml/trees",
+              "api/ml/ensemble",
+              "api/ml/svm",
+              "api/ml/neighbors",
+              "api/ml/naive-bayes",
+              "api/ml/clustering",
+              "api/ml/decomposition"
+            ]
+          },
+          {
+            "group": "Neural Networks",
+            "pages": [
+              "api/nn/module",
+              "api/nn/layers",
+              "api/nn/activations",
+              "api/nn/losses"
+            ]
+          },
+          {
+            "group": "Optimization",
+            "pages": [
+              "api/optim"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "api/metrics",
+              "api/random",
+              "api/datasets",
+              "api/plot"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "N-dimensional arrays with automatic differentiation",
+    "Comprehensive linear algebra operations (SVD, QR, LU, Cholesky)",
+    "DataFrames and Series for tabular data manipulation",
+    "Classical machine learning models (Linear, Trees, SVM, Ensembles)",
+    "Neural network layers (Linear, Conv, RNN, LSTM, GRU, Attention)",
+    "Optimizers and learning rate schedulers",
+    "Statistical analysis and hypothesis testing",
+    "Data preprocessing (scalers, encoders, cross-validation)",
+    "40+ evaluation metrics for classification, regression, and clustering",
+    "Visualization and plotting (SVG/PNG output)",
+    "Built-in datasets and synthetic data generators",
+    "Zero runtime dependencies, pure TypeScript"
+  ],
+  "publicApiSurface": [
+    "tensor() - Create N-dimensional tensors",
+    "parameter() - Create tensors with gradient tracking",
+    "DataFrame - Tabular data structure with SQL-like operations",
+    "LinearRegression - Linear regression model",
+    "LogisticRegression - Logistic regression classifier",
+    "RandomForestClassifier - Random forest ensemble classifier",
+    "GradientBoostingClassifier - Gradient boosting classifier",
+    "DecisionTreeClassifier - Decision tree classifier",
+    "KNeighborsClassifier - K-nearest neighbors classifier",
+    "LinearSVC - Linear support vector classifier",
+    "GaussianNB - Gaussian Naive Bayes classifier",
+    "KMeans - K-means clustering algorithm",
+    "PCA - Principal component analysis",
+    "Sequential - Neural network container",
+    "Linear - Fully connected neural network layer",
+    "Conv1d/Conv2d - Convolutional layers",
+    "RNN/LSTM/GRU - Recurrent network layers",
+    "MultiheadAttention - Multi-head attention mechanism",
+    "Adam - Adam optimizer",
+    "SGD - Stochastic gradient descent optimizer",
+    "StandardScaler - Feature standardization",
+    "OneHotEncoder - Categorical encoding",
+    "trainTestSplit() - Train/test data splitting",
+    "accuracy() - Classification accuracy metric",
+    "f1Score() - F1 score metric",
+    "svd() - Singular value decomposition",
+    "qr() - QR decomposition",
+    "eig() - Eigenvalue decomposition",
+    "solve() - Linear system solver"
+  ]
+}
