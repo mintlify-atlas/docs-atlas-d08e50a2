@@ -1,0 +1,194 @@
+---
+title: Decision Trees
+description: API reference for decision tree models
+---
+
+## DecisionTreeClassifier
+
+Decision Tree Classifier using CART algorithm.
+
+A non-parametric supervised learning method that learns simple decision rules inferred from data features using Gini impurity for classification.
+
+### Constructor
+
+```typescript
+new DecisionTreeClassifier(options?: {
+  maxDepth?: number;
+  minSamplesSplit?: number;
+  minSamplesLeaf?: number;
+  maxFeatures?: number;
+  randomState?: number;
+})
+```
+
+<ParamField path="options.maxDepth" type="number" default="10">
+  Maximum depth of the tree. Must be an integer >= 1.
+</ParamField>
+
+<ParamField path="options.minSamplesSplit" type="number" default="2">
+  Minimum samples required to split an internal node. Must be >= 2.
+</ParamField>
+
+<ParamField path="options.minSamplesLeaf" type="number" default="1">
+  Minimum samples required to be at a leaf node. Must be >= 1.
+</ParamField>
+
+<ParamField path="options.maxFeatures" type="number">
+  Number of features to consider when looking for the best split. If not set, all features are considered.
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Random seed for reproducibility.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Build a decision tree classifier from the training set.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target class labels of shape (n_samples,)
+</ParamField>
+
+#### predict()
+
+Predict class labels for samples.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+Returns predicted class labels of shape (n_samples,)
+
+#### predictProba()
+
+Predict class probabilities for samples.
+
+```typescript
+predictProba(X: Tensor): Tensor
+```
+
+Returns class probability matrix of shape (n_samples, n_classes)
+
+#### score()
+
+Return the mean accuracy on the given test data and labels.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Properties
+
+- `classes`: Unique class labels discovered during fitting
+
+### Example
+
+```typescript
+import { DecisionTreeClassifier } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8]]);
+const y = tensor([0, 0, 1, 1]);
+
+const clf = new DecisionTreeClassifier({ maxDepth: 3 });
+clf.fit(X, y);
+const predictions = clf.predict(X);
+```
+
+---
+
+## DecisionTreeRegressor
+
+Decision Tree Regressor using CART algorithm.
+
+Uses MSE reduction to find optimal splits for regression tasks.
+
+### Constructor
+
+```typescript
+new DecisionTreeRegressor(options?: {
+  maxDepth?: number;
+  minSamplesSplit?: number;
+  minSamplesLeaf?: number;
+  maxFeatures?: number;
+  randomState?: number;
+})
+```
+
+<ParamField path="options.maxDepth" type="number" default="10">
+  Maximum depth of the tree.
+</ParamField>
+
+<ParamField path="options.minSamplesSplit" type="number" default="2">
+  Minimum samples required to split.
+</ParamField>
+
+<ParamField path="options.minSamplesLeaf" type="number" default="1">
+  Minimum samples at leaf node.
+</ParamField>
+
+<ParamField path="options.maxFeatures" type="number">
+  Number of features to consider for best split.
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Random seed for reproducibility.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Build a decision tree regressor from the training set.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target values of shape (n_samples,)
+</ParamField>
+
+#### predict()
+
+Predict target values for samples.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+Returns predicted values of shape (n_samples,)
+
+#### score()
+
+Return the R² score on the given test data.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+R² = 1 - SS_res / SS_tot. Best possible score is 1.0.
+
+### Example
+
+```typescript
+import { DecisionTreeRegressor } from 'deepbox/ml';
+
+const reg = new DecisionTreeRegressor({ maxDepth: 5 });
+reg.fit(X_train, y_train);
+const predictions = reg.predict(X_test);
+```

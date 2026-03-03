@@ -1,0 +1,247 @@
+---
+title: Random Sampling & Distributions
+description: Generate random numbers from various probability distributions for simulations and data generation
+---
+
+Learn how to generate random samples from different probability distributions for Monte Carlo methods, simulations, and synthetic data generation.
+
+## Overview
+
+Deepbox provides functions for:
+
+- **Basic Random**: uniform, normal, integers
+- **Discrete Distributions**: binomial, Poisson
+- **Continuous Distributions**: exponential, gamma, beta
+- **Reproducibility**: seed control
+
+## Setting a Seed
+
+Ensure reproducible results:
+
+```typescript
+import { setSeed } from "deepbox/random";
+
+setSeed(42);
+console.log("Random seed set to 42 for reproducibility");
+```
+
+## Uniform Distribution
+
+### Standard Uniform [0, 1)
+
+```typescript
+import { rand } from "deepbox/random";
+
+const samples = rand([5]);
+console.log(samples.toString());
+// Output: 5 random numbers between 0 and 1
+```
+
+### Custom Uniform [a, b]
+
+```typescript
+import { uniform } from "deepbox/random";
+
+const customUniform = uniform(-5, 5, [6]);
+console.log(customUniform.toString());
+// Output: 6 random numbers between -5 and 5
+```
+
+## Normal Distribution
+
+### Standard Normal (μ=0, σ=1)
+
+```typescript
+import { randn } from "deepbox/random";
+
+const normalSamples = randn([5]);
+console.log(normalSamples.toString());
+// Output: 5 samples from standard normal distribution
+```
+
+### Custom Normal (μ, σ)
+
+```typescript
+import { normal } from "deepbox/random";
+
+// IQ scores: mean=100, std=15
+const iqScores = normal(100, 15, [6]);
+console.log(iqScores.toString());
+// Output: 6 IQ scores around 100
+```
+
+## Random Integers
+
+Generate random integers in a range:
+
+```typescript
+import { randint } from "deepbox/random";
+
+const dice = randint(1, 7, [10]);
+console.log(dice.toString());
+// Output: 10 dice rolls (1-6)
+
+const indices = randint(0, 100, [8]);
+console.log(indices.toString());
+// Output: 8 random indices from 0-99
+```
+
+## Binomial Distribution
+
+Number of successes in n trials:
+
+```typescript
+import { binomial } from "deepbox/random";
+
+// Flip 10 coins 8 times
+const coinFlips = binomial(10, 0.5, [8]);
+console.log(coinFlips.toString());
+console.log("(Number of heads in 10 coin flips)");
+
+// Clinical trial with 20 patients, 30% success rate
+const successes = binomial(20, 0.3, [5]);
+console.log(successes.toString());
+```
+
+## Poisson Distribution
+
+Number of events in fixed interval:
+
+```typescript
+import { poisson } from "deepbox/random";
+
+// Average 3 customers per hour
+const customers = poisson(3, [8]);
+console.log(customers.toString());
+console.log("(Number of customers per hour)");
+
+// Average 5 emails per day
+const emails = poisson(5, [10]);
+console.log(emails.toString());
+```
+
+## Exponential Distribution
+
+Time between events:
+
+```typescript
+import { exponential } from "deepbox/random";
+
+// Time between arrivals (scale=2 minutes)
+const waitTimes = exponential(2, [6]);
+console.log(waitTimes.toString());
+console.log("(Time between events in minutes)");
+```
+
+### Applications
+
+- **Reliability**: Time until failure
+- **Queuing**: Time between customer arrivals
+- **Radioactive decay**: Time between emissions
+
+## Gamma Distribution
+
+Sum of exponential random variables:
+
+```typescript
+import { gamma } from "deepbox/random";
+
+const gammaSamples = gamma(2, 2, [6]);
+console.log(gammaSamples.toString());
+```
+
+### Applications
+
+- **Modeling**: Wait times, insurance claims
+- **Bayesian statistics**: Prior distributions
+
+## Beta Distribution
+
+Values between 0 and 1:
+
+```typescript
+import { beta } from "deepbox/random";
+
+// α=2, β=5 gives distribution skewed left
+const betaSamples = beta(2, 5, [6]);
+console.log(betaSamples.toString());
+console.log("(Values between 0 and 1)");
+```
+
+### Applications
+
+- **Probabilities**: Model uncertainty about probabilities
+- **Proportions**: Model percentages and ratios
+- **Bayesian inference**: Conjugate prior for binomial
+
+## Practical Examples
+
+### Monte Carlo Simulation
+
+Estimate π using random sampling:
+
+```typescript
+import { uniform } from "deepbox/random";
+import { setSeed } from "deepbox/random";
+
+setSeed(42);
+
+// Generate random points in unit square
+const n = 10000;
+const x = uniform(0, 1, [n]);
+const y = uniform(0, 1, [n]);
+
+// Count points inside unit circle
+let inside = 0;
+for (let i = 0; i < n; i++) {
+  if (x.data[i] ** 2 + y.data[i] ** 2 <= 1) {
+    inside++;
+  }
+}
+
+// Estimate π
+const piEstimate = 4 * inside / n;
+console.log(`π estimate: ${piEstimate.toFixed(4)}`);
+console.log(`Actual π: ${Math.PI.toFixed(4)}`);
+```
+
+### Generate Synthetic Dataset
+
+```typescript
+import { normal, randint } from "deepbox/random";
+import { tensor } from "deepbox/ndarray";
+
+// Generate classification data
+const nSamples = 100;
+
+// Feature 1: heights (cm)
+const heights = normal(170, 10, [nSamples]);
+
+// Feature 2: weights (kg)
+const weights = normal(70, 15, [nSamples]);
+
+// Target: binary classification
+const labels = randint(0, 2, [nSamples]);
+
+console.log(`Generated ${nSamples} samples`);
+console.log(`Features shape: ${nSamples} x 2`);
+console.log(`Labels: binary (0 or 1)`);
+```
+
+## Distribution Quick Reference
+
+| Distribution | Use Case | Parameters |
+|-------------|----------|------------|
+| Uniform | Equal probability | min, max |
+| Normal | Natural variation | mean, std |
+| Binomial | Success/failure trials | n, p |
+| Poisson | Count events | λ (rate) |
+| Exponential | Time between events | scale |
+| Gamma | Sum of exponentials | shape, scale |
+| Beta | Probabilities [0,1] | α, β |
+
+## Next Steps
+
+- Use [datasets](/examples/datasets) for built-in data generators
+- Analyze distributions with [statistics](/examples/statistics)
+- Visualize samples with [plotting](/examples/plotting)

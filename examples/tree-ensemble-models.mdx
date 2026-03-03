@@ -1,0 +1,237 @@
+---
+title: Tree and Ensemble Models
+description: Decision Trees, Random Forests, Gradient Boosting, and Support Vector Machines for classification and regression
+---
+
+Tree-based and ensemble models are powerful algorithms that can capture non-linear relationships and complex patterns in data.
+
+## Overview
+
+Learn how to:
+- Build Decision Trees for classification and regression
+- Use Random Forests to reduce overfitting
+- Apply Gradient Boosting for high-performance models
+- Train Support Vector Machines (SVM) for linear problems
+- Compare model performance across different algorithms
+
+## Decision Tree Classifier
+
+Trees split data based on feature values to create decision rules.
+
+```typescript
+import { loadIris } from "deepbox/datasets";
+import { accuracy } from "deepbox/metrics";
+import { DecisionTreeClassifier } from "deepbox/ml";
+import { trainTestSplit } from "deepbox/preprocess";
+
+const iris = loadIris();
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(iris.data, iris.target, {
+  testSize: 0.2,
+  randomState: 42,
+});
+
+const dtc = new DecisionTreeClassifier({ maxDepth: 5, minSamplesSplit: 2 });
+dtc.fit(XTrain, yTrain);
+const dtcPred = dtc.predict(XTest);
+
+console.log("Decision Tree Accuracy:", accuracy(yTest, dtcPred).toFixed(4));
+```
+
+### Parameters:
+- `maxDepth`: Maximum depth of the tree (prevents overfitting)
+- `minSamplesSplit`: Minimum samples required to split a node
+
+## Random Forest Classifier
+
+Ensemble of decision trees that vote on the final prediction.
+
+```typescript
+import { RandomForestClassifier } from "deepbox/ml";
+
+const rfc = new RandomForestClassifier({
+  nEstimators: 50,
+  maxDepth: 5,
+  randomState: 42,
+});
+rfc.fit(XTrain, yTrain);
+const rfcPred = rfc.predict(XTest);
+
+console.log("Random Forest Accuracy:", accuracy(yTest, rfcPred).toFixed(4));
+```
+
+### Why Random Forests?
+- Reduce overfitting compared to single trees
+- More robust to noise and outliers
+- Provide feature importance estimates
+- Generally better performance than individual trees
+
+## Gradient Boosting Classifier
+
+Sequentially builds trees to correct errors of previous trees.
+
+```typescript
+import { slice } from "deepbox/ndarray";
+import { GradientBoostingClassifier } from "deepbox/ml";
+
+// Binary classification example (classes 0 and 1)
+const XBin = slice(iris.data, { start: 0, end: 100 });
+const yBin = slice(iris.target, { start: 0, end: 100 });
+const [XBinTrain, XBinTest, yBinTrain, yBinTest] = trainTestSplit(XBin, yBin, {
+  testSize: 0.2,
+  randomState: 42,
+});
+
+const gbc = new GradientBoostingClassifier({
+  nEstimators: 50,
+  learningRate: 0.1,
+  maxDepth: 3,
+});
+gbc.fit(XBinTrain, yBinTrain);
+const gbcPred = gbc.predict(XBinTest);
+
+console.log("Gradient Boosting Accuracy:", accuracy(yBinTest, gbcPred).toFixed(4));
+```
+
+### Key Parameters:
+- `nEstimators`: Number of boosting stages
+- `learningRate`: Shrinks contribution of each tree
+- `maxDepth`: Maximum depth of individual trees
+
+## Linear Support Vector Classifier
+
+Finds the optimal hyperplane to separate classes.
+
+```typescript
+import { LinearSVC } from "deepbox/ml";
+
+const svc = new LinearSVC({ C: 1.0 });
+svc.fit(XBinTrain, yBinTrain);
+const svcPred = svc.predict(XBinTest);
+
+console.log("Linear SVC Accuracy:", accuracy(yBinTest, svcPred).toFixed(4));
+```
+
+### Parameter:
+- `C`: Regularization parameter (lower = more regularization)
+
+## Regression Models
+
+All classifiers have regression counterparts for predicting continuous values.
+
+```typescript
+import { mse, r2Score } from "deepbox/metrics";
+import {
+  DecisionTreeRegressor,
+  RandomForestRegressor,
+  GradientBoostingRegressor,
+  LinearSVR,
+} from "deepbox/ml";
+import { tensor } from "deepbox/ndarray";
+
+// Synthetic regression data
+const XReg = tensor([
+  [1, 2], [2, 3], [3, 4], [4, 5], [5, 6],
+  [6, 7], [7, 8], [8, 9], [9, 10], [10, 11],
+  [1, 3], [2, 5], [3, 2], [4, 1], [5, 4],
+  [6, 3], [7, 6], [8, 5], [9, 8], [10, 7],
+]);
+const yReg = tensor([5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 7, 12, 7, 6, 13, 12, 19, 18, 25, 24]);
+
+const [XRegTrain, XRegTest, yRegTrain, yRegTest] = trainTestSplit(XReg, yReg, {
+  testSize: 0.2,
+  randomState: 42,
+});
+
+// Decision Tree Regressor
+const dtr = new DecisionTreeRegressor({ maxDepth: 5 });
+dtr.fit(XRegTrain, yRegTrain);
+const dtrPred = dtr.predict(XRegTest);
+console.log("Decision Tree - MSE:", mse(yRegTest, dtrPred).toFixed(4));
+console.log("Decision Tree - R²:", r2Score(yRegTest, dtrPred).toFixed(4));
+
+// Random Forest Regressor
+const rfr = new RandomForestRegressor({
+  nEstimators: 50,
+  maxDepth: 5,
+  randomState: 42,
+});
+rfr.fit(XRegTrain, yRegTrain);
+const rfrPred = rfr.predict(XRegTest);
+console.log("Random Forest - MSE:", mse(yRegTest, rfrPred).toFixed(4));
+console.log("Random Forest - R²:", r2Score(yRegTest, rfrPred).toFixed(4));
+
+// Gradient Boosting Regressor
+const gbr = new GradientBoostingRegressor({
+  nEstimators: 50,
+  learningRate: 0.1,
+  maxDepth: 3,
+});
+gbr.fit(XRegTrain, yRegTrain);
+const gbrPred = gbr.predict(XRegTest);
+console.log("Gradient Boosting - MSE:", mse(yRegTest, gbrPred).toFixed(4));
+console.log("Gradient Boosting - R²:", r2Score(yRegTest, gbrPred).toFixed(4));
+
+// Linear SVR
+const svr = new LinearSVR({ C: 1.0 });
+svr.fit(XRegTrain, yRegTrain);
+const svrPred = svr.predict(XRegTest);
+console.log("Linear SVR - MSE:", mse(yRegTest, svrPred).toFixed(4));
+console.log("Linear SVR - R²:", r2Score(yRegTest, svrPred).toFixed(4));
+```
+
+## Model Comparison
+
+| Model | Pros | Cons | Best For |
+|-------|------|------|----------|
+| **Decision Tree** | Interpretable, fast | Prone to overfitting | Simple problems, feature analysis |
+| **Random Forest** | Robust, accurate | Slower, less interpretable | Most tabular data problems |
+| **Gradient Boosting** | High accuracy | Slower training, tuning needed | Competitions, maximum performance |
+| **Linear SVM** | Fast, effective | Only linear boundaries | High-dimensional linear problems |
+
+## When to Use Each Model
+
+### Use Decision Trees when:
+- Interpretability is critical
+- You need to explain decisions to non-technical stakeholders
+- The problem is relatively simple
+
+### Use Random Forests when:
+- You want a good baseline quickly
+- Data has noise or outliers
+- You need feature importance
+- Computational resources allow
+
+### Use Gradient Boosting when:
+- Maximum accuracy is needed
+- You have time to tune hyperparameters
+- You're in a competition or production setting
+- Computational cost is acceptable
+
+### Use SVMs when:
+- Data is high-dimensional
+- Classes are linearly separable
+- You need a fast, simple model
+- Data is already scaled
+
+## Hyperparameter Tuning Tips
+
+### Decision Trees & Random Forests:
+- Start with `maxDepth=5-10`
+- Increase `nEstimators` (50-200) for Random Forests
+- Use `minSamplesSplit=2-10` to control splits
+
+### Gradient Boosting:
+- Start with `learningRate=0.1` and `nEstimators=100`
+- Lower learning rate requires more estimators
+- Keep `maxDepth=3-5` for individual trees
+
+### SVMs:
+- Try `C` values: 0.1, 1.0, 10.0
+- Always scale features first
+- Use linear SVM for high dimensions
+
+## Next Steps
+
+- Explore [Advanced ML Models](/examples/advanced-ml-models) for KNN, PCA, and Naive Bayes
+- Learn about [Complete ML Pipeline](/examples/complete-pipeline) for production workflows
+- Try [Ridge and Lasso](/examples/ridge-lasso) for regularized linear models

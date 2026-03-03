@@ -1,0 +1,323 @@
+---
+title: DataFrame Operations
+description: Filter, sort, merge, and join operations for data manipulation
+---
+
+## Filtering
+
+Filter rows based on conditions using a predicate function:
+
+```ts
+import { DataFrame } from 'deepbox/dataframe';
+
+const df = new DataFrame({
+  name: ['Alice', 'Bob', 'Charlie', 'Diana'],
+  age: [25, 30, 35, 28],
+  score: [85.5, 92.0, 78.5, 88.0]
+});
+
+// Filter by age
+const adults = df.filter(row => row.age >= 30);
+// Returns rows for Bob and Charlie
+
+// Complex conditions
+const highScorers = df.filter(row => row.score > 80 && row.age < 30);
+// Returns rows for Alice and Diana
+```
+
+The predicate function receives a row object with all column values and should return `true` for rows to keep.
+
+## Sorting
+
+Sort by one or more columns:
+
+```ts
+// Sort by single column (ascending)
+const sorted = df.sort('age');
+
+// Sort descending
+const sorted = df.sort('age', false);
+
+// Sort by multiple columns
+const sorted = df.sort(['age', 'score']);
+```
+
+Sorting creates a new DataFrame with rows reordered. The index is preserved and reordered along with the data.
+
+### Sorting Behavior
+
+- Numbers: Natural numeric ordering (NaN values sort to the end)
+- Strings: Locale-aware string comparison
+- Mixed types: Converted to strings for comparison
+
+## SQL-Style Joins
+
+Join two DataFrames using a common key column:
+
+```ts
+const customers = new DataFrame({
+  id: [1, 2, 3],
+  name: ['Alice', 'Bob', 'Charlie']
+});
+
+const orders = new DataFrame({
+  id: [1, 1, 2, 4],
+  product: ['Laptop', 'Mouse', 'Keyboard', 'Monitor']
+});
+```
+
+### Inner Join
+
+Only rows with matching keys in both DataFrames:
+
+```ts
+const inner = customers.join(orders, 'id', 'inner');
+// Result:
+// id | name    | product
+//  1 | Alice   | Laptop
+//  1 | Alice   | Mouse
+//  2 | Bob     | Keyboard
+```
+
+### Left Join
+
+All rows from left DataFrame, matched rows from right (nulls for non-matches):
+
+```ts
+const left = customers.join(orders, 'id', 'left');
+// Result:
+// id | name    | product
+//  1 | Alice   | Laptop
+//  1 | Alice   | Mouse
+//  2 | Bob     | Keyboard
+//  3 | Charlie | null
+```
+
+### Right Join
+
+All rows from right DataFrame, matched rows from left:
+
+```ts
+const right = customers.join(orders, 'id', 'right');
+// Result:
+// id | name    | product
+//  1 | Alice   | Laptop
+//  1 | Alice   | Mouse
+//  2 | Bob     | Keyboard
+//  4 | null    | Monitor
+```
+
+### Outer Join
+
+All rows from both DataFrames (nulls for non-matches):
+
+```ts
+const outer = customers.join(orders, 'id', 'outer');
+// Result:
+// id | name    | product
+//  1 | Alice   | Laptop
+//  1 | Alice   | Mouse
+//  2 | Bob     | Keyboard
+//  3 | Charlie | null
+//  4 | null    | Monitor
+```
+
+### Performance
+
+Joins use a hash join algorithm with O(n + m) time complexity, making them efficient for large datasets.
+
+## Merge
+
+Merge is more flexible than join - it supports different column names for join keys:
+
+```ts
+const employees = new DataFrame({
+  emp_id: [1, 2, 3],
+  name: ['Alice', 'Bob', 'Charlie']
+});
+
+const salaries = new DataFrame({
+  employee_id: [1, 2, 4],
+  salary: [50000, 60000, 55000]
+});
+
+// Merge on different column names
+const result = employees.merge(salaries, {
+  left_on: 'emp_id',
+  right_on: 'employee_id',
+  how: 'left'
+});
+// Result:
+// emp_id | name    | employee_id | salary
+//   1    | Alice   |      1      | 50000
+//   2    | Bob     |      2      | 60000
+//   3    | Charlie |     null    | null
+```
+
+### Merge Options
+
+```ts
+df1.merge(df2, {
+  on: 'id',              // Same column name in both
+  left_on: 'emp_id',     // Column in left DataFrame
+  right_on: 'employee_id', // Column in right DataFrame
+  how: 'inner',          // 'inner', 'left', 'right', 'outer'
+  suffixes: ['_x', '_y'] // Suffix for duplicate column names
+});
+```
+
+### Handling Column Conflicts
+
+When both DataFrames have columns with the same name (other than the join key), suffixes are added:
+
+```ts
+const df1 = new DataFrame({ id: [1, 2], value: [10, 20] });
+const df2 = new DataFrame({ id: [1, 2], value: [30, 40] });
+
+const merged = df1.merge(df2, { on: 'id' });
+// Result:
+// id | value_x | value_y
+//  1 |   10    |   30
+//  2 |   20    |   40
+```
+
+## Concatenation
+
+Combine DataFrames along rows or columns:
+
+### Concatenate Rows
+
+```ts
+const df1 = new DataFrame({ a: [1, 2], b: [3, 4] });
+const df2 = new DataFrame({ a: [5, 6], b: [7, 8] });
+
+const combined = df1.concat(df2, 'rows');
+// Result: 4 rows, 2 columns
+// Index is reset to [0, 1, 2, 3]
+```
+
+### Concatenate Columns
+
+```ts
+const df1 = new DataFrame({ a: [1, 2] });
+const df2 = new DataFrame({ b: [3, 4] });
+
+const combined = df1.concat(df2, 'columns');
+// Result: 2 rows, 2 columns
+// Indices are aligned (union of both indices)
+```
+
+## Duplicate Handling
+
+Identify and remove duplicate rows:
+
+```ts
+const df = new DataFrame({
+  a: [1, 1, 2, 2, 3],
+  b: [3, 3, 4, 5, 6]
+});
+
+// Remove duplicates (keep first occurrence)
+const unique = df.drop_duplicates();
+
+// Keep last occurrence
+const unique = df.drop_duplicates(undefined, 'last');
+
+// Remove all duplicates (keep only unique rows)
+const unique = df.drop_duplicates(undefined, false);
+
+// Check specific columns for duplicates
+const unique = df.drop_duplicates(['a']);
+
+// Get boolean mask of duplicate rows
+const mask = df.duplicated();
+```
+
+## Pivoting and Melting
+
+### Pivot
+
+Reshape data from long to wide format:
+
+```ts
+const df = new DataFrame({
+  country: ['USA', 'USA', 'Canada', 'Canada'],
+  year: [2010, 2011, 2010, 2011],
+  gdp: [14.5, 15.5, 1.6, 1.8]
+});
+
+const pivoted = df.pivot('country', 'year', 'gdp');
+// Result:
+//         | 2010 | 2011
+// USA     | 14.5 | 15.5
+// Canada  | 1.6  | 1.8
+```
+
+### Melt
+
+Reshape data from wide to long format:
+
+```ts
+const df = new DataFrame({
+  id: ['a', 'b'],
+  x: [1, 2],
+  y: [3, 4]
+});
+
+const melted = df.melt(['id'], ['x', 'y'], 'variable', 'value');
+// Result:
+// id | variable | value
+//  a |    x     |   1
+//  a |    y     |   3
+//  b |    x     |   2
+//  b |    y     |   4
+```
+
+## Index Operations
+
+### Reset Index
+
+```ts
+const df = new DataFrame(
+  { a: [1, 2] },
+  { index: ['x', 'y'] }
+);
+
+// Reset to numeric index, add old index as column
+const reset = df.reset_index();
+// index | a
+//   0   | 1
+//   1   | 2
+// (with 'index' column: ['x', 'y'])
+
+// Reset without keeping old index
+const reset = df.reset_index(true);
+```
+
+### Set Index
+
+```ts
+const df = new DataFrame({
+  id: ['a', 'b', 'c'],
+  value: [1, 2, 3]
+});
+
+const indexed = df.set_index('id');
+// Index becomes ['a', 'b', 'c']
+// 'id' column is removed (default)
+```
+
+## Renaming
+
+```ts
+const df = new DataFrame({ a: [1, 2], b: [3, 4] });
+
+// Rename specific columns
+const renamed = df.rename({ a: 'x', b: 'y' }, 1);
+
+// Rename with function
+const renamed = df.rename(name => name.toUpperCase(), 1);
+
+// Rename index labels
+const renamed = df.rename({ 0: 'first', 1: 'second' }, 0);
+```

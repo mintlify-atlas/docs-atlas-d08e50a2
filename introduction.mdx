@@ -1,0 +1,169 @@
+---
+title: Introduction
+description: A comprehensive, type-safe TypeScript toolkit for AI, machine learning, and numerical computing
+---
+
+# Welcome to Deepbox
+
+Deepbox is a comprehensive, type-safe TypeScript library that unifies numerical computing, tabular data workflows, and machine learning into a single modular package. **Zero runtime dependencies. 4,344 tests. Production-ready.**
+
+<Note>
+Deepbox requires Node.js >= 24.13.0 for optimal performance with modern JavaScript features.
+</Note>
+
+## Why Deepbox?
+
+<CardGroup cols={2}>
+  <Card title="Type-safe by design" icon="shield-check">
+    Full TypeScript support with comprehensive type definitions for every operation. Catch errors at compile time, not runtime.
+  </Card>
+  
+  <Card title="Zero dependencies" icon="feather">
+    Pure TypeScript implementation with no external dependencies. Easy to audit, deploy, and maintain.
+  </Card>
+  
+  <Card title="Modular architecture" icon="cube">
+    Import only what you need. Tree-shaking support ensures minimal bundle sizes for web applications.
+  </Card>
+  
+  <Card title="Production-ready" icon="rocket">
+    Battle-tested with 4,344 tests covering edge cases. Used in real-world ML and data science projects.
+  </Card>
+</CardGroup>
+
+## Key features
+
+### N-dimensional arrays and automatic differentiation
+
+Deepbox provides powerful tensor operations with automatic differentiation for building neural networks:
+
+- **90+ operations**: arithmetic, trigonometric, logical, reductions, sorting, manipulation
+- **Automatic differentiation**: `GradTensor` with reverse-mode backpropagation
+- **Broadcasting**: full broadcasting semantics compatible with NumPy
+- **Multiple dtypes**: float32, float64, int32, int64, uint8, bool, string
+- **Sparse matrices**: CSR format with arithmetic and matrix operations
+
+### DataFrames and tabular data
+
+Work with structured data using a familiar DataFrame API:
+
+- **Tabular operations**: filtering, grouping, joining, merging, pivoting, sorting
+- **CSV I/O**: read and write CSV files with automatic type inference
+- **Descriptive statistics**: `describe()`, value counts, correlation matrices
+
+### Machine learning
+
+Complete suite of classical ML algorithms:
+
+- **Linear models**: LinearRegression, Ridge, Lasso, LogisticRegression
+- **Tree-based**: DecisionTreeClassifier/Regressor, RandomForestClassifier/Regressor
+- **Ensemble**: GradientBoostingClassifier/Regressor
+- **SVM**: LinearSVC, LinearSVR
+- **Neighbors**: KNeighborsClassifier, KNeighborsRegressor
+- **Naive Bayes**: GaussianNB
+- **Clustering**: KMeans, DBSCAN
+- **Dimensionality reduction**: PCA, t-SNE
+
+### Neural networks
+
+Build and train deep learning models:
+
+- **Layers**: Linear, Conv1d, Conv2d, MaxPool2d, AvgPool2d
+- **Recurrent**: RNN, LSTM, GRU
+- **Attention**: MultiheadAttention, TransformerEncoderLayer
+- **Normalization**: BatchNorm1d, LayerNorm
+- **Regularization**: Dropout
+- **Activations**: ReLU, Sigmoid, Tanh, GELU, Mish, Swish, Softmax, and more
+- **Losses**: mseLoss, maeLoss, crossEntropyLoss, and more
+
+### Optimization and preprocessing
+
+- **Optimizers**: SGD (with momentum), Adam, AdamW, Nadam, RMSprop, Adagrad, AdaDelta
+- **LR Schedulers**: StepLR, CosineAnnealingLR, OneCycleLR, ReduceLROnPlateau, and more
+- **Scalers**: StandardScaler, MinMaxScaler, RobustScaler, PowerTransformer
+- **Encoders**: LabelEncoder, OneHotEncoder, OrdinalEncoder
+- **Cross-validation**: KFold, StratifiedKFold, trainTestSplit
+
+### Linear algebra and statistics
+
+- **Decompositions**: SVD, QR, LU, Cholesky, Eigenvalue (eig, eigh, eigvals, eigvalsh)
+- **Solvers**: `solve()`, `lstsq()`, `solveTriangular()`
+- **Statistics**: mean, median, variance, std, skewness, kurtosis, quantile
+- **Hypothesis tests**: t-tests, ANOVA, chi-square, Shapiro-Wilk, Mann-Whitney U, KS test
+
+## Performance
+
+Despite being pure TypeScript, Deepbox delivers **competitive performance** against Python libraries backed by C/Fortran:
+
+- **542 benchmarks** across 10 categories vs NumPy, Pandas, scikit-learn, SciPy
+- **193 wins** where Deepbox is faster
+- **Standout results**: 9963x faster bar plots, 54x faster transpose, 37x faster KNN training
+
+Deepbox excels at memory-layout operations and high-level workflows where V8's JIT compiler can optimize effectively.
+
+<Tip>
+For detailed benchmark results, see the [benchmarks/RESULTS.md](https://github.com/jehaad1/Deepbox/blob/main/benchmarks/RESULTS.md) file in the repository.
+</Tip>
+
+## Module overview
+
+| Module | Description |
+| --- | --- |
+| `deepbox/core` | Types, errors, validation, dtype helpers, configuration |
+| `deepbox/ndarray` | N-D tensors with autograd, broadcasting, 90+ ops, sparse matrices |
+| `deepbox/linalg` | SVD, QR, LU, Cholesky, eigenvalue decomposition, solvers, norms |
+| `deepbox/dataframe` | DataFrame + Series with 50+ operations, CSV I/O |
+| `deepbox/stats` | Descriptive stats, correlations, hypothesis tests |
+| `deepbox/metrics` | 40+ ML metrics (classification, regression, clustering) |
+| `deepbox/preprocess` | Scalers, encoders, normalizers, cross-validation splits |
+| `deepbox/ml` | Classical ML (Linear, Ridge, Lasso, Trees, SVM, KNN, Ensembles) |
+| `deepbox/nn` | Neural networks (Linear, Conv, RNN/LSTM/GRU, Attention, Normalization) |
+| `deepbox/optim` | Optimizers (SGD, Adam, AdamW, RMSprop, etc.) + LR schedulers |
+| `deepbox/random` | Distributions (uniform, normal, binomial, gamma, beta, etc.) + sampling |
+| `deepbox/datasets` | Built-in datasets (Iris, Digits, Breast Cancer, etc.) + synthetic generators |
+| `deepbox/plot` | SVG/PNG plotting (scatter, line, bar, hist, heatmap, contour, ML plots) |
+
+## Quick example
+
+Here's a taste of what you can do with Deepbox:
+
+```typescript
+import { tensor, add, parameter } from "deepbox/ndarray";
+import { DataFrame } from "deepbox/dataframe";
+import { LinearRegression } from "deepbox/ml";
+
+// Tensor operations with broadcasting
+const a = tensor([[1, 2], [3, 4]]);
+const b = tensor([[5, 6], [7, 8]]);
+const c = add(a, b); // tensor([[6, 8], [10, 12]])
+
+// Automatic differentiation
+const x = parameter([2, 3]);
+const y = x.mul(x).sum();
+y.backward();
+// x.grad -> tensor([4, 6])
+
+// DataFrame operations
+const df = new DataFrame({
+  name: ["Alice", "Bob", "Charlie"],
+  age: [25, 30, 35],
+  score: [85, 90, 78],
+});
+
+// Machine learning
+const model = new LinearRegression();
+model.fit(XTrain, yTrain);
+const predictions = model.predict(XTest);
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Get started by installing Deepbox in your project
+  </Card>
+  
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Build your first ML model in 5 minutes
+  </Card>
+</CardGroup>

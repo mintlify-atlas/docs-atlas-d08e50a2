@@ -1,0 +1,162 @@
+---
+title: Installation
+description: Install Deepbox using your preferred package manager
+---
+
+# Installation
+
+Installing Deepbox is straightforward with any modern JavaScript package manager. The library has **zero runtime dependencies** and works in both Node.js and browser environments.
+
+## Requirements
+
+Before installing Deepbox, ensure you have the following:
+
+- **Node.js** >= 24.13.0
+- A package manager (npm, yarn, pnpm, or bun)
+
+<Note>
+Deepbox requires Node.js 24.13.0 or higher to take advantage of modern JavaScript features and optimal V8 performance.
+</Note>
+
+## Package managers
+
+Choose your preferred package manager to install Deepbox:
+
+<CodeGroup>
+```bash npm
+npm install deepbox
+```
+
+```bash yarn
+yarn add deepbox
+```
+
+```bash pnpm
+pnpm add deepbox
+```
+
+```bash bun
+bun add deepbox
+```
+</CodeGroup>
+
+## Verify installation
+
+After installation, verify that Deepbox is working correctly:
+
+```typescript
+import { tensor } from "deepbox/ndarray";
+
+const t = tensor([1, 2, 3, 4, 5]);
+console.log(t.shape); // [5]
+console.log(t.dtype); // float32
+```
+
+If this runs without errors, you're ready to start using Deepbox!
+
+## Import patterns
+
+Deepbox supports multiple import patterns to suit your workflow:
+
+### Per-module imports (recommended)
+
+Import only the modules you need for optimal tree-shaking and smaller bundle sizes:
+
+```typescript
+import { tensor, add, mul } from "deepbox/ndarray";
+import { DataFrame } from "deepbox/dataframe";
+import { LinearRegression } from "deepbox/ml";
+import { StandardScaler } from "deepbox/preprocess";
+```
+
+### Namespace imports
+
+Use namespaces for better code organization:
+
+```typescript
+import * as db from "deepbox";
+
+const t = db.ndarray.tensor([1, 2, 3]);
+const df = new db.dataframe.DataFrame({ col: [1, 2, 3] });
+```
+
+### Module-specific imports
+
+Import entire modules when you need multiple functions:
+
+```typescript
+import * as nd from "deepbox/ndarray";
+import * as ml from "deepbox/ml";
+
+const x = nd.tensor([[1, 2], [3, 4]]);
+const model = new ml.LinearRegression();
+```
+
+## TypeScript configuration
+
+Deepbox is written in TypeScript and provides full type definitions out of the box. For the best experience, ensure your `tsconfig.json` includes:
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  }
+}
+```
+
+<Tip>
+Enable `strict` mode in TypeScript to catch potential type errors early and get the most out of Deepbox's type safety.
+</Tip>
+
+## Available modules
+
+Here are all the modules you can import from Deepbox:
+
+| Module | Import path | Description |
+| --- | --- | --- |
+| Core | `deepbox/core` | Types, errors, validation, dtype helpers |
+| NDArray | `deepbox/ndarray` | Tensors, autograd, 90+ operations |
+| Linear Algebra | `deepbox/linalg` | Decompositions, solvers, norms |
+| DataFrame | `deepbox/dataframe` | Tabular data operations |
+| Statistics | `deepbox/stats` | Descriptive stats, hypothesis tests |
+| Metrics | `deepbox/metrics` | ML evaluation metrics |
+| Preprocessing | `deepbox/preprocess` | Scalers, encoders, cross-validation |
+| Machine Learning | `deepbox/ml` | Classical ML algorithms |
+| Neural Networks | `deepbox/nn` | Deep learning layers and modules |
+| Optimization | `deepbox/optim` | Optimizers and LR schedulers |
+| Random | `deepbox/random` | Probability distributions and sampling |
+| Datasets | `deepbox/datasets` | Built-in and synthetic datasets |
+| Plotting | `deepbox/plot` | Data visualization (SVG/PNG) |
+
+## Bundle size considerations
+
+Deepbox is designed with tree-shaking in mind:
+
+- **Full library**: ~500KB minified (includes all modules)
+- **Per-module imports**: Only what you use is bundled
+- **Zero dependencies**: No transitive dependencies to bloat your bundle
+
+<Note>
+For web applications, always prefer per-module imports (`deepbox/ndarray`, `deepbox/ml`, etc.) over the root import to minimize bundle size.
+</Note>
+
+## Browser compatibility
+
+Deepbox works in modern browsers that support ES2022 features:
+
+- Chrome/Edge 94+
+- Firefox 93+
+- Safari 15.4+
+
+For older browsers, you'll need to transpile Deepbox using your bundler's configuration.
+
+## Next steps
+
+<Card title="Quick start" icon="rocket" href="/quickstart">
+  Ready to build your first ML model? Follow our quick start guide to create a complete machine learning pipeline in minutes.
+</Card>

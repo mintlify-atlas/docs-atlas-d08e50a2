@@ -1,0 +1,303 @@
+---
+title: Configuration
+description: Global configuration options for Deepbox including default dtype, device, and random seed
+---
+
+## Overview
+
+Deepbox provides a global configuration system that controls default behavior for tensor creation and operations. You can set default data types, compute devices, and random seeds for reproducible results.
+
+## DeepboxConfig
+
+The global configuration interface.
+
+```typescript
+type DeepboxConfig = {
+  readonly defaultDtype: DType;
+  readonly defaultDevice: Device;
+  readonly seed: number | null;
+};
+```
+
+### Properties
+
+<ParamField path="defaultDtype" type="DType" default="'float32'">
+  Default data type for new tensors when not explicitly specified
+</ParamField>
+
+<ParamField path="defaultDevice" type="Device" default="'cpu'">
+  Default compute device for tensor operations
+</ParamField>
+
+<ParamField path="seed" type="number | null" default="null">
+  Random seed for reproducibility. Set to `null` to disable seeding
+</ParamField>
+
+## Configuration Functions
+
+### getConfig
+
+Get the current global configuration.
+
+```typescript
+function getConfig(): Readonly<DeepboxConfig>
+```
+
+Returns a copy of the configuration to prevent external mutation.
+
+#### Example
+
+```typescript
+import { getConfig } from 'deepbox/core';
+
+const config = getConfig();
+console.log(config.defaultDtype);   // 'float32'
+console.log(config.defaultDevice);  // 'cpu'
+console.log(config.seed);           // null
+```
+
+### setConfig
+
+Update global configuration by merging provided settings.
+
+```typescript
+function setConfig(config: Partial<DeepboxConfig>): void
+```
+
+#### Parameters
+
+<ParamField path="config" type="Partial<DeepboxConfig>" required>
+  Partial configuration object with fields to update. Only specified fields are changed.
+</ParamField>
+
+#### Throws
+
+- `DataValidationError` - If config contains invalid values or unknown keys
+
+#### Example
+
+```typescript
+import { setConfig } from 'deepbox/core';
+
+// Update multiple settings at once
+setConfig({
+  defaultDtype: 'float64',
+  seed: 42
+});
+
+// Update single setting
+setConfig({ defaultDevice: 'webgpu' });
+```
+
+### resetConfig
+
+Reset configuration to default values.
+
+```typescript
+function resetConfig(): void
+```
+
+#### Default Values
+
+- `defaultDtype`: `'float32'`
+- `defaultDevice`: `'cpu'`
+- `seed`: `null`
+
+#### Example
+
+```typescript
+import { resetConfig, getConfig } from 'deepbox/core';
+
+resetConfig();
+const config = getConfig();
+console.log(config); // { defaultDtype: 'float32', defaultDevice: 'cpu', seed: null }
+```
+
+## Data Type Configuration
+
+### setDtype
+
+Set the default data type for new tensors.
+
+```typescript
+function setDtype(dtype: DType): void
+```
+
+#### Parameters
+
+<ParamField path="dtype" type="DType" required>
+  Data type to use as default. Must be one of: `'float32'`, `'float64'`, `'int32'`, `'int64'`, `'uint8'`, `'bool'`, `'string'`
+</ParamField>
+
+#### Throws
+
+- `DataValidationError` - If dtype is not supported
+
+#### Example
+
+```typescript
+import { setDtype } from 'deepbox/core';
+import { tensor } from 'deepbox/ndarray';
+
+setDtype('float64');
+const x = tensor([1, 2, 3]); // Created with float64 dtype
+```
+
+### getDtype
+
+Get the current default data type.
+
+```typescript
+function getDtype(): DType
+```
+
+#### Example
+
+```typescript
+import { getDtype } from 'deepbox/core';
+
+const dtype = getDtype();
+console.log(dtype); // 'float32'
+```
+
+## Device Configuration
+
+### setDevice
+
+Set the default compute device.
+
+```typescript
+function setDevice(device: Device): void
+```
+
+#### Parameters
+
+<ParamField path="device" type="Device" required>
+  Device to use. Must be one of: `'cpu'`, `'webgpu'`, `'wasm'`
+</ParamField>
+
+#### Throws
+
+- `DataValidationError` - If device is not supported
+
+#### Example
+
+```typescript
+import { setDevice } from 'deepbox/core';
+
+setDevice('cpu');     // Use CPU for all operations
+setDevice('webgpu');  // Use GPU acceleration
+setDevice('wasm');    // Use WebAssembly acceleration
+```
+
+### getDevice
+
+Get the current default device.
+
+```typescript
+function getDevice(): Device
+```
+
+#### Example
+
+```typescript
+import { getDevice } from 'deepbox/core';
+
+const device = getDevice();
+console.log(device); // 'cpu'
+```
+
+## Random Seed Configuration
+
+### setSeed
+
+Set the global random seed for reproducible results.
+
+```typescript
+function setSeed(seed: number): void
+```
+
+#### Parameters
+
+<ParamField path="seed" type="number" required>
+  Integer seed value. Must be a safe integer (between `Number.MIN_SAFE_INTEGER` and `Number.MAX_SAFE_INTEGER`)
+</ParamField>
+
+#### Throws
+
+- `DataValidationError` - If seed is not a safe integer
+
+#### Example
+
+```typescript
+import { setSeed } from 'deepbox/core';
+import { random } from 'deepbox/ndarray';
+
+// Set seed for reproducibility
+setSeed(42);
+const x = random([3, 3]);
+
+// Reset and generate with same seed
+setSeed(42);
+const y = random([3, 3]);
+// x and y will be identical
+```
+
+### getSeed
+
+Get the current random seed.
+
+```typescript
+function getSeed(): number | null
+```
+
+Returns `null` if no seed has been set.
+
+#### Example
+
+```typescript
+import { getSeed, setSeed } from 'deepbox/core';
+
+console.log(getSeed()); // null
+
+setSeed(42);
+console.log(getSeed()); // 42
+```
+
+## Complete Example
+
+```typescript
+import { 
+  setConfig, 
+  getConfig, 
+  resetConfig,
+  setDtype,
+  setDevice,
+  setSeed 
+} from 'deepbox/core';
+import { tensor, random } from 'deepbox/ndarray';
+
+// Method 1: Configure all at once
+setConfig({
+  defaultDtype: 'float64',
+  defaultDevice: 'cpu',
+  seed: 42
+});
+
+// Method 2: Configure individually
+setDtype('float32');
+setDevice('cpu');
+setSeed(123);
+
+// Check current config
+const config = getConfig();
+console.log(config);
+// { defaultDtype: 'float32', defaultDevice: 'cpu', seed: 123 }
+
+// Create tensors with default settings
+const x = tensor([1, 2, 3]); // Uses float32 dtype
+const y = random([3, 3]);     // Uses seed 123
+
+// Reset to defaults
+resetConfig();
+```

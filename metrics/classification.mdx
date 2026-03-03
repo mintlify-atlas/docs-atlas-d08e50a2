@@ -1,0 +1,357 @@
+---
+title: Classification Metrics
+description: Evaluation metrics for classification tasks including accuracy, precision, recall, F1-score, ROC curves, and more.
+---
+
+Classification metrics measure the performance of classification models by comparing predicted labels against true labels.
+
+## Basic Metrics
+
+### accuracy
+
+Calculates the fraction of predictions that match the true labels.
+
+```typescript
+import { accuracy, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const acc = accuracy(yTrue, yPred); // 0.8 (4 out of 5 correct)
+```
+
+**Signature:**
+```typescript
+accuracy(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Time Complexity:** O(n) where n is the number of samples
+
+---
+
+### precision
+
+Calculates the ratio of true positives to all positive predictions.
+
+```typescript
+import { precision, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const prec = precision(yTrue, yPred); // 1.0 (2 TP, 0 FP)
+```
+
+**Signature:**
+```typescript
+precision(yTrue: Tensor, yPred: Tensor, average?: 'binary' | 'micro' | 'macro' | 'weighted' | null): number | number[]
+```
+
+**Averaging strategies:**
+- `'binary'`: Calculate for positive class only (default for binary)
+- `'micro'`: Calculate globally by counting total TP, FP, FN
+- `'macro'`: Calculate for each class, return unweighted mean
+- `'weighted'`: Calculate for each class, return weighted mean by support (default for multiclass)
+- `null`: Return array of scores for each class
+
+---
+
+### recall
+
+Calculates the ratio of true positives to all actual positive samples (also known as sensitivity or true positive rate).
+
+```typescript
+import { recall, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const rec = recall(yTrue, yPred); // 0.667 (2 out of 3 positives found)
+```
+
+**Signature:**
+```typescript
+recall(yTrue: Tensor, yPred: Tensor, average?: 'binary' | 'micro' | 'macro' | 'weighted' | null): number | number[]
+```
+
+---
+
+### f1Score
+
+Calculates the F1 score (harmonic mean of precision and recall).
+
+```typescript
+import { f1Score, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const f1 = f1Score(yTrue, yPred); // 0.8
+```
+
+**Signature:**
+```typescript
+f1Score(yTrue: Tensor, yPred: Tensor, average?: 'binary' | 'micro' | 'macro' | 'weighted' | null): number | number[]
+```
+
+**Formula:** F1 = 2 * (precision * recall) / (precision + recall)
+
+---
+
+### fbetaScore
+
+Calculates the F-beta score with configurable weight between precision and recall.
+
+```typescript
+import { fbetaScore, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const fb2 = fbetaScore(yTrue, yPred, 2); // Favors recall
+const fb05 = fbetaScore(yTrue, yPred, 0.5); // Favors precision
+```
+
+**Signature:**
+```typescript
+fbetaScore(yTrue: Tensor, yPred: Tensor, beta: number, average?: 'binary' | 'micro' | 'macro' | 'weighted' | null): number | number[]
+```
+
+- `beta < 1`: More weight on precision
+- `beta = 1`: Equal weight (equivalent to F1 score)
+- `beta > 1`: More weight on recall
+
+---
+
+## Confusion Matrix
+
+### confusionMatrix
+
+Computes the confusion matrix to evaluate classification accuracy. Rows represent true labels, columns represent predicted labels.
+
+```typescript
+import { confusionMatrix, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const cm = confusionMatrix(yTrue, yPred);
+// [[2, 0],
+//  [1, 2]]
+```
+
+**Signature:**
+```typescript
+confusionMatrix(yTrue: Tensor, yPred: Tensor): Tensor
+```
+
+**Returns:** 2D tensor of shape [n_classes, n_classes]
+
+---
+
+### classificationReport
+
+Generates a text report showing precision, recall, F1-score, and support for each class.
+
+```typescript
+import { classificationReport, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+console.log(classificationReport(yTrue, yPred));
+```
+
+**Signature:**
+```typescript
+classificationReport(yTrue: Tensor, yPred: Tensor): string
+```
+
+---
+
+## ROC & AUC Metrics
+
+### rocCurve
+
+Computes Receiver Operating Characteristic (ROC) curve for binary classification.
+
+```typescript
+import { rocCurve, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 0, 1, 1]);
+const yScore = tensor([0.1, 0.4, 0.35, 0.8]);
+const [fpr, tpr, thresholds] = rocCurve(yTrue, yScore);
+```
+
+**Signature:**
+```typescript
+rocCurve(yTrue: Tensor, yScore: Tensor): [Tensor, Tensor, Tensor]
+```
+
+**Returns:** [fpr, tpr, thresholds]
+- `fpr`: False positive rates
+- `tpr`: True positive rates  
+- `thresholds`: Decision thresholds (in descending order)
+
+**Time Complexity:** O(n log n) due to sorting
+
+---
+
+### rocAucScore
+
+Computes the Area Under the ROC Curve (AUC-ROC).
+
+```typescript
+import { rocAucScore, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 0, 1, 1]);
+const yScore = tensor([0.1, 0.4, 0.35, 0.8]);
+const auc = rocAucScore(yTrue, yScore); // ~0.75
+```
+
+**Signature:**
+```typescript
+rocAucScore(yTrue: Tensor, yScore: Tensor): number
+```
+
+**Range:** [0, 1], where 1 is perfect and 0.5 is random
+
+---
+
+## Precision-Recall Metrics
+
+### precisionRecallCurve
+
+Computes precision-recall pairs for different probability thresholds.
+
+```typescript
+import { precisionRecallCurve, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 0, 1, 1]);
+const yScore = tensor([0.1, 0.4, 0.35, 0.8]);
+const [prec, rec, thresh] = precisionRecallCurve(yTrue, yScore);
+```
+
+**Signature:**
+```typescript
+precisionRecallCurve(yTrue: Tensor, yScore: Tensor): [Tensor, Tensor, Tensor]
+```
+
+---
+
+### averagePrecisionScore
+
+Computes the average precision (AP) from prediction scores.
+
+```typescript
+import { averagePrecisionScore, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 0, 1, 1]);
+const yScore = tensor([0.1, 0.4, 0.35, 0.8]);
+const ap = averagePrecisionScore(yTrue, yScore);
+```
+
+**Signature:**
+```typescript
+averagePrecisionScore(yTrue: Tensor, yScore: Tensor): number
+```
+
+---
+
+## Loss Metrics
+
+### logLoss
+
+Measures the cross-entropy loss between predicted probabilities and true labels.
+
+```typescript
+import { logLoss, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1]);
+const yPred = tensor([0.1, 0.9, 0.8]);
+const loss = logLoss(yTrue, yPred);
+```
+
+**Signature:**
+```typescript
+logLoss(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Note:** Predictions are clipped to [1e-15, 1-1e-15] to avoid log(0)
+
+---
+
+### hammingLoss
+
+Computes the fraction of labels that are incorrectly predicted.
+
+```typescript
+import { hammingLoss, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const loss = hammingLoss(yTrue, yPred); // 0.2
+```
+
+**Signature:**
+```typescript
+hammingLoss(yTrue: Tensor, yPred: Tensor): number
+```
+
+---
+
+## Advanced Metrics
+
+### jaccardScore
+
+Computes the Jaccard similarity coefficient (Intersection over Union).
+
+```typescript
+import { jaccardScore, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const score = jaccardScore(yTrue, yPred); // 0.667
+```
+
+**Signature:**
+```typescript
+jaccardScore(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Formula:** jaccard = TP / (TP + FP + FN)
+
+---
+
+### matthewsCorrcoef
+
+Computes the Matthews correlation coefficient (MCC), a balanced measure for binary classification.
+
+```typescript
+import { matthewsCorrcoef, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const mcc = matthewsCorrcoef(yTrue, yPred); // ~0.667
+```
+
+**Signature:**
+```typescript
+matthewsCorrcoef(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Range:** [-1, 1], where 1 is perfect, 0 is random, -1 is inverse
+
+---
+
+### cohenKappaScore
+
+Computes Cohen's kappa, measuring inter-annotator agreement.
+
+```typescript
+import { cohenKappaScore, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 1, 0, 1]);
+const yPred = tensor([0, 1, 0, 0, 1]);
+const kappa = cohenKappaScore(yTrue, yPred); // ~0.615
+```
+
+**Signature:**
+```typescript
+cohenKappaScore(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Range:** [-1, 1], where 1 is perfect agreement, 0 is chance, &lt;0 is worse than chance

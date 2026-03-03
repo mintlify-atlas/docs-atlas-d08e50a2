@@ -1,0 +1,192 @@
+---
+title: Support Vector Machines
+description: API reference for SVM models
+---
+
+## LinearSVC
+
+Linear Support Vector Machine Classifier.
+
+Implements a linear SVM using sub-gradient descent on the hinge loss with L2 regularization (soft margin). Suitable for binary and multiclass classification.
+
+### Constructor
+
+```typescript
+new LinearSVC(options?: {
+  C?: number;
+  maxIter?: number;
+  tol?: number;
+})
+```
+
+<ParamField path="options.C" type="number" default="1.0">
+  Regularization parameter (inverse of regularization strength). Must be positive. Larger C = stronger penalty on errors = harder margin.
+</ParamField>
+
+<ParamField path="options.maxIter" type="number" default="1000">
+  Maximum number of iterations for optimization.
+</ParamField>
+
+<ParamField path="options.tol" type="number" default="1e-4">
+  Tolerance for stopping criterion. Must be >= 0.
+</ParamField>
+
+### Mathematical Formulation
+
+**Decision function**: f(x) = sign(w · x + b)
+
+**Optimization**: minimize (1/2)||w||² + C * Σmax(0, 1 - yᵢ(w · xᵢ + b))
+
+### Methods
+
+#### fit()
+
+Fit the SVM classifier using sub-gradient descent.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target labels of shape (n_samples,). Must contain at least 2 classes.
+</ParamField>
+
+Supports binary and multiclass classification via One-vs-Rest.
+
+#### predict()
+
+Predict class labels for samples.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+Returns predicted labels of shape (n_samples,)
+
+#### predictProba()
+
+Predict class probabilities using Platt scaling approximation.
+
+```typescript
+predictProba(X: Tensor): Tensor
+```
+
+Returns probability estimates of shape (n_samples, n_classes)
+
+#### score()
+
+Return the mean accuracy on test data.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Properties
+
+- `coef`: Weight vectors as tensor
+- `intercept`: Bias terms as tensor
+
+### Example
+
+```typescript
+import { LinearSVC } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [2, 3], [3, 1], [4, 2]]);
+const y = tensor([0, 0, 1, 1]);
+
+const svm = new LinearSVC({ C: 1.0 });
+svm.fit(X, y);
+const predictions = svm.predict(X);
+```
+
+---
+
+## LinearSVR
+
+Linear Support Vector Machine Regressor.
+
+Implements epsilon-SVR (Support Vector Regression) using sub-gradient descent.
+
+### Constructor
+
+```typescript
+new LinearSVR(options?: {
+  C?: number;
+  epsilon?: number;
+  maxIter?: number;
+  tol?: number;
+})
+```
+
+<ParamField path="options.C" type="number" default="1.0">
+  Regularization parameter. Must be positive.
+</ParamField>
+
+<ParamField path="options.epsilon" type="number" default="0.1">
+  Epsilon in the epsilon-SVR model. Specifies the epsilon-tube within which no penalty is associated. Must be >= 0.
+</ParamField>
+
+<ParamField path="options.maxIter" type="number" default="1000">
+  Maximum number of iterations.
+</ParamField>
+
+<ParamField path="options.tol" type="number" default="1e-4">
+  Tolerance for stopping criterion.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit the SVR model using sub-gradient descent on epsilon-insensitive loss.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target values of shape (n_samples,)
+</ParamField>
+
+#### predict()
+
+Predict target values for samples.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+Returns predicted values of shape (n_samples,)
+
+#### score()
+
+Return the R² score.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+R² = 1 - SS_res / SS_tot. Best possible score is 1.0.
+
+### Example
+
+```typescript
+import { LinearSVR } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1], [2], [3], [4]]);
+const y = tensor([1.5, 2.5, 3.5, 4.5]);
+
+const svr = new LinearSVR({ C: 1.0, epsilon: 0.1 });
+svr.fit(X, y);
+const predictions = svr.predict(X);
+```

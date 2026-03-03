@@ -1,0 +1,224 @@
+---
+title: Core Types
+description: Foundational TypeScript types and interfaces for tensor operations in Deepbox
+---
+
+## Overview
+
+Deepbox's core type system provides type-safe interfaces for working with multi-dimensional arrays (tensors). These types enable compile-time validation and excellent IDE support for numerical computing operations.
+
+## TensorLike
+
+The primary interface for tensor-like objects. Any tensor implementation must conform to this interface.
+
+```typescript
+type TensorLike<S extends Shape = Shape, D extends DType = DType> = {
+  readonly shape: S;
+  readonly dtype: D;
+  readonly device: Device;
+  readonly data: TensorStorage;
+  readonly strides: readonly number[];
+  readonly offset: number;
+  readonly size: number;
+  readonly ndim: number;
+};
+```
+
+### Properties
+
+<ParamField path="shape" type="Shape">
+  Dimensions of the tensor (e.g., `[2, 3, 4]` for a 2×3×4 tensor)
+</ParamField>
+
+<ParamField path="dtype" type="DType">
+  Data type of tensor elements (e.g., `'float32'`, `'int32'`)
+</ParamField>
+
+<ParamField path="device" type="Device">
+  Compute device where tensor resides (`'cpu'`, `'webgpu'`, or `'wasm'`)
+</ParamField>
+
+<ParamField path="data" type="TensorStorage">
+  Underlying TypedArray or string array storage
+</ParamField>
+
+<ParamField path="strides" type="readonly number[]">
+  Step sizes for each dimension in memory layout
+</ParamField>
+
+<ParamField path="offset" type="number">
+  Starting position in the data buffer
+</ParamField>
+
+<ParamField path="size" type="number">
+  Total number of elements in the tensor
+</ParamField>
+
+<ParamField path="ndim" type="number">
+  Number of dimensions (rank) of the tensor
+</ParamField>
+
+### Example
+
+```typescript
+import type { TensorLike, Shape, DType } from 'deepbox/core';
+
+function processTensor<S extends Shape, D extends DType>(
+  tensor: TensorLike<S, D>
+): void {
+  console.log(`Shape: ${tensor.shape}`);
+  console.log(`Size: ${tensor.size}`);
+  console.log(`DType: ${tensor.dtype}`);
+  console.log(`Device: ${tensor.device}`);
+}
+```
+
+## Shape
+
+Represents the dimensions of a multi-dimensional array. Each element specifies the size of that dimension.
+
+```typescript
+type Shape = readonly number[];
+```
+
+### Examples
+
+```typescript
+const scalar: Shape = [];              // 0-dimensional (scalar)
+const vector: Shape = [5];             // 1D array with 5 elements
+const matrix: Shape = [3, 4];          // 2D array (matrix) 3×4
+const tensor3D: Shape = [2, 3, 4];     // 3D array 2×3×4
+```
+
+## TypedArray
+
+Union type of all TypedArray types supported by Deepbox for efficient numeric storage.
+
+```typescript
+type TypedArray = 
+  | Float32Array 
+  | Float64Array 
+  | Int32Array 
+  | BigInt64Array 
+  | Uint8Array;
+```
+
+### Example
+
+```typescript
+import type { TypedArray } from 'deepbox/core';
+
+function processArray(arr: TypedArray): number {
+  let sum = 0;
+  for (let i = 0; i < arr.length; i++) {
+    sum += Number(arr[i]);
+  }
+  return sum;
+}
+```
+
+## TensorStorage
+
+Backing storage for a tensor. Numeric tensors use TypedArrays, while string tensors use string arrays.
+
+```typescript
+type TensorStorage = TypedArray | string[];
+```
+
+## Axis
+
+Axis identifier for tensor operations. Can be an integer index or a string alias.
+
+```typescript
+type Axis = number | "index" | "rows" | "columns";
+```
+
+### Aliases
+
+- `0` can be referenced as `"index"` or `"rows"`
+- `1` can be referenced as `"columns"`
+
+### Example
+
+```typescript
+import { sum } from 'deepbox/ndarray';
+import { tensor } from 'deepbox/ndarray';
+
+const x = tensor([[1, 2], [3, 4]]);
+
+// These are equivalent:
+sum(x, 0);         // Sum along axis 0
+sum(x, 'rows');    // Sum along rows
+sum(x, 'index');   // Sum along index axis
+```
+
+## Device
+
+Supported compute devices for tensor operations.
+
+```typescript
+type Device = "cpu" | "webgpu" | "wasm";
+```
+
+### Device Types
+
+<ParamField path="cpu" type="'cpu'">
+  Standard CPU execution (always available)
+</ParamField>
+
+<ParamField path="webgpu" type="'webgpu'">
+  GPU acceleration via WebGPU API (when supported by browser)
+</ParamField>
+
+<ParamField path="wasm" type="'wasm'">
+  WebAssembly acceleration for enhanced CPU performance
+</ParamField>
+
+### Type Guards
+
+```typescript
+import { isDevice, DEVICES } from 'deepbox/core';
+
+// Check if value is valid device
+if (isDevice('cpu')) {
+  console.log('Valid device');
+}
+
+// List all supported devices
+console.log(DEVICES); // ['cpu', 'webgpu', 'wasm']
+```
+
+## ElementOf
+
+Maps a DType to its JavaScript element type.
+
+```typescript
+type ElementOf<D extends DType> = 
+  D extends "string" ? string
+  : D extends "int64" ? bigint
+  : number;
+```
+
+### Type Mapping
+
+- `'string'` → `string`
+- `'int64'` → `bigint`
+- All others (`'float32'`, `'float64'`, `'int32'`, `'uint8'`, `'bool'`) → `number`
+
+### Example
+
+```typescript
+import type { ElementOf, DType } from 'deepbox/core';
+
+type Float32Element = ElementOf<'float32'>;  // number
+type Int64Element = ElementOf<'int64'>;      // bigint
+type StringElement = ElementOf<'string'>;    // string
+```
+
+## ScalarDType
+
+Numeric DTypes whose JavaScript element type is `number`. Excludes `'int64'` (BigInt) and `'string'`.
+
+```typescript
+type ScalarDType = "float32" | "float64" | "int32" | "uint8" | "bool";
+```

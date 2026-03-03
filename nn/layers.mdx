@@ -1,0 +1,405 @@
+---
+title: "Neural Network Layers"
+description: "Comprehensive guide to all neural network layers including Linear, Conv, RNN, LSTM, GRU, and Attention"
+---
+
+# Neural Network Layers
+
+Deepbox provides a comprehensive set of neural network layers for building deep learning models.
+
+## Linear Layers
+
+### Linear
+
+Applies a linear transformation: `y = xW^T + b`
+
+```ts
+import { Linear } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+// Create linear layer: 20 inputs → 30 outputs
+const layer = new Linear(20, 30);
+
+// Forward pass
+const input = tensor([[1, 2, /* ... 20 values */]]);
+const output = layer.forward(input); // shape: (1, 30)
+
+// Without bias
+const noBias = new Linear(10, 5, { bias: false });
+```
+
+**Parameters:**
+- `inFeatures`: Size of input features
+- `outFeatures`: Size of output features
+- `options.bias`: Add learnable bias (default: `true`)
+- `options.dtype`: Data type (default: `'float32'`)
+- `options.device`: Device placement (default: `'cpu'`)
+
+**Shape:**
+- Input: `(*, in_features)` where `*` means any number of dimensions
+- Output: `(*, out_features)`
+
+**Initialization:**
+- Weights: Kaiming/He initialization `N(0, sqrt(2/in_features))`
+- Bias: Zeros
+
+## Convolutional Layers
+
+### Conv1d
+
+Applies 1D convolution over an input signal.
+
+```ts
+import { Conv1d } from 'deepbox/nn';
+
+const conv = new Conv1d(16, 33, 3, {
+  stride: 1,
+  padding: 1,
+  bias: true
+});
+
+// Input: (batch, in_channels, length)
+const input = tensor([[[/* ... */]]]);
+const output = conv.forward(input);
+```
+
+**Parameters:**
+- `inChannels`: Number of input channels
+- `outChannels`: Number of output channels
+- `kernelSize`: Size of convolving kernel
+- `options.stride`: Stride of convolution (default: `1`)
+- `options.padding`: Zero-padding added to input (default: `0`)
+- `options.bias`: Add learnable bias (default: `true`)
+
+**Shape:**
+- Input: `(batch, in_channels, length)`
+- Output: `(batch, out_channels, L_out)` where `L_out = floor((L + 2*padding - kernel_size) / stride) + 1`
+
+### Conv2d
+
+Applies 2D convolution over an input image.
+
+```ts
+import { Conv2d } from 'deepbox/nn';
+
+// RGB image (3 channels) → 64 feature maps, 3x3 kernel
+const conv = new Conv2d(3, 64, 3, {
+  stride: 1,
+  padding: 1,
+  bias: true
+});
+
+// Input: (batch, channels, height, width)
+const input = tensor([[[[/* ... */]]]]);
+const output = conv.forward(input);
+```
+
+**Parameters:**
+- `inChannels`: Number of input channels
+- `outChannels`: Number of output channels  
+- `kernelSize`: Size of kernel (number or `[height, width]`)
+- `options.stride`: Stride (number or `[height, width]`, default: `1`)
+- `options.padding`: Padding (number or `[height, width]`, default: `0`)
+- `options.bias`: Add learnable bias (default: `true`)
+
+**Shape:**
+- Input: `(batch, in_channels, height, width)`
+- Output: `(batch, out_channels, H_out, W_out)`
+
+### MaxPool2d
+
+Applies 2D max pooling.
+
+```ts
+import { MaxPool2d } from 'deepbox/nn';
+
+const pool = new MaxPool2d(2, {
+  stride: 2,
+  padding: 0
+});
+```
+
+### AvgPool2d
+
+Applies 2D average pooling.
+
+```ts
+import { AvgPool2d } from 'deepbox/nn';
+
+const pool = new AvgPool2d(2, {
+  stride: 2,
+  padding: 0
+});
+```
+
+## Recurrent Layers
+
+### RNN
+
+Simple recurrent neural network.
+
+**Formula:** `h_t = tanh(W_ih * x_t + b_ih + W_hh * h_{t-1} + b_hh)`
+
+```ts
+import { RNN } from 'deepbox/nn';
+
+const rnn = new RNN(10, 20, {
+  numLayers: 2,
+  nonlinearity: 'tanh', // or 'relu'
+  bias: true,
+  batchFirst: true
+});
+
+// Input: (batch, seq_len, input_size) if batchFirst=true
+const input = tensor([[[/* ... */]]]);
+const output = rnn.forward(input);
+
+// With initial hidden state
+const h0 = tensor([[[/* ... */]]]);
+const [output, h_n] = rnn.forwardWithState(input, h0);
+```
+
+**Parameters:**
+- `inputSize`: Number of input features
+- `hiddenSize`: Number of features in hidden state
+- `options.numLayers`: Number of stacked RNN layers (default: `1`)
+- `options.nonlinearity`: `'tanh'` or `'relu'` (default: `'tanh'`)
+- `options.bias`: Add learnable bias (default: `true`)
+- `options.batchFirst`: If `true`, input is `(batch, seq, features)` (default: `true`)
+
+### LSTM
+
+Long Short-Term Memory network.
+
+**Gates:**
+- Input gate: `i_t = σ(W_ii * x_t + b_ii + W_hi * h_{t-1} + b_hi)`
+- Forget gate: `f_t = σ(W_if * x_t + b_if + W_hf * h_{t-1} + b_hf)`
+- Cell gate: `g_t = tanh(W_ig * x_t + b_ig + W_hg * h_{t-1} + b_hg)`
+- Output gate: `o_t = σ(W_io * x_t + b_io + W_ho * h_{t-1} + b_ho)`
+- Cell state: `c_t = f_t * c_{t-1} + i_t * g_t`
+- Hidden state: `h_t = o_t * tanh(c_t)`
+
+```ts
+import { LSTM } from 'deepbox/nn';
+
+const lstm = new LSTM(10, 20, {
+  numLayers: 2,
+  bias: true,
+  batchFirst: true
+});
+
+const input = tensor([[[/* ... */]]]);
+const output = lstm.forward(input);
+
+// With initial states
+const h0 = tensor([[[/* ... */]]]);
+const c0 = tensor([[[/* ... */]]]);
+const [output, [h_n, c_n]] = lstm.forwardWithState(input, h0, c0);
+```
+
+**Parameters:**
+- `inputSize`: Number of input features
+- `hiddenSize`: Number of features in hidden state
+- `options.numLayers`: Number of stacked LSTM layers (default: `1`)
+- `options.bias`: Add learnable bias (default: `true`)
+- `options.batchFirst`: If `true`, input is `(batch, seq, features)` (default: `true`)
+
+### GRU
+
+Gated Recurrent Unit.
+
+**Gates:**
+- Reset gate: `r_t = σ(W_ir * x_t + b_ir + W_hr * h_{t-1} + b_hr)`
+- Update gate: `z_t = σ(W_iz * x_t + b_iz + W_hz * h_{t-1} + b_hz)`
+- New gate: `n_t = tanh(W_in * x_t + b_in + r_t * (W_hn * h_{t-1} + b_hn))`
+- Hidden: `h_t = (1 - z_t) * n_t + z_t * h_{t-1}`
+
+```ts
+import { GRU } from 'deepbox/nn';
+
+const gru = new GRU(10, 20, {
+  numLayers: 2,
+  bias: true,
+  batchFirst: true
+});
+
+const input = tensor([[[/* ... */]]]);
+const output = gru.forward(input);
+
+// With initial hidden state
+const h0 = tensor([[[/* ... */]]]);
+const [output, h_n] = gru.forwardWithState(input, h0);
+```
+
+## Attention Layers
+
+### MultiheadAttention
+
+Multi-head attention mechanism (core of Transformers).
+
+**Formula:**
+```
+Attention(Q, K, V) = softmax(Q * K^T / sqrt(d_k)) * V
+MultiHead(Q, K, V) = Concat(head_1, ..., head_h) * W_O
+where head_i = Attention(Q * W_Q^i, K * W_K^i, V * W_V^i)
+```
+
+```ts
+import { MultiheadAttention } from 'deepbox/nn';
+
+const mha = new MultiheadAttention(512, 8, {
+  bias: true,
+  dropout: 0.1
+});
+
+// Self-attention
+const x = tensor([[[/* ... */]]]);
+const output = mha.forward(x, x, x);
+
+// Cross-attention
+const query = tensor([[[/* ... */]]]);
+const key = tensor([[[/* ... */]]]);
+const value = tensor([[[/* ... */]]]);
+const output = mha.forward(query, key, value);
+```
+
+**Parameters:**
+- `embedDim`: Total dimension of model (must be divisible by `numHeads`)
+- `numHeads`: Number of parallel attention heads
+- `options.bias`: Add bias to projections (default: `true`)
+- `options.dropout`: Dropout probability on attention weights (default: `0.0`)
+
+**Shape:**
+- Query: `(batch, seq_len_q, embed_dim)` or `(seq_len_q, embed_dim)`
+- Key: `(batch, seq_len_k, embed_dim)` or `(seq_len_k, embed_dim)`
+- Value: `(batch, seq_len_v, embed_dim)` or `(seq_len_v, embed_dim)`
+- Output: Same shape as query
+
+### TransformerEncoderLayer
+
+Single Transformer encoder layer with self-attention and feed-forward network.
+
+```ts
+import { TransformerEncoderLayer } from 'deepbox/nn';
+
+const layer = new TransformerEncoderLayer(512, 8, 2048, {
+  dropout: 0.1,
+  eps: 1e-5
+});
+
+const src = tensor([[[/* ... */]]]);
+const output = layer.forward(src);
+```
+
+**Parameters:**
+- `dModel`: Dimension of model
+- `nHead`: Number of attention heads
+- `dFF`: Dimension of feed-forward network (default: `2048`)
+- `options.dropout`: Dropout probability (default: `0.1`)
+- `options.eps`: Layer norm epsilon (default: `1e-5`)
+
+## Layer Usage Examples
+
+### Building a CNN for Image Classification
+
+```ts
+import { Module, Conv2d, MaxPool2d, Linear, ReLU, Sequential } from 'deepbox/nn';
+
+class CNN extends Module {
+  private features: Sequential;
+  private classifier: Sequential;
+
+  constructor() {
+    super();
+    
+    this.features = new Sequential(
+      new Conv2d(3, 32, 3, { padding: 1 }),
+      new ReLU(),
+      new MaxPool2d(2),
+      new Conv2d(32, 64, 3, { padding: 1 }),
+      new ReLU(),
+      new MaxPool2d(2)
+    );
+    
+    this.classifier = new Sequential(
+      new Linear(64 * 8 * 8, 128),
+      new ReLU(),
+      new Linear(128, 10)
+    );
+    
+    this.registerModule('features', this.features);
+    this.registerModule('classifier', this.classifier);
+  }
+
+  forward(x: Tensor): Tensor {
+    let out = this.features.forward(x);
+    out = out.reshape([out.shape[0], -1]); // Flatten
+    out = this.classifier.forward(out);
+    return out;
+  }
+}
+```
+
+### Building an LSTM for Sequence Classification
+
+```ts
+import { Module, LSTM, Linear } from 'deepbox/nn';
+
+class SequenceClassifier extends Module {
+  private lstm: LSTM;
+  private fc: Linear;
+
+  constructor(inputSize: number, hiddenSize: number, numClasses: number) {
+    super();
+    this.lstm = new LSTM(inputSize, hiddenSize, { numLayers: 2 });
+    this.fc = new Linear(hiddenSize, numClasses);
+    
+    this.registerModule('lstm', this.lstm);
+    this.registerModule('fc', this.fc);
+  }
+
+  forward(x: Tensor): Tensor {
+    // x: (batch, seq_len, input_size)
+    const lstmOut = this.lstm.forward(x);
+    // Take last timestep
+    const lastHidden = lstmOut.slice([null, -1, null]);
+    return this.fc.forward(lastHidden);
+  }
+}
+```
+
+### Building a Transformer Encoder
+
+```ts
+import { Module, TransformerEncoderLayer } from 'deepbox/nn';
+
+class TransformerEncoder extends Module {
+  private layers: TransformerEncoderLayer[];
+
+  constructor(numLayers: number, dModel: number, nHead: number) {
+    super();
+    this.layers = [];
+    
+    for (let i = 0; i < numLayers; i++) {
+      const layer = new TransformerEncoderLayer(dModel, nHead, dModel * 4);
+      this.layers.push(layer);
+      this.registerModule(`layer_${i}`, layer);
+    }
+  }
+
+  forward(x: Tensor): Tensor {
+    let out = x;
+    for (const layer of this.layers) {
+      out = layer.forward(out);
+    }
+    return out;
+  }
+}
+```
+
+## See Also
+
+- [Module Base Class](/nn/module) - Building custom modules
+- [Activation Functions](/nn/activations) - Non-linear transformations
+- [Normalization Layers](/nn/normalization) - BatchNorm, LayerNorm
+- [Sequential Container](/nn/containers) - Stacking layers

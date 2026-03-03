@@ -1,0 +1,608 @@
+---
+title: "Hypothesis Tests"
+description: "Statistical hypothesis tests including t-tests, ANOVA, chi-square, normality tests, and non-parametric tests"
+---
+
+Hypothesis tests help you make statistical inferences about your data. Deepbox provides a comprehensive suite of parametric and non-parametric tests.
+
+## Test Result Format
+
+All hypothesis tests return a `TestResult` object:
+
+```ts
+type TestResult = {
+  statistic: number;  // Test statistic value
+  pvalue: number;     // Probability value (p-value)
+};
+```
+
+The **p-value** indicates the probability of observing the test statistic under the null hypothesis. Common interpretation:
+- p < 0.05: Reject null hypothesis (statistically significant)
+- p ≥ 0.05: Fail to reject null hypothesis (not significant)
+
+## t-Tests
+
+t-tests compare means to determine if groups differ significantly.
+
+### ttest_1samp
+
+One-sample t-test: Tests whether the mean of a sample differs from a population mean.
+
+```ts
+import { ttest_1samp, tensor } from 'deepbox';
+
+const sample = tensor([2.3, 2.5, 2.7, 3.1, 2.9]);
+const result = ttest_1samp(sample, 3.0);  // Test if mean = 3.0
+
+console.log('t-statistic:', result.statistic);
+console.log('p-value:', result.pvalue);
+
+if (result.pvalue < 0.05) {
+  console.log('Mean significantly differs from 3.0');
+}
+```
+
+**Parameters:**
+- `a: Tensor` - Sample data
+- `popmean: number` - Population mean to test against
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** Sample mean equals population mean
+
+### ttest_ind
+
+Independent two-sample t-test: Tests whether means of two independent samples are equal.
+
+```ts
+import { ttest_ind, tensor } from 'deepbox';
+
+const group1 = tensor([2.3, 2.5, 2.7, 3.1, 2.9]);
+const group2 = tensor([3.2, 3.5, 3.8, 3.4, 3.6]);
+
+// Equal variance assumed (default)
+const result = ttest_ind(group1, group2, true);
+
+// Welch's t-test (unequal variances)
+const welch = ttest_ind(group1, group2, false);
+
+console.log('p-value:', result.pvalue);
+```
+
+**Parameters:**
+- `a: Tensor` - First sample
+- `b: Tensor` - Second sample
+- `equalVar?: boolean` - Assume equal variances (default: true). If false, uses Welch's t-test
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** The two population means are equal
+
+### ttest_rel
+
+Paired-sample t-test: Tests whether means of two related samples are equal.
+
+```ts
+import { ttest_rel, tensor } from 'deepbox';
+
+// Before and after measurements
+const before = tensor([120, 125, 130, 135, 140]);
+const after = tensor([115, 120, 125, 130, 135]);
+
+const result = ttest_rel(before, after);
+
+if (result.pvalue < 0.05) {
+  console.log('Treatment had significant effect');
+}
+```
+
+**Parameters:**
+- `a: Tensor` - First sample (e.g., before)
+- `b: Tensor` - Second sample (e.g., after) - must have same size as a
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** Mean difference between paired observations is zero
+
+## ANOVA
+
+### f_oneway
+
+One-way ANOVA: Tests whether means of two or more independent groups are equal.
+
+```ts
+import { f_oneway, tensor } from 'deepbox';
+
+const control = tensor([2.3, 2.5, 2.7, 2.9]);
+const treatment1 = tensor([3.1, 3.3, 3.5, 3.7]);
+const treatment2 = tensor([2.8, 3.0, 3.2, 3.4]);
+
+const result = f_oneway(control, treatment1, treatment2);
+
+console.log('F-statistic:', result.statistic);
+console.log('p-value:', result.pvalue);
+
+if (result.pvalue < 0.05) {
+  console.log('At least one group mean differs significantly');
+}
+```
+
+**Parameters:**
+- `...samples: Tensor[]` - Two or more sample groups
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** All group means are equal
+
+**Notes:**
+- Extension of independent t-test to >2 groups
+- Assumes normality and equal variances
+- Use post-hoc tests to determine which groups differ
+
+## Chi-Square Tests
+
+### chisquare
+
+Chi-square goodness of fit test: Tests whether observed frequencies match expected frequencies.
+
+```ts
+import { chisquare, tensor } from 'deepbox';
+
+// Dice roll results (expected: uniform distribution)
+const observed = tensor([15, 18, 12, 20, 16, 19]);
+const expected = tensor([16.67, 16.67, 16.67, 16.67, 16.67, 16.67]);
+
+const result = chisquare(observed, expected);
+
+if (result.pvalue > 0.05) {
+  console.log('Dice appears fair');
+}
+
+// Test against uniform distribution (default)
+const result2 = chisquare(observed);
+```
+
+**Parameters:**
+- `f_obs: Tensor` - Observed frequencies
+- `f_exp?: Tensor` - Expected frequencies (default: uniform distribution)
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** Observed frequencies match expected frequencies
+
+**Requirements:**
+- All frequencies must be non-negative
+- Expected frequencies should be ≥ 5 for valid results
+
+## Normality Tests
+
+Tests to check if data follows a normal distribution.
+
+### shapiro
+
+Shapiro-Wilk test: Most powerful test for normality for small to moderate sample sizes.
+
+```ts
+import { shapiro, tensor } from 'deepbox';
+
+const data = tensor([2.3, 2.5, 2.7, 3.1, 2.9, 3.0, 2.8]);
+const result = shapiro(data);
+
+if (result.pvalue < 0.05) {
+  console.log('Data is not normally distributed');
+} else {
+  console.log('Data appears normally distributed');
+}
+```
+
+**Parameters:**
+- `x: Tensor` - Sample data (size must be between 3 and 5000)
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** Data is normally distributed
+
+**Best for:** Sample sizes 3-5000
+
+### normaltest
+
+D'Agostino-Pearson omnibus test: Combines skewness and kurtosis to test normality.
+
+```ts
+import { normaltest, tensor } from 'deepbox';
+
+const data = tensor([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+const result = normaltest(data);
+
+console.log('Normality test p-value:', result.pvalue);
+```
+
+**Parameters:**
+- `a: Tensor` - Sample data (requires at least 8 samples)
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** Data is normally distributed
+
+**Best for:** Moderate to large sample sizes (n ≥ 8)
+
+### anderson
+
+Anderson-Darling test: Tests normality using critical values at multiple significance levels.
+
+```ts
+import { anderson, tensor } from 'deepbox';
+
+const data = tensor([2.3, 2.5, 2.7, 3.1, 2.9, 3.0, 2.8, 3.2]);
+const result = anderson(data);
+
+console.log('A² statistic:', result.statistic);
+console.log('Critical values:', result.critical_values);
+console.log('Significance levels:', result.significance_level);
+// [0.15, 0.1, 0.05, 0.025, 0.01]
+
+if (result.statistic < result.critical_values[2]) {
+  console.log('Data appears normal at 5% significance level');
+}
+```
+
+**Parameters:**
+- `x: Tensor` - Sample data
+
+**Returns:**
+```ts
+{
+  statistic: number;
+  critical_values: number[];  // [15%, 10%, 5%, 2.5%, 1%]
+  significance_level: number[];
+}
+```
+
+**Null hypothesis:** Data is normally distributed
+
+**Note:** Returns critical values instead of p-value
+
+### kstest
+
+Kolmogorov-Smirnov test: Tests goodness of fit to a distribution.
+
+```ts
+import { kstest, tensor } from 'deepbox';
+
+const data = tensor([0.1, 0.3, 0.5, 0.7, 0.9]);
+
+// Test against standard normal distribution
+const result = kstest(data, 'norm');
+
+// Test against custom CDF
+const customCDF = (x: number) => x / 10;  // Uniform [0,10]
+const result2 = kstest(data, customCDF);
+
+console.log('KS statistic:', result.statistic);
+console.log('p-value:', result.pvalue);
+```
+
+**Parameters:**
+- `data: Tensor` - Sample data
+- `cdf: string | ((x: number) => number)` - Distribution to test against ('norm' or custom CDF function)
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** Data follows the specified distribution
+
+## Non-Parametric Tests
+
+Non-parametric tests don't assume normal distribution and work with ranked data.
+
+### mannwhitneyu
+
+Mann-Whitney U test: Non-parametric alternative to independent t-test.
+
+```ts
+import { mannwhitneyu, tensor } from 'deepbox';
+
+const group1 = tensor([1, 2, 3, 4, 5]);
+const group2 = tensor([6, 7, 8, 9, 10]);
+
+const result = mannwhitneyu(group1, group2);
+
+if (result.pvalue < 0.05) {
+  console.log('Groups have significantly different distributions');
+}
+```
+
+**Parameters:**
+- `x: Tensor` - First sample
+- `y: Tensor` - Second sample
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** Two independent samples come from the same distribution
+
+**Use when:** Data is not normally distributed or ordinal
+
+### wilcoxon
+
+Wilcoxon signed-rank test: Non-parametric alternative to paired t-test.
+
+```ts
+import { wilcoxon, tensor } from 'deepbox';
+
+// Paired measurements
+const before = tensor([120, 125, 130, 135, 140]);
+const after = tensor([115, 122, 128, 133, 138]);
+
+const result = wilcoxon(before, after);
+
+// Or test single sample against zero
+const differences = tensor([5, 3, 2, 2, 2]);
+const result2 = wilcoxon(differences);
+
+console.log('p-value:', result.pvalue);
+```
+
+**Parameters:**
+- `x: Tensor` - First sample
+- `y?: Tensor` - Optional second sample for paired test
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** Median difference is zero
+
+**Use when:** Paired data is not normally distributed
+
+### kruskal
+
+Kruskal-Wallis H-test: Non-parametric alternative to one-way ANOVA.
+
+```ts
+import { kruskal, tensor } from 'deepbox';
+
+const group1 = tensor([1, 2, 3, 4]);
+const group2 = tensor([5, 6, 7, 8]);
+const group3 = tensor([2, 3, 5, 6]);
+
+const result = kruskal(group1, group2, group3);
+
+if (result.pvalue < 0.05) {
+  console.log('At least one group differs in distribution');
+}
+```
+
+**Parameters:**
+- `...samples: Tensor[]` - Two or more sample groups
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** All groups have the same distribution
+
+**Use when:** ANOVA assumptions are violated (non-normal, unequal variances)
+
+### friedmanchisquare
+
+Friedman test: Non-parametric alternative to repeated measures ANOVA.
+
+```ts
+import { friedmanchisquare, tensor } from 'deepbox';
+
+// Three measurements (conditions) on same subjects
+const condition1 = tensor([4, 5, 6, 7]);
+const condition2 = tensor([5, 6, 7, 8]);
+const condition3 = tensor([3, 4, 5, 6]);
+
+const result = friedmanchisquare(condition1, condition2, condition3);
+
+console.log('Chi-square statistic:', result.statistic);
+console.log('p-value:', result.pvalue);
+```
+
+**Parameters:**
+- `...samples: Tensor[]` - Three or more related samples (must have same size)
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** All repeated measures have the same distribution
+
+**Use when:** Repeated measures data is not normally distributed
+
+## Variance Tests
+
+Tests for equality of variances across groups.
+
+### levene
+
+Levene's test: Tests equality of variances, robust to non-normal distributions.
+
+```ts
+import { levene, tensor } from 'deepbox';
+
+const group1 = tensor([1, 2, 3, 4, 5]);
+const group2 = tensor([2, 4, 6, 8, 10]);
+const group3 = tensor([1, 3, 5, 7, 9]);
+
+// Most robust (default)
+const result = levene('median', group1, group2, group3);
+
+// Alternative centers
+const resultMean = levene('mean', group1, group2, group3);
+const resultTrim = levene('trimmed', group1, group2, group3);
+
+if (result.pvalue > 0.05) {
+  console.log('Variances are equal (homoscedastic)');
+}
+```
+
+**Parameters:**
+- `center: 'mean' | 'median' | 'trimmed'` - Centering method
+  - `'median'`: Most robust (recommended)
+  - `'mean'`: Traditional method
+  - `'trimmed'`: 10% trimmed mean
+- `...samples: Tensor[]` - Two or more groups
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** All groups have equal variances
+
+**Use when:** Checking ANOVA assumptions or comparing group variability
+
+### bartlett
+
+Bartlett's test: Tests equality of variances, assumes normal distributions.
+
+```ts
+import { bartlett, tensor } from 'deepbox';
+
+const group1 = tensor([1, 2, 3, 4, 5]);
+const group2 = tensor([2, 3, 4, 5, 6]);
+const group3 = tensor([3, 4, 5, 6, 7]);
+
+const result = bartlett(group1, group2, group3);
+
+if (result.pvalue < 0.05) {
+  console.log('Variances are not equal (heteroscedastic)');
+}
+```
+
+**Parameters:**
+- `...samples: Tensor[]` - Two or more groups
+
+**Returns:** `TestResult`
+
+**Null hypothesis:** All groups have equal variances
+
+**Note:** More powerful than Levene's test for normal data, but sensitive to non-normality
+
+## Complete Test List
+
+### Parametric Tests
+- **ttest_1samp**: One-sample t-test
+- **ttest_ind**: Independent two-sample t-test
+- **ttest_rel**: Paired t-test
+- **f_oneway**: One-way ANOVA
+- **bartlett**: Bartlett's test for equal variances
+
+### Non-Parametric Tests
+- **mannwhitneyu**: Mann-Whitney U test
+- **wilcoxon**: Wilcoxon signed-rank test
+- **kruskal**: Kruskal-Wallis H-test
+- **friedmanchisquare**: Friedman chi-square test
+- **levene**: Levene's test for equal variances
+
+### Distribution Tests
+- **chisquare**: Chi-square goodness of fit
+- **kstest**: Kolmogorov-Smirnov test
+
+### Normality Tests
+- **shapiro**: Shapiro-Wilk test
+- **normaltest**: D'Agostino-Pearson test
+- **anderson**: Anderson-Darling test
+
+## Usage Examples
+
+### A/B Testing
+
+```ts
+import { ttest_ind, mannwhitneyu, tensor } from 'deepbox';
+
+const controlConversions = tensor([0.12, 0.11, 0.13, 0.12, 0.14]);
+const treatmentConversions = tensor([0.15, 0.16, 0.14, 0.17, 0.15]);
+
+// Parametric test (assumes normality)
+const ttest = ttest_ind(controlConversions, treatmentConversions);
+
+// Non-parametric alternative
+const utest = mannwhitneyu(controlConversions, treatmentConversions);
+
+if (ttest.pvalue < 0.05) {
+  console.log('Treatment significantly improves conversions');
+}
+```
+
+### Data Quality Check
+
+```ts
+import { shapiro, anderson, normaltest, tensor } from 'deepbox';
+
+const data = tensor([/* your data */]);
+
+// Run multiple normality tests
+const shapiroTest = shapiro(data);
+const normTest = normaltest(data);
+const andersonTest = anderson(data);
+
+console.log('Shapiro-Wilk p-value:', shapiroTest.pvalue);
+console.log('D\'Agostino-Pearson p-value:', normTest.pvalue);
+
+if (shapiroTest.pvalue > 0.05 && normTest.pvalue > 0.05) {
+  console.log('Data appears normally distributed');
+  console.log('Safe to use parametric tests');
+} else {
+  console.log('Use non-parametric tests');
+}
+```
+
+### Multi-Group Comparison
+
+```ts
+import { f_oneway, levene, kruskal, tensor } from 'deepbox';
+
+const groupA = tensor([1, 2, 3, 4, 5]);
+const groupB = tensor([3, 4, 5, 6, 7]);
+const groupC = tensor([5, 6, 7, 8, 9]);
+
+// Check variance equality first
+const leveneTest = levene('median', groupA, groupB, groupC);
+
+if (leveneTest.pvalue > 0.05) {
+  // Equal variances - use ANOVA
+  const anova = f_oneway(groupA, groupB, groupC);
+  console.log('ANOVA p-value:', anova.pvalue);
+} else {
+  // Unequal variances - use Kruskal-Wallis
+  const kruskalTest = kruskal(groupA, groupB, groupC);
+  console.log('Kruskal-Wallis p-value:', kruskalTest.pvalue);
+}
+```
+
+## Choosing the Right Test
+
+### Decision Tree
+
+1. **Comparing means/medians?**
+   - Yes → Continue to 2
+   - No → See distribution/variance tests
+
+2. **How many groups?**
+   - One group → ttest_1samp (or wilcoxon if non-normal)
+   - Two groups → Continue to 3
+   - 3+ groups → Continue to 5
+
+3. **Are samples independent or paired?**
+   - Independent → Continue to 4
+   - Paired → ttest_rel (or wilcoxon if non-normal)
+
+4. **Is data normally distributed?**
+   - Yes → ttest_ind
+   - No → mannwhitneyu
+
+5. **Is data normally distributed with equal variances?**
+   - Yes → f_oneway
+   - No → kruskal
+
+### Test Assumptions Summary
+
+| Test | Normality | Equal Variance | Independent | Paired |
+|------|-----------|----------------|-------------|--------|
+| ttest_1samp | Required | N/A | N/A | N/A |
+| ttest_ind | Required | Optional | Required | No |
+| ttest_rel | Required | N/A | No | Required |
+| f_oneway | Required | Required | Required | No |
+| mannwhitneyu | Not required | Not required | Required | No |
+| wilcoxon | Not required | N/A | No | Required |
+| kruskal | Not required | Not required | Required | No |
+| friedmanchisquare | Not required | Not required | No | Required |
+
+## See Also
+
+- [Descriptive Statistics](/stats/descriptive) - Summary statistics
+- [Correlations](/stats/correlations) - Measure relationships between variables

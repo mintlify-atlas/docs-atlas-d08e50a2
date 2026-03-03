@@ -1,0 +1,221 @@
+---
+title: Clustering
+description: API reference for clustering algorithms
+---
+
+## KMeans
+
+K-Means clustering algorithm.
+
+Partitions n samples into k clusters by minimizing the within-cluster sum of squared distances to cluster centroids.
+
+### Algorithm
+
+**Lloyd's algorithm** (iterative refinement):
+1. Initialize k centroids (random or k-means++)
+2. Assign each point to nearest centroid
+3. Update centroids as mean of assigned points
+4. Repeat until convergence or max iterations
+
+**Time Complexity**: O(n * k * i * d) where:
+- n = number of samples
+- k = number of clusters
+- i = number of iterations
+- d = number of features
+
+### Constructor
+
+```typescript
+new KMeans(options?: {
+  nClusters?: number;
+  maxIter?: number;
+  tol?: number;
+  init?: "random" | "kmeans++";
+  randomState?: number;
+})
+```
+
+<ParamField path="options.nClusters" type="number" default="8">
+  Number of clusters. Must be an integer >= 1.
+</ParamField>
+
+<ParamField path="options.maxIter" type="number" default="300">
+  Maximum number of iterations. Must be an integer >= 1.
+</ParamField>
+
+<ParamField path="options.tol" type="number" default="1e-4">
+  Tolerance for convergence. Must be finite and >= 0.
+</ParamField>
+
+<ParamField path="options.init" type="'random' | 'kmeans++'" default="'kmeans++'">
+  Initialization method. 'kmeans++' generally provides better results.
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Random seed for reproducibility.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit K-Means clustering on training data.
+
+```typescript
+fit(X: Tensor, y?: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Ignored (exists for compatibility)
+</ParamField>
+
+Note: n_samples should be >= n_clusters.
+
+#### predict()
+
+Predict cluster labels for samples.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+Returns cluster labels of shape (n_samples,)
+
+#### fitPredict()
+
+Fit and predict in one step.
+
+```typescript
+fitPredict(X: Tensor, y?: Tensor): Tensor
+```
+
+Returns cluster labels
+
+### Properties
+
+- `clusterCenters`: Cluster centers as tensor of shape (n_clusters, n_features)
+- `labels`: Training labels
+- `inertia`: Sum of squared distances to centroids
+- `nIter`: Number of iterations run
+
+### Example
+
+```typescript
+import { KMeans } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [1.5, 1.8], [5, 8], [8, 8], [1, 0.6], [9, 11]]);
+const kmeans = new KMeans({ nClusters: 2, randomState: 42 });
+kmeans.fit(X);
+
+const labels = kmeans.predict(X);
+console.log('Cluster labels:', labels);
+console.log('Centroids:', kmeans.clusterCenters);
+console.log('Inertia:', kmeans.inertia);
+```
+
+---
+
+## DBSCAN
+
+Density-Based Spatial Clustering of Applications with Noise.
+
+Clusters points based on density. Points in high-density regions are grouped together, while points in low-density regions are marked as noise.
+
+### Algorithm
+
+1. For each point, find all neighbors within eps distance
+2. If a point has at least minSamples neighbors, it's a core point
+3. Core points and their neighbors form clusters
+4. Points not reachable from any core point are noise (label = -1)
+
+### Advantages
+
+- No need to specify number of clusters
+- Can find arbitrarily shaped clusters
+- Robust to outliers
+
+### Constructor
+
+```typescript
+new DBSCAN(options?: {
+  eps?: number;
+  minSamples?: number;
+  metric?: "euclidean" | "manhattan";
+})
+```
+
+<ParamField path="options.eps" type="number" default="0.5">
+  Maximum distance between two samples for them to be considered neighbors. Must be finite and > 0.
+</ParamField>
+
+<ParamField path="options.minSamples" type="number" default="5">
+  Minimum samples in a neighborhood for a point to be a core point. Must be an integer >= 1.
+</ParamField>
+
+<ParamField path="options.metric" type="'euclidean' | 'manhattan'" default="'euclidean'">
+  Distance metric to use.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Perform DBSCAN clustering on data.
+
+```typescript
+fit(X: Tensor, y?: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Ignored (exists for API compatibility)
+</ParamField>
+
+#### predict()
+
+Not supported for DBSCAN.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+Throws `NotImplementedError`. DBSCAN is a transductive clustering algorithm and does not support prediction on new data. Use `fitPredict()` instead.
+
+#### fitPredict()
+
+Fit DBSCAN and return cluster labels.
+
+```typescript
+fitPredict(X: Tensor, y?: Tensor): Tensor
+```
+
+Returns cluster labels of shape (n_samples,). Noise points are labeled -1.
+
+### Properties
+
+- `labels`: Cluster labels. Noise points are labeled -1.
+- `nClusters`: Number of clusters found (excluding noise)
+- `coreIndices`: Array of core sample indices
+
+### Example
+
+```typescript
+import { DBSCAN } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [2, 2], [2, 3], [8, 7], [8, 8], [25, 80]]);
+const dbscan = new DBSCAN({ eps: 3, minSamples: 2 });
+const labels = dbscan.fitPredict(X);
+// labels: [0, 0, 0, 1, 1, -1]  (-1 = noise)
+
+console.log('Number of clusters:', dbscan.nClusters);
+console.log('Core sample indices:', dbscan.coreIndices);
+```

@@ -1,0 +1,408 @@
+---
+title: "Loss Functions"
+description: "Loss functions for training neural networks including MSE, Cross Entropy, and Binary Cross Entropy"
+---
+
+# Loss Functions
+
+Loss functions (also called cost functions or objective functions) measure how well a model's predictions match the target values. They guide the optimization process during training.
+
+## Overview
+
+All loss functions in Deepbox:
+- Support both `Tensor` and `GradTensor` inputs
+- Have a `reduction` parameter: `'mean'`, `'sum'`, or `'none'`
+- Return differentiable outputs for backpropagation
+- Are numerically stable
+
+## Mean Squared Error (MSE)
+
+Measures the average squared difference between predictions and targets.
+
+**Formula:** `MSE = mean((y_pred - y_true)^2)`
+
+```ts
+import { mseLoss } from 'deepbox/nn/losses';
+import { tensor } from 'deepbox/ndarray';
+
+const predictions = tensor([2.5, 0.0, 2.1, 7.8]);
+const targets = tensor([3.0, -0.5, 2.0, 8.0]);
+
+const loss = mseLoss(predictions, targets); // Mean reduction (default)
+const sumLoss = mseLoss(predictions, targets, 'sum');
+const elemLoss = mseLoss(predictions, targets, 'none'); // Per-element losses
+```
+
+**Parameters:**
+- `predictions`: Predicted values
+- `targets`: True target values
+- `reduction`: `'mean'` | `'sum'` | `'none'` (default: `'mean'`)
+
+**Properties:**
+- Always non-negative
+- Penalizes large errors more heavily (quadratic)
+- Differentiable everywhere
+- Scale-dependent
+
+**Use Cases:**
+- Regression tasks
+- Continuous value prediction
+- When all errors should be treated similarly
+
+**Training Example:**
+
+```ts
+import { mseLoss } from 'deepbox/nn/losses';
+import { Linear } from 'deepbox/nn';
+import { Adam } from 'deepbox/optim';
+import { parameter, randn } from 'deepbox/ndarray';
+
+const model = new Linear(10, 1);
+const optimizer = new Adam(model.parameters(), { lr: 0.01 });
+
+for (let epoch = 0; epoch < 100; epoch++) {
+  model.zeroGrad();
+  
+  const predictions = model.forward(xTrain);
+  const loss = mseLoss(predictions, yTrain);
+  
+  loss.backward();
+  optimizer.step();
+  
+  if (epoch % 10 === 0) {
+    console.log(`Epoch ${epoch}, MSE Loss: ${loss.item()}`);
+  }
+}
+```
+
+## Mean Absolute Error (MAE)
+
+Measures the average absolute difference between predictions and targets.
+
+**Formula:** `MAE = mean(|y_pred - y_true|)`
+
+```ts
+import { maeLoss } from 'deepbox/nn/losses';
+
+const predictions = tensor([2.5, 0.0, 2.1, 7.8]);
+const targets = tensor([3.0, -0.5, 2.0, 8.0]);
+const loss = maeLoss(predictions, targets);
+```
+
+**Properties:**
+- Always non-negative
+- Linear penalty for errors
+- More robust to outliers than MSE
+- Scale-dependent
+
+**Use Cases:**
+- Regression with outliers
+- When large errors shouldn't dominate the loss
+
+## Cross Entropy Loss
+
+Standard loss function for multi-class classification.
+
+**Formula:** `L = -mean(sum(target * log_softmax(input), dim=1))`
+
+```ts
+import { crossEntropyLoss } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+// Predictions: logits (before softmax)
+const predictions = tensor([
+  [2.0, 1.0, 0.1],  // Sample 1
+  [0.5, 2.5, 0.3]   // Sample 2
+]);
+
+// Targets: class indices (0, 1, or 2)
+const targetIndices = tensor([0, 1]); // Sample 1 → class 0, Sample 2 → class 1
+const loss = crossEntropyLoss(predictions, targetIndices);
+
+// Alternative: one-hot encoded targets
+const targetProbs = tensor([
+  [1.0, 0.0, 0.0],
+  [0.0, 1.0, 0.0]
+]);
+const loss2 = crossEntropyLoss(predictions, targetProbs);
+```
+
+**Parameters:**
+- `input`: Predicted logits of shape `(batch, num_classes)`
+- `target`: Either:
+  - Class indices of shape `(batch,)` - values in `[0, num_classes)`
+  - Probabilities of shape `(batch, num_classes)` - for soft labels
+
+**Properties:**
+- Combines log-softmax and negative log-likelihood
+- Numerically stable
+- Encourages correct class to have high probability
+
+**Use Cases:**
+- Multi-class classification
+- When each sample belongs to exactly one class
+
+**Training Example:**
+
+```ts
+import { crossEntropyLoss } from 'deepbox/nn';
+import { Sequential, Linear, ReLU } from 'deepbox/nn';
+import { Adam } from 'deepbox/optim';
+
+const model = new Sequential(
+  new Linear(784, 128),
+  new ReLU(),
+  new Linear(128, 10)  // 10 classes
+);
+
+const optimizer = new Adam(model.parameters(), { lr: 0.001 });
+
+for (let epoch = 0; epoch < 50; epoch++) {
+  model.zeroGrad();
+  
+  // Forward pass (output logits, not probabilities)
+  const logits = model.forward(xTrain);
+  
+  // Compute cross entropy loss
+  const loss = crossEntropyLoss(logits, yTrain);
+  
+  // Backward pass and optimization
+  loss.backward();
+  optimizer.step();
+}
+```
+
+## Binary Cross Entropy Loss
+
+Loss function for binary classification.
+
+**Formula:** `BCE = -mean(y_true * log(y_pred) + (1 - y_true) * log(1 - y_pred))`
+
+```ts
+import { binaryCrossEntropyLoss } from 'deepbox/nn/losses';
+
+// Predictions must be probabilities in (0, 1) - use sigmoid!
+const predictions = tensor([0.9, 0.2, 0.8, 0.3]);
+const targets = tensor([1, 0, 1, 0]);
+
+const loss = binaryCrossEntropyLoss(predictions, targets);
+```
+
+**Parameters:**
+- `predictions`: Predicted probabilities in `(0, 1)`
+- `targets`: True binary labels (0 or 1)
+- `reduction`: `'mean'` | `'sum'` | `'none'` (default: `'mean'`)
+
+**Properties:**
+- Requires predictions in range `(0, 1)` - apply sigmoid first
+- Numerically stable with epsilon clamping
+
+**Use Cases:**
+- Binary classification
+- Multi-label classification (independent binary decisions)
+
+## Binary Cross Entropy with Logits
+
+Combines sigmoid activation and BCE loss for numerical stability.
+
+**Formula:** `BCE_logits = max(x, 0) - x * z + log(1 + exp(-|x|))`
+
+```ts
+import { binaryCrossEntropyWithLogitsLoss } from 'deepbox/nn';
+
+// Predictions: raw logits (before sigmoid)
+const logits = tensor([2.0, -1.5, 1.0, -0.5]);
+const targets = tensor([1, 0, 1, 0]);
+
+const loss = binaryCrossEntropyWithLogitsLoss(logits, targets);
+```
+
+**Parameters:**
+- `input`: Predicted logits (unbounded)
+- `target`: True binary labels (0 or 1)
+
+**Properties:**
+- More numerically stable than applying sigmoid then BCE
+- Preferred over `binaryCrossEntropyLoss`
+
+**Use Cases:**
+- Binary classification (preferred)
+- When model outputs logits
+
+**Training Example:**
+
+```ts
+import { binaryCrossEntropyWithLogitsLoss } from 'deepbox/nn';
+import { Sequential, Linear, ReLU } from 'deepbox/nn';
+
+const model = new Sequential(
+  new Linear(20, 64),
+  new ReLU(),
+  new Linear(64, 1)  // Output logits (no sigmoid here!)
+);
+
+for (let epoch = 0; epoch < 100; epoch++) {
+  model.zeroGrad();
+  
+  const logits = model.forward(xTrain);
+  const loss = binaryCrossEntropyWithLogitsLoss(logits, yTrain);
+  
+  loss.backward();
+  optimizer.step();
+}
+```
+
+## Root Mean Squared Error (RMSE)
+
+Square root of MSE - provides error in same units as target.
+
+**Formula:** `RMSE = sqrt(mean((y_pred - y_true)^2))`
+
+```ts
+import { rmseLoss } from 'deepbox/nn/losses';
+
+const predictions = tensor([2.5, 0.0, 2.1, 7.8]);
+const targets = tensor([3.0, -0.5, 2.0, 8.0]);
+const loss = rmseLoss(predictions, targets);
+```
+
+**Properties:**
+- Same units as target variable
+- More interpretable than MSE
+- Sensitive to outliers
+
+**Use Cases:**
+- Regression when you want error in original units
+- Metrics and evaluation
+
+## Huber Loss
+
+Combines MSE and MAE - quadratic for small errors, linear for large errors.
+
+**Formula:**
+```
+Huber(a) = 0.5 * a^2                    if |a| <= delta
+         = delta * (|a| - 0.5 * delta)  otherwise
+where a = y_pred - y_true
+```
+
+```ts
+import { huberLoss } from 'deepbox/nn/losses';
+
+const predictions = tensor([2.5, 0.0, 2.1, 7.8]);
+const targets = tensor([3.0, -0.5, 2.0, 8.0]);
+
+const loss = huberLoss(predictions, targets, 1.0); // delta=1.0
+```
+
+**Parameters:**
+- `predictions`: Predicted values
+- `targets`: True target values
+- `delta`: Threshold between quadratic and linear (default: `1.0`)
+- `reduction`: `'mean'` | `'sum'` | `'none'` (default: `'mean'`)
+
+**Properties:**
+- Less sensitive to outliers than MSE
+- Smooth gradient unlike MAE
+- Controlled by delta parameter
+
+**Use Cases:**
+- Regression with outliers
+- Reinforcement learning (e.g., DQN)
+
+## Choosing a Loss Function
+
+| Task | Loss Function | Output Activation |
+|------|---------------|-------------------|
+| Regression | `mseLoss` or `maeLoss` | None (linear) |
+| Regression with outliers | `huberLoss` | None |
+| Binary classification | `binaryCrossEntropyWithLogitsLoss` | None (logits) |
+| Multi-class classification | `crossEntropyLoss` | None (logits) |
+| Multi-label classification | `binaryCrossEntropyWithLogitsLoss` | None (logits) |
+
+## Complete Training Example
+
+```ts
+import { Sequential, Linear, ReLU, Dropout } from 'deepbox/nn';
+import { crossEntropyLoss } from 'deepbox/nn';
+import { Adam } from 'deepbox/optim';
+import { tensor } from 'deepbox/ndarray';
+
+// Create model
+const model = new Sequential(
+  new Linear(784, 256),
+  new ReLU(),
+  new Dropout(0.5),
+  new Linear(256, 128),
+  new ReLU(),
+  new Dropout(0.5),
+  new Linear(128, 10)  // 10 classes
+);
+
+// Create optimizer
+const optimizer = new Adam(model.parameters(), { lr: 0.001 });
+
+// Training loop
+model.train();
+for (let epoch = 0; epoch < 50; epoch++) {
+  // Zero gradients
+  model.zeroGrad();
+  
+  // Forward pass
+  const logits = model.forward(xTrain);
+  
+  // Compute loss
+  const loss = crossEntropyLoss(logits, yTrain);
+  
+  // Backward pass
+  loss.backward();
+  
+  // Update weights
+  optimizer.step();
+  
+  // Log progress
+  if (epoch % 5 === 0) {
+    console.log(`Epoch ${epoch}, Loss: ${loss.item()}`);
+  }
+}
+
+// Evaluation
+model.eval();
+const testLogits = model.forward(xTest);
+const testLoss = crossEntropyLoss(testLogits, yTest);
+console.log(`Test Loss: ${testLoss.item()}`);
+```
+
+## Custom Loss Functions
+
+You can create custom loss functions using tensor operations:
+
+```ts
+import { GradTensor } from 'deepbox/ndarray';
+
+function customLoss(
+  predictions: GradTensor,
+  targets: GradTensor
+): GradTensor {
+  // Example: Weighted MSE
+  const diff = predictions.sub(targets);
+  const squared = diff.mul(diff);
+  
+  // Apply custom weights
+  const weights = GradTensor.scalar(2.0);
+  const weighted = squared.mul(weights);
+  
+  return weighted.mean();
+}
+
+// Use in training
+const loss = customLoss(predictions, targets);
+loss.backward();
+```
+
+## See Also
+
+- [Module Base Class](/nn/module) - Building models
+- [Optimizers](/optim/optimizers) - Parameter update strategies
+- [Activation Functions](/nn/activations) - Non-linear transformations
+- [Neural Network Layers](/nn/layers) - Building blocks

@@ -1,122 +1,271 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Deepbox",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#2563eb",
+    "light": "#3b82f6",
+    "dark": "#1e40af"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/jehaad1/Deepbox"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/jehaad1/Deepbox"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "installation",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "core/types",
+              "core/configuration",
+              "core/dtypes"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "NDArray & Tensors",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "ndarray/tensor",
+              "ndarray/operations",
+              "ndarray/broadcasting",
+              "ndarray/autograd",
+              "ndarray/sparse"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Linear Algebra",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "linalg/decompositions",
+              "linalg/solvers",
+              "linalg/norms"
+            ]
+          },
+          {
+            "group": "DataFrames",
+            "pages": [
+              "dataframe/overview",
+              "dataframe/operations",
+              "dataframe/groupby",
+              "dataframe/io"
+            ]
+          },
+          {
+            "group": "Statistics",
+            "pages": [
+              "stats/descriptive",
+              "stats/correlations",
+              "stats/hypothesis-tests"
+            ]
+          },
+          {
+            "group": "Preprocessing",
+            "pages": [
+              "preprocess/scalers",
+              "preprocess/encoders",
+              "preprocess/splitting"
+            ]
+          },
+          {
+            "group": "Machine Learning",
+            "pages": [
+              "ml/linear",
+              "ml/trees",
+              "ml/ensemble",
+              "ml/svm",
+              "ml/neighbors",
+              "ml/naive-bayes",
+              "ml/clustering",
+              "ml/decomposition"
+            ]
+          },
+          {
+            "group": "Neural Networks",
+            "pages": [
+              "nn/module",
+              "nn/layers",
+              "nn/activations",
+              "nn/losses",
+              "nn/containers"
+            ]
+          },
+          {
+            "group": "Optimization",
+            "pages": [
+              "optim/optimizers",
+              "optim/schedulers"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "metrics/classification",
+              "metrics/regression",
+              "metrics/clustering",
+              "random/distributions",
+              "random/sampling",
+              "datasets/builtin",
+              "datasets/synthetic",
+              "plot/basic",
+              "plot/ml"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Examples",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Getting Started",
             "pages": [
-              "api-reference/introduction"
+              "examples/quick-start",
+              "examples/tensor-basics",
+              "examples/tensor-operations"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Data Analysis",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "examples/data-analysis",
+              "examples/dataframe-basics",
+              "examples/dataframe-groupby"
+            ]
+          },
+          {
+            "group": "Machine Learning",
+            "pages": [
+              "examples/ml-pipeline",
+              "examples/linear-regression",
+              "examples/logistic-regression",
+              "examples/ridge-lasso",
+              "examples/advanced-ml-models",
+              "examples/tree-ensemble-models",
+              "examples/complete-pipeline"
+            ]
+          },
+          {
+            "group": "Neural Networks",
+            "pages": [
+              "examples/neural-network-training",
+              "examples/autograd",
+              "examples/activation-functions",
+              "examples/lr-schedulers"
+            ]
+          },
+          {
+            "group": "Advanced Topics",
+            "pages": [
+              "examples/preprocessing-encoders",
+              "examples/preprocessing-scalers",
+              "examples/statistics",
+              "examples/linear-algebra",
+              "examples/random-sampling",
+              "examples/datasets",
+              "examples/cross-validation",
+              "examples/metrics",
+              "examples/plotting",
+              "examples/sparse-matrices"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core",
+            "pages": [
+              "api/core"
+            ]
+          },
+          {
+            "group": "NDArray",
+            "pages": [
+              "api/ndarray/tensor",
+              "api/ndarray/operations",
+              "api/ndarray/autograd",
+              "api/ndarray/sparse"
+            ]
+          },
+          {
+            "group": "Linear Algebra",
+            "pages": [
+              "api/linalg"
+            ]
+          },
+          {
+            "group": "DataFrame",
+            "pages": [
+              "api/dataframe"
+            ]
+          },
+          {
+            "group": "Statistics",
+            "pages": [
+              "api/stats"
+            ]
+          },
+          {
+            "group": "Preprocessing",
+            "pages": [
+              "api/preprocess"
+            ]
+          },
+          {
+            "group": "Machine Learning",
+            "pages": [
+              "api/ml/linear",
+              "api/ml/trees",
+              "api/ml/ensemble",
+              "api/ml/svm",
+              "api/ml/neighbors",
+              "api/ml/naive-bayes",
+              "api/ml/clustering",
+              "api/ml/decomposition"
+            ]
+          },
+          {
+            "group": "Neural Networks",
+            "pages": [
+              "api/nn/module",
+              "api/nn/layers",
+              "api/nn/activations",
+              "api/nn/losses"
+            ]
+          },
+          {
+            "group": "Optimization",
+            "pages": [
+              "api/optim"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "api/metrics",
+              "api/random",
+              "api/datasets",
+              "api/plot"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

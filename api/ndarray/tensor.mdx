@@ -1,0 +1,597 @@
+---
+title: Tensor API
+description: Multi-dimensional arrays with typed storage, the core data structure for numerical computing in Deepbox
+---
+
+# Tensor API
+
+Tensors are the fundamental data structure in Deepbox for representing multi-dimensional arrays.
+
+## Tensor Class
+
+Multi-dimensional array with typed storage.
+
+```typescript
+class Tensor<S extends Shape = Shape, D extends DType = DType>
+```
+
+Core data structure for numerical computing. Supports:
+- N-dimensional arrays with any shape
+- Multiple data types (float32, float64, int32, etc.)
+- Memory-efficient strided views
+- Device abstraction (CPU, WebGPU, WASM)
+
+### Properties
+
+<ResponseField name="shape" type="Shape">
+  Dimensions of the tensor as a readonly array
+</ResponseField>
+
+<ResponseField name="dtype" type="DType">
+  Data type of the tensor elements
+</ResponseField>
+
+<ResponseField name="device" type="Device">
+  Device where the tensor data resides
+</ResponseField>
+
+<ResponseField name="size" type="number">
+  Total number of elements in the tensor
+</ResponseField>
+
+<ResponseField name="ndim" type="number">
+  Number of dimensions
+</ResponseField>
+
+<ResponseField name="data" type="TypedArray | string[]">
+  Underlying data buffer
+</ResponseField>
+
+<ResponseField name="strides" type="readonly number[]">
+  Memory strides for each dimension
+</ResponseField>
+
+<ResponseField name="offset" type="number">
+  Offset into the data buffer
+</ResponseField>
+
+### Methods
+
+#### reshape
+
+Reshape the tensor to a new shape without copying data.
+
+```typescript
+reshape<S2 extends Shape>(newShape: S2): Tensor<S2, D>
+```
+
+<ParamField path="newShape" type="Shape" required>
+  The desired shape for the tensor. Total number of elements must remain the same.
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  A new tensor with the specified shape, sharing the same underlying data
+</ResponseField>
+
+**Throws:** `ShapeError` if the new shape is incompatible with the tensor's size
+
+**Example:**
+```typescript
+const t = tensor([1, 2, 3, 4, 5, 6]);
+const reshaped = t.reshape([2, 3]);
+console.log(reshaped.shape);  // [2, 3]
+```
+
+---
+
+#### flatten
+
+Flatten the tensor to a 1-dimensional array.
+
+```typescript
+flatten(): Tensor<[number], D>
+```
+
+<ResponseField name="return" type="Tensor">
+  A 1D tensor containing all elements
+</ResponseField>
+
+**Example:**
+```typescript
+const matrix = tensor([[1, 2, 3], [4, 5, 6]]);
+const flat = matrix.flatten();
+console.log(flat.shape);  // [6]
+```
+
+---
+
+#### slice
+
+Slice this tensor along one or more axes.
+
+```typescript
+slice(...ranges: SliceRange[]): Tensor
+```
+
+<ParamField path="ranges" type="SliceRange[]" required>
+  Per-axis slice specifications. Each can be:
+  - A number for indexing a single element
+  - An object with `start`, `end`, and/or `step` properties
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  New tensor with the sliced data
+</ResponseField>
+
+**Example:**
+```typescript
+const t = tensor([[1, 2, 3], [4, 5, 6]]);
+t.slice(0);  // tensor([1, 2, 3])
+t.slice({ start: 0, end: 1 }, { start: 1 });  // tensor([[2, 3]])
+```
+
+---
+
+#### at
+
+Get element at specific indices.
+
+```typescript
+at(...indices: number[]): ElementOf<D>
+```
+
+<ParamField path="indices" type="number[]" required>
+  Index for each dimension
+</ParamField>
+
+<ResponseField name="return" type="number | bigint | string">
+  Element value at the specified position
+</ResponseField>
+
+**Throws:** `IndexError` if indices are out of bounds
+
+**Example:**
+```typescript
+const t = tensor([[1, 2, 3], [4, 5, 6]]);
+const value = t.at(1, 2);  // 6
+```
+
+---
+
+#### toArray
+
+Convert tensor to nested JavaScript arrays.
+
+```typescript
+toArray(): unknown
+```
+
+<ResponseField name="return" type="unknown">
+  Nested array representation of the tensor
+</ResponseField>
+
+**Example:**
+```typescript
+const t = tensor([[1, 2], [3, 4]]);
+const arr = t.toArray();  // [[1, 2], [3, 4]]
+```
+
+---
+
+#### toString
+
+Return a human-readable string representation.
+
+```typescript
+toString(maxElements?: number): string
+```
+
+<ParamField path="maxElements" type="number" default="6">
+  Maximum number of elements to display per dimension before summarizing
+</ParamField>
+
+<ResponseField name="return" type="string">
+  Formatted string representation
+</ResponseField>
+
+**Example:**
+```typescript
+const t = tensor([1, 2, 3]);
+t.toString();  // "tensor([1, 2, 3], dtype=float32)"
+```
+
+---
+
+## Creation Functions
+
+### tensor
+
+Create a tensor from nested arrays or TypedArray.
+
+```typescript
+function tensor(data: NestedArray | StringNestedArray | TypedArray, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="data" type="NestedArray | StringNestedArray | TypedArray" required>
+  Input data as nested arrays, TypedArray, or scalar
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options:
+  - `dtype`: Data type (default: inferred or 'float32')
+  - `device`: Compute device (default: 'cpu')
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  New tensor with the specified data
+</ResponseField>
+
+**Throws:** 
+- `TypeError` if data has inconsistent shape (ragged arrays)
+- `DTypeError` if dtype is incompatible with data
+
+**Example:**
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+// From nested arrays
+const t1 = tensor([[1, 2, 3], [4, 5, 6]]);
+
+// Specify dtype
+const t2 = tensor([1, 2, 3], { dtype: 'int32' });
+
+// From TypedArray
+const data = new Float32Array([1, 2, 3, 4]);
+const t3 = tensor(data);
+
+// Scalar
+const t4 = tensor(42);
+```
+
+---
+
+### zeros
+
+Create a tensor filled with zeros.
+
+```typescript
+function zeros(shape: Shape, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="shape" type="Shape" required>
+  Shape of the output tensor
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options (dtype, device)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor filled with zeros
+</ResponseField>
+
+**Example:**
+```typescript
+import { zeros } from 'deepbox/ndarray';
+
+const t = zeros([2, 3]);  // 2x3 matrix of zeros
+```
+
+---
+
+### ones
+
+Create a tensor filled with ones.
+
+```typescript
+function ones(shape: Shape, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="shape" type="Shape" required>
+  Shape of the output tensor
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options (dtype, device)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor filled with ones
+</ResponseField>
+
+**Example:**
+```typescript
+import { ones } from 'deepbox/ndarray';
+
+const t = ones([2, 3]);  // 2x3 matrix of ones
+```
+
+---
+
+### empty
+
+Create an uninitialized tensor.
+
+```typescript
+function empty(shape: Shape, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="shape" type="Shape" required>
+  Shape of the output tensor
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options (dtype, device)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Uninitialized tensor (values are undefined)
+</ResponseField>
+
+---
+
+### full
+
+Create a tensor filled with a scalar value.
+
+```typescript
+function full(shape: Shape, value: number | string, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="shape" type="Shape" required>
+  Shape of the output tensor
+</ParamField>
+
+<ParamField path="value" type="number | string" required>
+  Fill value
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options (dtype, device)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor filled with the specified value
+</ResponseField>
+
+---
+
+### arange
+
+Create a tensor with evenly spaced values within an interval.
+
+```typescript
+function arange(start: number, stop?: number, step?: number, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="start" type="number" required>
+  Start of interval (or stop if only one argument)
+</ParamField>
+
+<ParamField path="stop" type="number">
+  End of interval (exclusive)
+</ParamField>
+
+<ParamField path="step" type="number" default="1">
+  Spacing between values
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options (dtype, device)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  1D tensor with evenly spaced values
+</ResponseField>
+
+**Example:**
+```typescript
+import { arange } from 'deepbox/ndarray';
+
+const t1 = arange(5);        // [0, 1, 2, 3, 4]
+const t2 = arange(2, 8);     // [2, 3, 4, 5, 6, 7]
+const t3 = arange(0, 10, 2); // [0, 2, 4, 6, 8]
+```
+
+---
+
+### linspace
+
+Create evenly spaced numbers over a specified interval.
+
+```typescript
+function linspace(start: number, stop: number, num?: number, endpoint?: boolean, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="start" type="number" required>
+  Starting value of the sequence
+</ParamField>
+
+<ParamField path="stop" type="number" required>
+  End value of the sequence
+</ParamField>
+
+<ParamField path="num" type="number" default="50">
+  Number of samples to generate
+</ParamField>
+
+<ParamField path="endpoint" type="boolean" default="true">
+  If true, stop is the last sample. Otherwise, it is not included
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options (dtype, device)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor of shape (num,) with evenly spaced values
+</ResponseField>
+
+**Example:**
+```typescript
+import { linspace } from 'deepbox/ndarray';
+
+const x = linspace(0, 10, 5);      // [0, 2.5, 5, 7.5, 10]
+const y = linspace(0, 10, 5, false); // [0, 2, 4, 6, 8]
+```
+
+---
+
+### logspace
+
+Create numbers spaced evenly on a log scale.
+
+```typescript
+function logspace(start: number, stop: number, num?: number, base?: number, endpoint?: boolean, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="start" type="number" required>
+  base^start is the starting value
+</ParamField>
+
+<ParamField path="stop" type="number" required>
+  base^stop is the final value
+</ParamField>
+
+<ParamField path="num" type="number" default="50">
+  Number of samples to generate
+</ParamField>
+
+<ParamField path="base" type="number" default="10">
+  The base of the log space
+</ParamField>
+
+<ParamField path="endpoint" type="boolean" default="true">
+  If true, stop is the last sample
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor of shape (num,) with logarithmically spaced values
+</ResponseField>
+
+**Example:**
+```typescript
+import { logspace } from 'deepbox/ndarray';
+
+const x = logspace(0, 3, 4);  // [1, 10, 100, 1000]
+```
+
+---
+
+### geomspace
+
+Create numbers spaced evenly on a log scale (geometric progression).
+
+```typescript
+function geomspace(start: number, stop: number, num?: number, endpoint?: boolean, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="start" type="number" required>
+  Starting value of the sequence
+</ParamField>
+
+<ParamField path="stop" type="number" required>
+  Final value of the sequence
+</ParamField>
+
+<ParamField path="num" type="number" default="50">
+  Number of samples
+</ParamField>
+
+<ParamField path="endpoint" type="boolean" default="true">
+  If true, stop is the last sample
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor of shape (num,) with geometrically spaced values
+</ResponseField>
+
+**Example:**
+```typescript
+import { geomspace } from 'deepbox/ndarray';
+
+const x = geomspace(1, 1000, 4);  // [1, 10, 100, 1000]
+```
+
+---
+
+### eye
+
+Create an identity matrix.
+
+```typescript
+function eye(n: number, m?: number, k?: number, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="n" type="number" required>
+  Number of rows
+</ParamField>
+
+<ParamField path="m" type="number">
+  Number of columns (default: n, making it square)
+</ParamField>
+
+<ParamField path="k" type="number" default="0">
+  Index of the diagonal (0 = main diagonal, positive = upper, negative = lower)
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor of shape (n, m) with ones on the specified diagonal
+</ResponseField>
+
+**Example:**
+```typescript
+import { eye } from 'deepbox/ndarray';
+
+const I = eye(3);
+// [[1, 0, 0],
+//  [0, 1, 0],
+//  [0, 0, 1]]
+
+const A = eye(3, 4, 1);
+// [[0, 1, 0, 0],
+//  [0, 0, 1, 0],
+//  [0, 0, 0, 1]]
+```
+
+---
+
+### randn
+
+Create a tensor filled with random samples from a standard normal distribution.
+
+```typescript
+function randn(shape: Shape, opts?: TensorCreateOptions): Tensor
+```
+
+<ParamField path="shape" type="Shape" required>
+  Shape of the output tensor
+</ParamField>
+
+<ParamField path="opts" type="TensorCreateOptions">
+  Creation options
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor with random values from N(0, 1)
+</ResponseField>
+
+**Example:**
+```typescript
+import { randn } from 'deepbox/ndarray';
+
+const x = randn([2, 3]);
+// Random values from standard normal distribution
+```

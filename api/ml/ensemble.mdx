@@ -1,0 +1,356 @@
+---
+title: Ensemble Methods
+description: API reference for ensemble learning models
+---
+
+## RandomForestClassifier
+
+Random Forest Classifier.
+
+An ensemble of decision trees trained on random subsets of data and features. Predictions are made by majority voting.
+
+### Constructor
+
+```typescript
+new RandomForestClassifier(options?: {
+  nEstimators?: number;
+  maxDepth?: number;
+  minSamplesSplit?: number;
+  minSamplesLeaf?: number;
+  maxFeatures?: "sqrt" | "log2" | number;
+  bootstrap?: boolean;
+  randomState?: number;
+})
+```
+
+<ParamField path="options.nEstimators" type="number" default="100">
+  Number of trees in the forest. Must be >= 1.
+</ParamField>
+
+<ParamField path="options.maxDepth" type="number" default="10">
+  Maximum depth of each tree.
+</ParamField>
+
+<ParamField path="options.minSamplesSplit" type="number" default="2">
+  Minimum samples required to split.
+</ParamField>
+
+<ParamField path="options.minSamplesLeaf" type="number" default="1">
+  Minimum samples at leaf node.
+</ParamField>
+
+<ParamField path="options.maxFeatures" type="'sqrt' | 'log2' | number" default="'sqrt'">
+  Number of features to consider for best split. 'sqrt' uses sqrt(n_features), 'log2' uses log2(n_features).
+</ParamField>
+
+<ParamField path="options.bootstrap" type="boolean" default="true">
+  Whether to use bootstrap samples when building trees.
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Random seed for reproducibility.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit the random forest classifier on training data.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target class labels of shape (n_samples,)
+</ParamField>
+
+#### predict()
+
+Predict class labels via majority voting.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+#### predictProba()
+
+Predict class probabilities by averaging predictions from all trees.
+
+```typescript
+predictProba(X: Tensor): Tensor
+```
+
+Returns class probability matrix of shape (n_samples, n_classes)
+
+#### score()
+
+Return the mean accuracy.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Properties
+
+- `classes`: Unique class labels
+
+### Example
+
+```typescript
+import { RandomForestClassifier } from 'deepbox/ml';
+
+const clf = new RandomForestClassifier({ nEstimators: 100 });
+clf.fit(X_train, y_train);
+const predictions = clf.predict(X_test);
+```
+
+---
+
+## RandomForestRegressor
+
+Random Forest Regressor.
+
+An ensemble of decision tree regressors. Predictions are averaged across all trees.
+
+### Constructor
+
+```typescript
+new RandomForestRegressor(options?: {
+  nEstimators?: number;
+  maxDepth?: number;
+  minSamplesSplit?: number;
+  minSamplesLeaf?: number;
+  maxFeatures?: "sqrt" | "log2" | number;
+  bootstrap?: boolean;
+  randomState?: number;
+})
+```
+
+<ParamField path="options.nEstimators" type="number" default="100">
+  Number of trees in the forest.
+</ParamField>
+
+<ParamField path="options.maxDepth" type="number" default="10">
+  Maximum depth of each tree.
+</ParamField>
+
+<ParamField path="options.minSamplesSplit" type="number" default="2">
+  Minimum samples required to split.
+</ParamField>
+
+<ParamField path="options.minSamplesLeaf" type="number" default="1">
+  Minimum samples at leaf node.
+</ParamField>
+
+<ParamField path="options.maxFeatures" type="'sqrt' | 'log2' | number" default="1.0">
+  Number of features to consider.
+</ParamField>
+
+<ParamField path="options.bootstrap" type="boolean" default="true">
+  Whether to use bootstrap samples.
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Random seed.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit the random forest regressor.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+#### predict()
+
+Predict target values by averaging predictions.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+#### score()
+
+Return the R² score.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Example
+
+```typescript
+import { RandomForestRegressor } from 'deepbox/ml';
+
+const reg = new RandomForestRegressor({ nEstimators: 100 });
+reg.fit(X_train, y_train);
+const predictions = reg.predict(X_test);
+```
+
+---
+
+## GradientBoostingRegressor
+
+Gradient Boosting Regressor.
+
+Builds an additive model in a forward stage-wise fashion using regression trees as weak learners. Optimizes squared error loss.
+
+### Constructor
+
+```typescript
+new GradientBoostingRegressor(options?: {
+  nEstimators?: number;
+  learningRate?: number;
+  maxDepth?: number;
+  minSamplesSplit?: number;
+})
+```
+
+<ParamField path="options.nEstimators" type="number" default="100">
+  Number of boosting stages (trees). Must be positive integer.
+</ParamField>
+
+<ParamField path="options.learningRate" type="number" default="0.1">
+  Learning rate shrinks the contribution of each tree. Must be positive.
+</ParamField>
+
+<ParamField path="options.maxDepth" type="number" default="3">
+  Maximum depth of individual regression trees.
+</ParamField>
+
+<ParamField path="options.minSamplesSplit" type="number" default="2">
+  Minimum samples required to split.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit the gradient boosting regressor.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+#### predict()
+
+Predict target values.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+#### score()
+
+Return the R² score.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Example
+
+```typescript
+import { GradientBoostingRegressor } from 'deepbox/ml';
+
+const gbr = new GradientBoostingRegressor({ nEstimators: 100 });
+gbr.fit(X_train, y_train);
+const predictions = gbr.predict(X_test);
+```
+
+---
+
+## GradientBoostingClassifier
+
+Gradient Boosting Classifier.
+
+Uses gradient boosting with shallow regression trees for classification. Supports binary and multiclass classification via One-vs-Rest.
+
+### Constructor
+
+```typescript
+new GradientBoostingClassifier(options?: {
+  nEstimators?: number;
+  learningRate?: number;
+  maxDepth?: number;
+  minSamplesSplit?: number;
+})
+```
+
+<ParamField path="options.nEstimators" type="number" default="100">
+  Number of boosting stages.
+</ParamField>
+
+<ParamField path="options.learningRate" type="number" default="0.1">
+  Learning rate.
+</ParamField>
+
+<ParamField path="options.maxDepth" type="number" default="3">
+  Maximum depth.
+</ParamField>
+
+<ParamField path="options.minSamplesSplit" type="number" default="2">
+  Minimum samples to split.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit the gradient boosting classifier.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target labels. Must contain at least 2 classes.
+</ParamField>
+
+#### predict()
+
+Predict class labels.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+#### predictProba()
+
+Predict class probabilities.
+
+```typescript
+predictProba(X: Tensor): Tensor
+```
+
+Returns probability matrix of shape (n_samples, n_classes)
+
+#### score()
+
+Return the mean accuracy.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Example
+
+```typescript
+import { GradientBoostingClassifier } from 'deepbox/ml';
+
+const gbc = new GradientBoostingClassifier({ nEstimators: 100 });
+gbc.fit(X_train, y_train);
+const predictions = gbc.predict(X_test);
+```

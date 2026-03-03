@@ -1,0 +1,428 @@
+---
+title: Module
+description: Base class for all neural network modules in Deepbox
+---
+
+## Module
+
+Base class for all neural network modules. All models should subclass this class. Modules can contain other modules, allowing to nest them in a tree structure.
+
+```typescript
+import { Module } from 'deepbox/nn';
+import type { Tensor } from 'deepbox/ndarray';
+
+class MyModel extends Module {
+  private fc1: Linear;
+  private relu: ReLU;
+  private fc2: Linear;
+
+  constructor() {
+    super();
+    this.fc1 = new Linear(10, 5);
+    this.relu = new ReLU();
+    this.fc2 = new Linear(5, 2);
+    this.registerModule('fc1', this.fc1);
+    this.registerModule('relu', this.relu);
+    this.registerModule('fc2', this.fc2);
+  }
+
+  forward(x: Tensor): Tensor {
+    let out = this.fc1.forward(x);
+    out = this.relu.forward(out);
+    out = this.fc2.forward(out);
+    return out;
+  }
+}
+```
+
+## Abstract Methods
+
+### forward
+
+```typescript
+abstract forward(...inputs: AnyTensor[]): AnyTensor
+```
+
+Forward pass of the module. Should be overridden by all subclasses. Accepts either regular Tensors or GradTensors for automatic differentiation support.
+
+<ParamField path="inputs" type="AnyTensor[]">
+  Input tensors (Tensor or GradTensor)
+</ParamField>
+
+<ParamField path="returns" type="AnyTensor">
+  Output tensor (Tensor or GradTensor depending on input and layer type)
+</ParamField>
+
+## Methods
+
+### call
+
+```typescript
+call(...inputs: AnyTensor[]): AnyTensor
+```
+
+Makes the module callable (allows using `module(x)` instead of `module.forward(x)`). Executes forward pre-hooks, then forward pass, then forward hooks.
+
+<ParamField path="inputs" type="AnyTensor[]">
+  Input tensors (Tensor or GradTensor)
+</ParamField>
+
+<ParamField path="returns" type="AnyTensor">
+  Output tensor
+</ParamField>
+
+### train
+
+```typescript
+train(mode: boolean = true): this
+```
+
+Set the module in training mode. This affects certain layers like Dropout and BatchNorm.
+
+<ParamField path="mode" type="boolean" default="true">
+  Training mode (true) or evaluation mode (false)
+</ParamField>
+
+<ParamField path="returns" type="this">
+  Returns this for method chaining
+</ParamField>
+
+### eval
+
+```typescript
+eval(): this
+```
+
+Set the module in evaluation mode. This is equivalent to calling `train(false)`.
+
+<ParamField path="returns" type="this">
+  Returns this for method chaining
+</ParamField>
+
+### zeroGrad
+
+```typescript
+zeroGrad(): void
+```
+
+Zero out the gradients of all parameters. Call this before each training iteration to prevent gradient accumulation from previous iterations.
+
+```typescript
+model.zeroGrad();
+const output = model.forward(input);
+// ... compute loss and backward
+optimizer.step();
+```
+
+### parameters
+
+```typescript
+*parameters(recurse: boolean = true): Generator<GradTensor>
+```
+
+Get all parameters of this module and its children. Returns GradTensor instances that are compatible with optimizers.
+
+<ParamField path="recurse" type="boolean" default="true">
+  Whether to include parameters of child modules
+</ParamField>
+
+<ParamField path="returns" type="Generator<GradTensor>">
+  Iterator of GradTensor parameters
+</ParamField>
+
+```typescript
+const optimizer = new Adam(model.parameters());
+```
+
+### namedParameters
+
+```typescript
+*namedParameters(prefix: string = "", recurse: boolean = true): Generator<[string, GradTensor]>
+```
+
+Get all named parameters of this module and its children.
+
+<ParamField path="prefix" type="string" default="">
+  Prefix for parameter names
+</ParamField>
+
+<ParamField path="recurse" type="boolean" default="true">
+  Whether to include parameters of child modules
+</ParamField>
+
+<ParamField path="returns" type="Generator<[string, GradTensor]>">
+  Iterator of [name, parameter] pairs
+</ParamField>
+
+### modules
+
+```typescript
+*modules(recurse: boolean = true): Generator<Module>
+```
+
+Get all child modules.
+
+<ParamField path="recurse" type="boolean" default="true">
+  Whether to include nested child modules
+</ParamField>
+
+<ParamField path="returns" type="Generator<Module>">
+  Iterator of modules
+</ParamField>
+
+### namedModules
+
+```typescript
+*namedModules(prefix: string = "", recurse: boolean = true): Generator<[string, Module]>
+```
+
+Get all named child modules.
+
+<ParamField path="prefix" type="string" default="">
+  Prefix for module names
+</ParamField>
+
+<ParamField path="recurse" type="boolean" default="true">
+  Whether to include nested child modules
+</ParamField>
+
+<ParamField path="returns" type="Generator<[string, Module]>">
+  Iterator of [name, module] pairs
+</ParamField>
+
+### buffers
+
+```typescript
+*buffers(recurse: boolean = true): Generator<Tensor>
+```
+
+Get all buffers of this module and its children.
+
+<ParamField path="recurse" type="boolean" default="true">
+  Whether to include buffers of child modules
+</ParamField>
+
+### namedBuffers
+
+```typescript
+*namedBuffers(prefix: string = "", recurse: boolean = true): Generator<[string, Tensor]>
+```
+
+Get all named buffers of this module and its children.
+
+<ParamField path="prefix" type="string" default="">
+  Prefix for buffer names
+</ParamField>
+
+<ParamField path="recurse" type="boolean" default="true">
+  Whether to include buffers of child modules
+</ParamField>
+
+### freezeParameters
+
+```typescript
+freezeParameters(names?: string[], recurse: boolean = true): void
+```
+
+Freeze specific parameters by name (or all if none provided).
+
+**Important**: This method creates new GradTensor instances with updated `requiresGrad` flags. You should recreate the optimizer after freezing/unfreezing parameters.
+
+<ParamField path="names" type="string[]" optional>
+  Array of parameter names to freeze (e.g., ['fc1.weight']). If undefined, freezes all parameters.
+</ParamField>
+
+<ParamField path="recurse" type="boolean" default="true">
+  Whether to include parameters from child modules
+</ParamField>
+
+```typescript
+const model = new MyModel();
+model.freezeParameters(['fc1.weight']);
+// Note: Recreate optimizer after freezing
+const optimizer = new Adam(model.parameters());
+```
+
+### unfreezeParameters
+
+```typescript
+unfreezeParameters(names?: string[], recurse: boolean = true): void
+```
+
+Unfreeze specific parameters by name (or all if none provided).
+
+**Important**: This method creates new GradTensor instances with updated `requiresGrad` flags. You should recreate the optimizer after freezing/unfreezing parameters.
+
+<ParamField path="names" type="string[]" optional>
+  Array of parameter names to unfreeze (e.g., ['fc1.weight']). If undefined, unfreezes all parameters.
+</ParamField>
+
+<ParamField path="recurse" type="boolean" default="true">
+  Whether to include parameters from child modules
+</ParamField>
+
+### stateDict
+
+```typescript
+stateDict(): {
+  parameters: Record<string, StateEntry>;
+  buffers: Record<string, StateEntry>;
+}
+```
+
+Get the state dictionary of the module containing all parameters and buffers.
+
+<ParamField path="returns" type="object">
+  State dictionary with parameters and buffers
+</ParamField>
+
+### loadStateDict
+
+```typescript
+loadStateDict(stateDict: {
+  parameters?: Record<string, StateEntry>;
+  buffers?: Record<string, StateEntry>;
+}): void
+```
+
+Load state dictionary into the module.
+
+<ParamField path="stateDict" type="object">
+  State dictionary previously returned by stateDict()
+</ParamField>
+
+### to
+
+```typescript
+to(device: Device): this
+```
+
+Move module to a specific device.
+
+**Warning**: This is a metadata-only operation. It updates the device property on parameters and buffers but does NOT actually transfer data between devices.
+
+<ParamField path="device" type="Device">
+  Target device identifier (e.g., 'cpu', 'webgpu', 'wasm')
+</ParamField>
+
+<ParamField path="returns" type="this">
+  Returns this for method chaining
+</ParamField>
+
+```typescript
+const model = new Linear(10, 5);
+model.to('webgpu'); // Updates device metadata only
+```
+
+### apply
+
+```typescript
+apply(fn: (module: Module) => void): this
+```
+
+Apply a function to all modules recursively.
+
+<ParamField path="fn" type="(module: Module) => void">
+  Function to apply to each module
+</ParamField>
+
+### registerForwardPreHook
+
+```typescript
+registerForwardPreHook(hook: ForwardPreHook): () => void
+```
+
+Register a forward pre-hook.
+
+<ParamField path="hook" type="ForwardPreHook">
+  Hook function called before the forward pass
+</ParamField>
+
+<ParamField path="returns" type="() => void">
+  Function to remove the hook
+</ParamField>
+
+### registerForwardHook
+
+```typescript
+registerForwardHook(hook: ForwardHook): () => void
+```
+
+Register a forward hook.
+
+<ParamField path="hook" type="ForwardHook">
+  Hook function called after the forward pass
+</ParamField>
+
+<ParamField path="returns" type="() => void">
+  Function to remove the hook
+</ParamField>
+
+### toString
+
+```typescript
+toString(): string
+```
+
+Get string representation of the module showing module structure.
+
+## Properties
+
+### training
+
+```typescript
+get training(): boolean
+```
+
+Check if the module is in training mode.
+
+## Protected Methods
+
+### registerModule
+
+```typescript
+protected registerModule(name: string, module: Module): void
+```
+
+Register a child module.
+
+### registerParameter
+
+```typescript
+protected registerParameter(name: string, param: GradTensor): void
+```
+
+Register a parameter (trainable tensor). Parameters must be GradTensor instances with requiresGrad=true for proper gradient computation during backpropagation.
+
+### registerBuffer
+
+```typescript
+protected registerBuffer(name: string, buffer: Tensor): void
+```
+
+Register a buffer (non-trainable tensor). Buffers are typically used for running statistics in batch normalization.
+
+## Type Definitions
+
+### ForwardPreHook
+
+```typescript
+type ForwardPreHook = (
+  module: Module,
+  inputs: AnyTensor[]
+) => AnyTensor[] | undefined
+```
+
+Hook function called before the forward pass.
+
+### ForwardHook
+
+```typescript
+type ForwardHook = (
+  module: Module,
+  inputs: AnyTensor[],
+  output: AnyTensor
+) => AnyTensor | undefined
+```
+
+Hook function called after the forward pass.

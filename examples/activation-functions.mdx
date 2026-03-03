@@ -1,0 +1,179 @@
+---
+title: Activation Functions
+description: Explore different activation functions and learn when to use each one in neural networks
+---
+
+Activation functions introduce non-linearity into neural networks, enabling them to learn complex patterns. Deepbox provides a comprehensive set of activation functions.
+
+## ReLU (Rectified Linear Unit)
+
+```typescript
+import { linspace, relu } from "deepbox/ndarray";
+
+const x = linspace(-5, 5, 100);
+const relu_out = relu(x);
+```
+
+**Properties:**
+- Formula: `f(x) = max(0, x)`
+- Range: `[0, ∞)`
+- Use: Hidden layers, fast computation
+- Default choice for most neural networks
+
+## Sigmoid
+
+```typescript
+import { sigmoid } from "deepbox/ndarray";
+
+const sigmoid_out = sigmoid(x);
+```
+
+**Properties:**
+- Formula: `f(x) = 1 / (1 + e^(-x))`
+- Range: `(0, 1)`
+- Use: Binary classification output layer
+- Outputs interpretable probabilities
+
+## Softmax
+
+```typescript
+import { softmax, tensor } from "deepbox/ndarray";
+
+const sample = tensor([1.0, 2.0, 3.0, 4.0]);
+const softmax_out = softmax(sample);
+console.log("Input:", sample.toString());
+console.log("Output:", softmax_out.toString());
+```
+
+**Output:**
+```
+Input: [1, 2, 3, 4]
+Output: [0.0321, 0.0871, 0.2369, 0.6439]
+```
+
+**Properties:**
+- Use: Multi-class classification output layer
+- Outputs sum to 1.0 (valid probability distribution)
+- Highlights the largest input value
+
+## GELU (Gaussian Error Linear Unit)
+
+```typescript
+import { gelu } from "deepbox/ndarray";
+
+const gelu_out = gelu(x);
+```
+
+**Properties:**
+- Formula: `f(x) = x * Φ(x)`, where Φ is CDF of normal distribution
+- Use: Transformers, modern architectures
+- Smoother than ReLU
+- Used in BERT, GPT, and other state-of-the-art models
+
+## Leaky ReLU
+
+```typescript
+import { leakyRelu } from "deepbox/ndarray";
+
+const leaky_out = leakyRelu(x, 0.01);
+```
+
+**Properties:**
+- Formula: `f(x) = max(αx, x)`, typically α = 0.01
+- Use: Prevents dying ReLU problem
+- Allows small negative values
+- Ensures gradient flow even for negative inputs
+
+## ELU (Exponential Linear Unit)
+
+```typescript
+import { elu } from "deepbox/ndarray";
+
+const elu_out = elu(x, 1.0);
+```
+
+**Properties:**
+- Formula: `f(x) = x if x > 0, else α(e^x - 1)`
+- Use: Can produce negative outputs
+- Smoother than ReLU
+- Helps with the vanishing gradient problem
+
+## Mish
+
+```typescript
+import { mish } from "deepbox/ndarray";
+
+const mish_out = mish(x);
+```
+
+**Properties:**
+- Formula: `f(x) = x * tanh(softplus(x))`
+- Use: State-of-the-art in some tasks
+- Self-regularizing, smooth
+- Non-monotonic, unbounded above
+
+## Swish (SiLU)
+
+```typescript
+import { swish } from "deepbox/ndarray";
+
+const swish_out = swish(x);
+```
+
+**Properties:**
+- Formula: `f(x) = x * sigmoid(x)`
+- Use: Discovered by neural architecture search
+- Non-monotonic, smooth
+- Often outperforms ReLU in deep networks
+
+## Softplus
+
+```typescript
+import { softplus } from "deepbox/ndarray";
+
+const softplus_out = softplus(x);
+```
+
+**Properties:**
+- Formula: `f(x) = log(1 + e^x)`
+- Use: Smooth approximation of ReLU
+- Always positive
+- Differentiable everywhere
+
+## Visualization
+
+Create a comparison plot of activation functions:
+
+```typescript
+import { Figure } from "deepbox/plot";
+import { writeFileSync } from "node:fs";
+
+const fig = new Figure({ width: 800, height: 600 });
+const ax = fig.addAxes();
+
+ax.plot(x, relu_out, { color: "#1f77b4", linewidth: 2 });
+ax.plot(x, sigmoid_out, { color: "#ff7f0e", linewidth: 2 });
+ax.plot(x, gelu_out, { color: "#2ca02c", linewidth: 2 });
+ax.setTitle("Activation Functions Comparison");
+ax.setXLabel("Input");
+ax.setYLabel("Output");
+
+const svg = fig.renderSVG();
+writeFileSync("output/activations.svg", svg.svg);
+```
+
+## Selection Guide
+
+**For hidden layers:**
+- **ReLU**: Default choice, fast and effective
+- **GELU/Mish/Swish**: Modern alternatives, often better performance
+- **Leaky ReLU/ELU**: When dying ReLU is a problem
+
+**For output layers:**
+- **Sigmoid**: Binary classification (outputs probability)
+- **Softmax**: Multi-class classification (outputs probability distribution)
+- **Linear (no activation)**: Regression tasks
+
+**Special cases:**
+- **Softplus**: When you need smooth, always-positive outputs
+- **ELU**: When you want negative outputs for normalization

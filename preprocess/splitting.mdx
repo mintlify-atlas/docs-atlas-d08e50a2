@@ -1,0 +1,639 @@
+---
+title: Data Splitting
+description: Split datasets into train/test sets using trainTestSplit, KFold, StratifiedKFold, and more
+---
+
+Data splitting utilities help you partition datasets for training, validation, and testing. Deepbox provides functions and classes for various splitting strategies including random splits, cross-validation, and stratified sampling.
+
+## Overview
+
+Deepbox offers two types of splitting utilities:
+
+1. **Simple split function**: `trainTestSplit()` for basic train/test splits
+2. **Cross-validation classes**: `KFold`, `StratifiedKFold`, `GroupKFold`, etc. for k-fold validation
+
+```typescript
+import { trainTestSplit, KFold } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8]]);
+const y = tensor([0, 1, 0, 1]);
+
+// Simple train/test split
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(X, y, { 
+  testSize: 0.25 
+});
+
+// K-Fold cross-validation
+const kfold = new KFold({ nSplits: 5 });
+const splits = kfold.split(X);
+
+for (const { trainIndex, testIndex } of splits) {
+  // Use indices to extract train/test data
+  const XTrain = X.at(trainIndex);
+  const XTest = X.at(testIndex);
+}
+```
+
+## trainTestSplit
+
+Split arrays into random train and test subsets.
+
+**Use case**: Simple one-time split of data into training and testing sets.
+
+```typescript
+import { trainTestSplit } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8]]);
+const y = tensor([0, 1, 0, 1]);
+
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(X, y, {
+  testSize: 0.25,
+  randomState: 42,
+  shuffle: true
+});
+
+console.log(XTrain.shape);  // [3, 2] - 75% for training
+console.log(XTest.shape);   // [1, 2] - 25% for testing
+```
+
+### Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `X` | `Tensor` | Feature matrix (2D tensor) |
+| `y` | `Tensor` (optional) | Target labels (1D tensor) |
+| `options` | `object` | Split configuration |
+
+### Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `testSize` | `number` | `0.25` | Proportion (0-1) or absolute number of test samples |
+| `trainSize` | `number` | undefined | Proportion (0-1) or absolute number of train samples |
+| `randomState` | `number` | undefined | Random seed for reproducibility |
+| `shuffle` | `boolean` | `true` | Whether to shuffle data before splitting |
+| `stratify` | `Tensor` | undefined | If provided, data is split in stratified fashion |
+
+### Return Value
+
+- **With y**: `[XTrain, XTest, yTrain, yTest]`
+- **Without y**: `[XTrain, XTest]`
+
+### Size Specifications
+
+```typescript
+// Fraction of data (0 < size < 1)
+trainTestSplit(X, y, { testSize: 0.2 });      // 20% test
+trainTestSplit(X, y, { trainSize: 0.8 });     // 80% train
+
+// Absolute number of samples (integer >= 1)
+trainTestSplit(X, y, { testSize: 50 });       // 50 samples for test
+trainTestSplit(X, y, { trainSize: 100 });     // 100 samples for train
+
+// Specify both (must be compatible)
+trainTestSplit(X, y, { 
+  trainSize: 0.7, 
+  testSize: 0.3 
+});  // 70% train, 30% test
+```
+
+### Stratified Split
+
+Maintains class distribution in both train and test sets.
+
+```typescript
+import { trainTestSplit } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12]]);
+const y = tensor([0, 0, 1, 1, 1, 1]);  // Imbalanced classes
+
+// Stratified split preserves class distribution
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(X, y, {
+  testSize: 0.33,
+  stratify: y,  // Use y for stratification
+  randomState: 42
+});
+
+// Both train and test will have similar class ratios
+```
+
+### Reproducibility
+
+```typescript
+// Same seed produces same split
+const split1 = trainTestSplit(X, y, { randomState: 42 });
+const split2 = trainTestSplit(X, y, { randomState: 42 });
+// split1 and split2 are identical
+
+// Different seeds produce different splits
+const split3 = trainTestSplit(X, y, { randomState: 123 });
+// split3 is different from split1
+
+// No seed = random split each time
+const split4 = trainTestSplit(X, y);
+```
+
+### Without Shuffling
+
+```typescript
+// Keep original order, just partition
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(X, y, {
+  testSize: 0.2,
+  shuffle: false  // Use first 80% for train, last 20% for test
+});
+```
+
+## KFold
+
+K-Folds cross-validator. Provides train/test indices to split data in train/test sets.
+
+**Use case**: Standard k-fold cross-validation; data is split into k consecutive folds.
+
+```typescript
+import { KFold } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1], [2], [3], [4], [5], [6], [7], [8], [9], [10]]);
+
+const kfold = new KFold({ nSplits: 5, shuffle: true, randomState: 42 });
+const splits = kfold.split(X);
+
+console.log(splits.length);  // 5 splits
+
+for (const { trainIndex, testIndex } of splits) {
+  console.log('Train indices:', trainIndex);
+  console.log('Test indices:', testIndex);
+}
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `nSplits` | `number` | `5` | Number of folds (must be >= 2) |
+| `shuffle` | `boolean` | `false` | Whether to shuffle data before splitting |
+| `randomState` | `number` | undefined | Random seed when shuffle=true |
+
+```typescript
+// 5-fold without shuffling
+const kfold1 = new KFold({ nSplits: 5 });
+
+// 10-fold with shuffling
+const kfold2 = new KFold({ 
+  nSplits: 10, 
+  shuffle: true, 
+  randomState: 42 
+});
+```
+
+### Methods
+
+#### split(X)
+
+Generate train/test indices.
+
+**Parameters**:
+- `X`: Tensor (only shape[0] is used to determine number of samples)
+
+**Returns**: `SplitResult[]` - Array of split objects
+
+```typescript
+type SplitResult = {
+  readonly trainIndex: number[];
+  readonly testIndex: number[];
+};
+```
+
+#### getNSplits()
+
+Returns the number of splits.
+
+**Returns**: `number`
+
+### Example: Cross-validation Loop
+
+```typescript
+import { KFold } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]]);
+const y = tensor([0, 1, 0, 1, 0]);
+
+const kfold = new KFold({ nSplits: 5 });
+const scores: number[] = [];
+
+for (const { trainIndex, testIndex } of kfold.split(X)) {
+  // Extract train/test data using indices
+  const XTrain = X.at(trainIndex);
+  const XTest = X.at(testIndex);
+  const yTrain = y.at(trainIndex);
+  const yTest = y.at(testIndex);
+  
+  // Train model and evaluate
+  // const model = trainModel(XTrain, yTrain);
+  // const score = evaluate(model, XTest, yTest);
+  // scores.push(score);
+}
+
+// Average score across folds
+const avgScore = scores.reduce((a, b) => a + b) / scores.length;
+```
+
+## StratifiedKFold
+
+Stratified K-Folds cross-validator. Provides train/test indices while preserving class distribution in each fold.
+
+**Use case**: K-fold cross-validation with balanced class distribution; important for imbalanced datasets.
+
+```typescript
+import { StratifiedKFold } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8]]);
+const y = tensor([0, 0, 1, 1]);  // Balanced classes
+
+const skfold = new StratifiedKFold({ 
+  nSplits: 2, 
+  shuffle: true, 
+  randomState: 42 
+});
+const splits = skfold.split(X, y);
+
+for (const { trainIndex, testIndex } of splits) {
+  // Each fold maintains class distribution
+  const yTrainFold = y.at(trainIndex);
+  const yTestFold = y.at(testIndex);
+}
+```
+
+### Constructor Options
+
+Same as KFold:
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `nSplits` | `number` | `5` | Number of folds |
+| `shuffle` | `boolean` | `false` | Whether to shuffle data |
+| `randomState` | `number` | undefined | Random seed |
+
+### Methods
+
+#### split(X, y)
+
+Generate stratified train/test indices.
+
+**Parameters**:
+- `X`: Tensor (feature matrix)
+- `y`: Tensor (1D target labels for stratification)
+
+**Returns**: `SplitResult[]`
+
+**Note**: Unlike KFold, StratifiedKFold requires y for stratification.
+
+#### getNSplits()
+
+Returns the number of splits.
+
+### Requirements
+
+- Each class must have at least `nSplits` samples
+- y must be 1D tensor with same length as X.shape[0]
+
+```typescript
+// Error: Not enough samples per class
+const X = tensor([[1], [2]]);
+const y = tensor([0, 1]);  // Only 1 sample per class
+
+const skfold = new StratifiedKFold({ nSplits: 5 });
+// skfold.split(X, y);  // Throws error
+```
+
+## GroupKFold
+
+Group K-Fold cross-validator. Ensures the same group is not in both train and test sets.
+
+**Use case**: When samples are related (e.g., multiple samples from same subject); prevents data leakage.
+
+```typescript
+import { GroupKFold } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12]]);
+const y = tensor([0, 1, 0, 1, 0, 1]);
+const groups = tensor([1, 1, 2, 2, 3, 3]);  // 3 groups, 2 samples each
+
+const gkfold = new GroupKFold({ nSplits: 3 });
+const splits = gkfold.split(X, y, groups);
+
+for (const { trainIndex, testIndex } of splits) {
+  const groupsTrain = groups.at(trainIndex);
+  const groupsTest = groups.at(testIndex);
+  // groupsTrain and groupsTest have no overlap
+}
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `nSplits` | `number` | `5` | Number of folds |
+
+### Methods
+
+#### split(X, y, groups)
+
+Generate group-based train/test indices.
+
+**Parameters**:
+- `X`: Tensor (feature matrix)
+- `y`: Tensor or undefined (not used for splitting, but accepted for API consistency)
+- `groups`: Tensor (1D group labels)
+
+**Returns**: `SplitResult[]`
+
+#### getNSplits()
+
+Returns the number of splits.
+
+### Requirements
+
+- Number of unique groups must be >= `nSplits`
+- groups must be 1D tensor with same length as X.shape[0]
+
+### Example: Subject-based Cross-validation
+
+```typescript
+// Medical data: multiple measurements per patient
+const X = tensor([
+  [120, 80],  // Patient 1, measurement 1
+  [122, 82],  // Patient 1, measurement 2
+  [130, 85],  // Patient 2, measurement 1
+  [128, 83],  // Patient 2, measurement 2
+  [125, 78],  // Patient 3, measurement 1
+  [127, 80],  // Patient 3, measurement 2
+]);
+
+const y = tensor([0, 0, 1, 1, 0, 0]);
+const patientIds = tensor([1, 1, 2, 2, 3, 3]);
+
+const gkfold = new GroupKFold({ nSplits: 3 });
+
+for (const { trainIndex, testIndex } of gkfold.split(X, y, patientIds)) {
+  // Ensures all measurements from a patient are in same fold
+  // Prevents leakage between train/test
+}
+```
+
+## LeaveOneOut
+
+Leave-One-Out cross-validator. Each sample is used once as a test set while the remaining samples form the training set.
+
+**Use case**: Small datasets where you want maximum training data; computationally expensive for large datasets.
+
+```typescript
+import { LeaveOneOut } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8]]);
+
+const loo = new LeaveOneOut();
+const splits = loo.split(X);
+
+console.log(splits.length);  // 4 (one split per sample)
+
+for (const { trainIndex, testIndex } of splits) {
+  console.log('Test index:', testIndex);     // [i] (single sample)
+  console.log('Train size:', trainIndex.length);  // n-1 samples
+}
+```
+
+### Methods
+
+#### split(X)
+
+Generate leave-one-out indices.
+
+**Parameters**:
+- `X`: Tensor
+
+**Returns**: `SplitResult[]` (length = number of samples)
+
+#### getNSplits(X)
+
+Returns the number of splits (equals number of samples).
+
+**Parameters**:
+- `X`: Tensor
+
+**Returns**: `number`
+
+### Computational Cost
+
+```typescript
+// For n samples, creates n splits
+const X = tensor(new Array(100).fill([1, 2]));
+const loo = new LeaveOneOut();
+const splits = loo.split(X);
+console.log(splits.length);  // 100 (expensive!)
+```
+
+## LeavePOut
+
+Leave-P-Out cross-validator. Uses all possible combinations of p samples as test set.
+
+**Use case**: Very small datasets; WARNING: creates C(n, p) splits which can be huge!
+
+```typescript
+import { LeavePOut } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1], [2], [3], [4], [5]]);
+
+const lpo = new LeavePOut(2);  // Leave 2 out
+const splits = lpo.split(X);
+
+console.log(splits.length);  // 10 = C(5, 2)
+
+for (const { trainIndex, testIndex } of splits) {
+  console.log('Test indices:', testIndex);   // [i, j] (2 samples)
+  console.log('Train size:', trainIndex.length);  // n-2 samples
+}
+```
+
+### Constructor
+
+```typescript
+new LeavePOut(p: number)
+```
+
+**Parameters**:
+- `p`: Number of samples to leave out (must be positive integer)
+
+### Methods
+
+#### split(X)
+
+Generate leave-p-out indices.
+
+**Parameters**:
+- `X`: Tensor
+
+**Returns**: `SplitResult[]` (length = C(n, p))
+
+**Throws**: `InvalidParameterError` if C(n, p) > 100,000 (memory safety limit)
+
+#### getNSplits(X)
+
+Returns the number of splits (C(n, p)).
+
+**Parameters**:
+- `X`: Tensor
+
+**Returns**: `number`
+
+### Computational Warning
+
+```typescript
+// Number of splits grows combinatorially
+const X = tensor(new Array(20).fill([1]));
+
+// C(20, 2) = 190 splits (ok)
+const lpo1 = new LeavePOut(2);
+const splits1 = lpo1.split(X);
+
+// C(20, 10) = 184,756 splits (exceeds limit!)
+const lpo2 = new LeavePOut(10);
+// const splits2 = lpo2.split(X);  // Throws error
+```
+
+## Choosing a Split Strategy
+
+| Method | Use Case | Samples Required | Computational Cost |
+|--------|----------|------------------|--------------------|
+| **trainTestSplit** | Simple one-time split | Any | O(n) |
+| **KFold** | Standard cross-validation | >= k samples | O(n*k) |
+| **StratifiedKFold** | Imbalanced classes | >= k per class | O(n*k) |
+| **GroupKFold** | Grouped/related samples | >= k groups | O(n*k) |
+| **LeaveOneOut** | Small datasets | Any | O(n²) |
+| **LeavePOut** | Very small datasets | >= p samples | O(n^p) expensive! |
+
+## Common Patterns
+
+### Basic Cross-validation
+
+```typescript
+import { KFold } from 'deepbox/preprocess';
+
+const kfold = new KFold({ nSplits: 5, shuffle: true, randomState: 42 });
+const scores: number[] = [];
+
+for (const { trainIndex, testIndex } of kfold.split(X)) {
+  const XTrain = X.at(trainIndex);
+  const XTest = X.at(testIndex);
+  const yTrain = y.at(trainIndex);
+  const yTest = y.at(testIndex);
+  
+  // Train and evaluate model
+  // const score = trainAndEvaluate(XTrain, yTrain, XTest, yTest);
+  // scores.push(score);
+}
+
+const meanScore = scores.reduce((a, b) => a + b) / scores.length;
+const stdScore = Math.sqrt(
+  scores.map(s => (s - meanScore) ** 2).reduce((a, b) => a + b) / scores.length
+);
+
+console.log(`CV Score: ${meanScore.toFixed(3)} ± ${stdScore.toFixed(3)}`);
+```
+
+### Nested Cross-validation
+
+```typescript
+import { KFold } from 'deepbox/preprocess';
+
+// Outer loop: model evaluation
+const outerCV = new KFold({ nSplits: 5, randomState: 42 });
+// Inner loop: hyperparameter tuning
+const innerCV = new KFold({ nSplits: 3, randomState: 43 });
+
+for (const { trainIndex, testIndex } of outerCV.split(X)) {
+  const XTrain = X.at(trainIndex);
+  const XTest = X.at(testIndex);
+  
+  // Hyperparameter tuning on inner folds
+  for (const { trainIndex: innerTrain, testIndex: innerVal } of innerCV.split(XTrain)) {
+    const XInnerTrain = XTrain.at(innerTrain);
+    const XInnerVal = XTrain.at(innerVal);
+    // Tune hyperparameters...
+  }
+  
+  // Evaluate best model on outer test fold
+  // const score = evaluateBestModel(XTest);
+}
+```
+
+### Stratified Split with Preprocessing
+
+```typescript
+import { trainTestSplit, StandardScaler } from 'deepbox/preprocess';
+
+// Stratified split
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(X, y, {
+  testSize: 0.2,
+  stratify: y,
+  randomState: 42
+});
+
+// Fit scaler on train data only
+const scaler = new StandardScaler();
+scaler.fit(XTrain);
+
+// Transform both sets
+const XTrainScaled = scaler.transform(XTrain);
+const XTestScaled = scaler.transform(XTest);
+```
+
+## Error Handling
+
+```typescript
+import { InvalidParameterError, ShapeError } from 'deepbox/core';
+
+try {
+  // Error: test + train > 100%
+  trainTestSplit(X, y, { testSize: 0.6, trainSize: 0.6 });
+} catch (e) {
+  if (e instanceof InvalidParameterError) {
+    console.log('Invalid split sizes');
+  }
+}
+
+try {
+  // Error: y shape mismatch
+  const X = tensor([[1, 2], [3, 4]]);
+  const y = tensor([0]);  // Only 1 label for 2 samples
+  trainTestSplit(X, y);
+} catch (e) {
+  if (e instanceof InvalidParameterError) {
+    console.log('Shape mismatch');
+  }
+}
+
+try {
+  // Error: nSplits too large
+  const X = tensor([[1], [2]]);
+  const kfold = new KFold({ nSplits: 5 });  // Need at least 5 samples
+  kfold.split(X);
+} catch (e) {
+  if (e instanceof InvalidParameterError) {
+    console.log('Not enough samples for nSplits');
+  }
+}
+```
+
+## See Also
+
+- [Feature Scalers](/preprocess/scalers) - Scale features for better model performance
+- [Feature Encoders](/preprocess/encoders) - Encode categorical variables

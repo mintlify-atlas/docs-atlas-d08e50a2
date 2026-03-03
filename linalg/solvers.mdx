@@ -1,0 +1,349 @@
+---
+title: Linear System Solvers
+description: Solve linear systems Ax=b using direct methods - solve(), lstsq(), and solveTriangular()
+---
+
+Linear system solvers find vector **x** that satisfies **Ax = b** for given matrix A and vector b.
+
+## solve() - Direct Solver
+
+Solves square linear system **Ax = b** using LU decomposition.
+
+```typescript
+import { solve } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+const A = tensor([[3, 1], [1, 2]]);
+const b = tensor([9, 8]);
+const x = solve(A, b);
+
+console.log(x);  // [2, 3]
+
+// Verify: A @ x ≈ b
+```
+
+### Algorithm
+
+**LU decomposition with partial pivoting** - Factorizes A = PLU, then solves:
+1. Forward substitution: Ly = Pb
+2. Backward substitution: Ux = y
+
+Partial pivoting ensures numerical stability by selecting the largest pivot at each elimination step.
+
+### Parameters
+
+<ParamField path="a" type="Tensor">
+  Coefficient matrix of shape (N, N) - must be square and non-singular
+</ParamField>
+
+<ParamField path="b" type="Tensor">
+  Right-hand side of shape (N,) or (N, K) for multiple systems
+</ParamField>
+
+### Returns
+
+Solution **x** of the same shape as **b**:
+- Shape (N,) if b is 1D
+- Shape (N, K) if b is 2D (solves K systems simultaneously)
+
+### Requirements
+
+<Warning>
+  - **A must be square**: N × N matrix
+  - **A must be non-singular**: det(A) ≠ 0 (invertible)
+  - **Dimensions must match**: rows of A equals length of b
+</Warning>
+
+### Performance
+
+**Time Complexity**: O(N³) for factorization, O(N²) per right-hand side
+
+<Tip>
+  If solving multiple systems with the same A, consider factorizing once and reusing the factors.
+</Tip>
+
+---
+
+## lstsq() - Least Squares Solver
+
+Finds **x** that minimizes **‖Ax - b‖²** (Euclidean norm). Works for any system:
+- **Overdetermined** (M > N): More equations than unknowns - finds best fit
+- **Underdetermined** (M < N): Fewer equations than unknowns - finds minimum norm solution
+- **Square** (M = N): Solves exactly if A is non-singular
+
+```typescript
+import { lstsq } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+// Overdetermined system: fit line y = mx + b to 3 points
+const A = tensor([[1, 1], [1, 2], [1, 3]]);  // [1, x] for each point
+const b = tensor([2, 3, 5]);                 // y values
+const result = lstsq(A, b);
+
+console.log(result.x);         // [0.667, 1.5] - best fit [b, m]
+console.log(result.residuals); // Sum of squared errors
+console.log(result.rank);      // Effective rank of A
+console.log(result.s);         // Singular values
+```
+
+### Algorithm
+
+**SVD-based least squares** - Computes A = UΣV<sup>T</sup>, then:
+
+$$
+x = V \Sigma^{+} U^T b
+$$
+
+where Σ<sup>+</sup> is the Moore-Penrose pseudoinverse (inverts non-zero singular values).
+
+### Parameters
+
+<ParamField path="a" type="Tensor">
+  Coefficient matrix of shape (M, N) - can be any dimensions
+</ParamField>
+
+<ParamField path="b" type="Tensor">
+  Target values of shape (M,) or (M, K)
+</ParamField>
+
+<ParamField path="rcond" type="number" optional>
+  Cutoff for small singular values (default: ε · max(M, N))
+  
+  Singular values smaller than `rcond * largest_singular_value` are treated as zero.
+</ParamField>
+
+### Returns
+
+Object with:
+
+<ResponseField name="x" type="Tensor">
+  Least squares solution of shape (N,) or (N, K)
+</ResponseField>
+
+<ResponseField name="residuals" type="Tensor">
+  Sum of squared residuals ‖b - Ax‖² for each column of b
+</ResponseField>
+
+<ResponseField name="rank" type="number">
+  Effective rank of A (number of singular values above cutoff)
+</ResponseField>
+
+<ResponseField name="s" type="Tensor">
+  Singular values of A in descending order
+</ResponseField>
+
+### When to Use
+
+<CardGroup cols={2}>
+  <Card title="Overdetermined" icon="chart-line">
+    **M > N**: Fit models to noisy data
+    
+    Example: Linear regression, curve fitting
+  </Card>
+  
+  <Card title="Underdetermined" icon="scale-balanced">
+    **M < N**: Find minimum norm solution
+    
+    Example: Compressed sensing, regularization
+  </Card>
+  
+  <Card title="Rank Deficient" icon="triangle-exclamation">
+    **rank(A) < min(M, N)**: Pseudo-inverse solution
+    
+    Example: Redundant equations
+  </Card>
+  
+  <Card title="Square" icon="square">
+    **M = N**: Exact solution if non-singular
+    
+    Use `solve()` if you know A is well-conditioned
+  </Card>
+</CardGroup>
+
+### Example: Linear Regression
+
+```typescript
+import { lstsq } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+// Fit quadratic: y = a + bx + cx²
+const x_data = [1, 2, 3, 4, 5];
+const y_data = [2.1, 3.9, 9.2, 15.8, 25.1];
+
+// Design matrix: [1, x, x²] for each point
+const A = tensor(x_data.map(x => [1, x, x * x]));
+const b = tensor(y_data);
+
+const result = lstsq(A, b);
+console.log(result.x);  // [a, b, c] coefficients
+```
+
+---
+
+## solveTriangular() - Triangular Solver
+
+Solves **Ax = b** when A is already triangular. More efficient than `solve()` since factorization is unnecessary.
+
+```typescript
+import { solveTriangular } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+// Lower triangular matrix
+const L = tensor([[2, 0], [3, 4]]);
+const b = tensor([6, 18]);
+const x = solveTriangular(L, b, true);  // true = lower triangular
+
+console.log(x);  // [3, 2.25]
+```
+
+### Algorithm
+
+**Direct substitution**:
+- **Lower triangular**: Forward substitution from top to bottom
+- **Upper triangular**: Backward substitution from bottom to top
+
+### Parameters
+
+<ParamField path="a" type="Tensor">
+  Triangular matrix of shape (N, N)
+</ParamField>
+
+<ParamField path="b" type="Tensor">
+  Right-hand side of shape (N,) or (N, K)
+</ParamField>
+
+<ParamField path="lower" type="boolean" default="true">
+  - `true`: A is lower triangular (zeros above diagonal)
+  - `false`: A is upper triangular (zeros below diagonal)
+</ParamField>
+
+### Returns
+
+Solution **x** of the same shape as **b**
+
+### Performance
+
+**Time Complexity**: O(N²) per right-hand side - much faster than general solver's O(N³)
+
+<Tip>
+  Use this after decompositions like LU, QR, or Cholesky that produce triangular matrices.
+</Tip>
+
+### Requirements
+
+<Warning>
+  - A must be square and triangular
+  - All diagonal elements must be non-zero (otherwise A is singular)
+</Warning>
+
+---
+
+## Choosing the Right Solver
+
+<AccordionGroup>
+  <Accordion title="solve() - Square systems" icon="square">
+    **Use when**:
+    - A is square (N × N)
+    - A is non-singular
+    - You need exact solution
+    
+    **Complexity**: O(N³)
+  </Accordion>
+  
+  <Accordion title="lstsq() - Overdetermined/underdetermined" icon="chart-line">
+    **Use when**:
+    - A is rectangular (M ≠ N)
+    - System has no exact solution (overdetermined)
+    - System has many solutions (underdetermined)
+    - A is rank-deficient
+    - You want best fit in least squares sense
+    
+    **Complexity**: O(min(M,N) · M · N)
+  </Accordion>
+  
+  <Accordion title="solveTriangular() - Already factorized" icon="triangle">
+    **Use when**:
+    - A is already triangular
+    - You have L or U from decomposition
+    - Solving multiple systems with same structure
+    
+    **Complexity**: O(N²)
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Mathematical Background
+
+### Direct Solution (solve)
+
+For square non-singular A:
+
+$$
+Ax = b \implies x = A^{-1}b
+$$
+
+Implemented via LU: PA = LU → Ly = Pb → Ux = y
+
+### Least Squares (lstsq)
+
+Minimize residual:
+
+$$
+\min_x \|Ax - b\|_2^2
+$$
+
+Solution via normal equations: A<sup>T</sup>Ax = A<sup>T</sup>b
+
+Or via SVD (more stable):
+
+$$
+x = V \Sigma^{+} U^T b
+$$
+
+### Triangular Systems
+
+Lower triangular (forward substitution):
+
+$$
+x_i = \frac{1}{L_{ii}}\left(b_i - \sum_{j=1}^{i-1} L_{ij} x_j\right)
+$$
+
+Upper triangular (backward substitution):
+
+$$
+x_i = \frac{1}{U_{ii}}\left(b_i - \sum_{j=i+1}^{n} U_{ij} x_j\right)
+$$
+
+---
+
+## Error Handling
+
+All solvers throw:
+
+- `ShapeError` - Dimension mismatch or invalid matrix shape
+- `DTypeError` - String dtype not supported
+- `DataValidationError` - Matrix is singular (non-invertible) or contains non-finite values
+- `InvalidParameterError` - Invalid parameter values (lstsq only)
+
+```typescript
+try {
+  const x = solve(A, b);
+} catch (error) {
+  if (error instanceof DataValidationError) {
+    console.error('Matrix is singular or contains invalid values');
+  }
+}
+```
+
+---
+
+## Implementation Details
+
+Source code: `/workspace/source/src/linalg/solvers/`
+
+- `solve.ts` - LU-based solver with partial pivoting
+- `lstsq.ts` - SVD-based least squares with rank detection
+
+**References**:
+- Golub & Van Loan, "Matrix Computations", Algorithms 3.4.1, 5.5.4

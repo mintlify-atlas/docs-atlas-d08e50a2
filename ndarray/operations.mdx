@@ -1,0 +1,634 @@
+---
+title: Tensor Operations
+description: Complete reference for 90+ tensor operations in Deepbox
+---
+
+# Tensor Operations
+
+Deepbox provides a comprehensive suite of tensor operations for numerical computing, covering arithmetic, math functions, reductions, and more.
+
+## Arithmetic Operations
+
+### Element-wise Arithmetic
+
+Basic arithmetic operations with broadcasting support:
+
+```typescript
+import { tensor, add, sub, mul, div, neg, pow } from 'deepbox/ndarray';
+
+const a = tensor([[1, 2], [3, 4]]);
+const b = tensor([[5, 6], [7, 8]]);
+
+// Addition
+const sum = add(a, b);
+// [[6, 8], [10, 12]]
+
+// Subtraction
+const diff = sub(a, b);
+// [[-4, -4], [-4, -4]]
+
+// Multiplication
+const product = mul(a, b);
+// [[5, 12], [21, 32]]
+
+// Division
+const quotient = div(a, b);
+// [[0.2, 0.333...], [0.428..., 0.5]]
+
+// Negation
+const negative = neg(a);
+// [[-1, -2], [-3, -4]]
+
+// Power
+const powered = pow(a, tensor(2));
+// [[1, 4], [9, 16]]
+```
+
+### Scalar Operations
+
+```typescript
+import { tensor, addScalar, mulScalar } from 'deepbox/ndarray';
+
+const t = tensor([1, 2, 3]);
+
+// Add scalar
+const added = addScalar(t, 10);
+// [11, 12, 13]
+
+// Multiply by scalar
+const scaled = mulScalar(t, 2);
+// [2, 4, 6]
+```
+
+### More Arithmetic
+
+<Tabs>
+  <Tab title="Division Variants">
+    ```typescript
+    import { tensor, div, floorDiv, mod, reciprocal } from 'deepbox/ndarray';
+    
+    const a = tensor([7, 8, 9]);
+    const b = tensor([3, 3, 3]);
+    
+    // True division
+    const d = div(a, b);
+    // [2.333..., 2.666..., 3]
+    
+    // Floor division
+    const fd = floorDiv(a, b);
+    // [2, 2, 3]
+    
+    // Modulo
+    const m = mod(a, b);
+    // [1, 2, 0]
+    
+    // Reciprocal (1/x)
+    const r = reciprocal(tensor([1, 2, 4]));
+    // [1, 0.5, 0.25]
+    ```
+  </Tab>
+  
+  <Tab title="Min/Max">
+    ```typescript
+    import { tensor, minimum, maximum, clip } from 'deepbox/ndarray';
+    
+    const a = tensor([1, 5, 3]);
+    const b = tensor([2, 3, 4]);
+    
+    // Element-wise minimum
+    const min = minimum(a, b);
+    // [1, 3, 3]
+    
+    // Element-wise maximum
+    const max = maximum(a, b);
+    // [2, 5, 4]
+    
+    // Clip to range
+    const clipped = clip(a, 2, 4);
+    // [2, 4, 3]
+    ```
+  </Tab>
+  
+  <Tab title="Sign & Absolute">
+    ```typescript
+    import { tensor, abs, sign } from 'deepbox/ndarray';
+    
+    const t = tensor([-3, -1, 0, 1, 3]);
+    
+    // Absolute value
+    const a = abs(t);
+    // [3, 1, 0, 1, 3]
+    
+    // Sign (-1, 0, or 1)
+    const s = sign(t);
+    // [-1, -1, 0, 1, 1]
+    ```
+  </Tab>
+</Tabs>
+
+## Math Functions
+
+### Exponential and Logarithmic
+
+```typescript
+import { tensor, exp, exp2, expm1, log, log1p, log2, log10 } from 'deepbox/ndarray';
+
+const x = tensor([1, 2, 3]);
+
+// Exponential
+const e = exp(x);
+// [2.718..., 7.389..., 20.085...]
+
+// Base-2 exponential
+const e2 = exp2(x);
+// [2, 4, 8]
+
+// exp(x) - 1 (accurate for small x)
+const em1 = expm1(tensor([0.001, 0.01]));
+
+// Natural logarithm
+const l = log(x);
+// [0, 0.693..., 1.098...]
+
+// log(1 + x) (accurate for small x)
+const l1p = log1p(tensor([0.001, 0.01]));
+
+// Base-2 logarithm
+const l2 = log2(tensor([2, 4, 8]));
+// [1, 2, 3]
+
+// Base-10 logarithm
+const l10 = log10(tensor([10, 100, 1000]));
+// [1, 2, 3]
+```
+
+### Roots and Powers
+
+```typescript
+import { tensor, sqrt, rsqrt, cbrt, square } from 'deepbox/ndarray';
+
+const x = tensor([4, 9, 16]);
+
+// Square root
+const sr = sqrt(x);
+// [2, 3, 4]
+
+// Reciprocal square root (1/sqrt(x))
+const rsr = rsqrt(x);
+// [0.5, 0.333..., 0.25]
+
+// Cube root
+const cr = cbrt(tensor([8, 27, 64]));
+// [2, 3, 4]
+
+// Square
+const sq = square(tensor([2, 3, 4]));
+// [4, 9, 16]
+```
+
+### Rounding
+
+```typescript
+import { tensor, floor, ceil, round, trunc } from 'deepbox/ndarray';
+
+const x = tensor([1.2, 2.5, 3.8, -1.7]);
+
+// Floor (round down)
+const f = floor(x);
+// [1, 2, 3, -2]
+
+// Ceiling (round up)
+const c = ceil(x);
+// [2, 3, 4, -1]
+
+// Round to nearest
+const r = round(x);
+// [1, 3, 4, -2]
+
+// Truncate toward zero
+const t = trunc(x);
+// [1, 2, 3, -1]
+```
+
+## Trigonometric Functions
+
+<CodeGroup>
+```typescript Basic Trig
+import { tensor, sin, cos, tan } from 'deepbox/ndarray';
+
+const angles = tensor([0, Math.PI/4, Math.PI/2]);
+
+const s = sin(angles);
+const c = cos(angles);
+const t = tan(angles);
+```
+
+```typescript Inverse Trig
+import { tensor, asin, acos, atan, atan2 } from 'deepbox/ndarray';
+
+const x = tensor([0, 0.5, 1]);
+
+const as = asin(x);
+const ac = acos(x);
+const at = atan(x);
+
+// atan2 for full quadrant
+const y = tensor([1, 1]);
+const x2 = tensor([1, -1]);
+const at2 = atan2(y, x2);
+// [π/4, 3π/4]
+```
+
+```typescript Hyperbolic
+import { tensor, sinh, cosh, tanh, asinh, acosh, atanh } from 'deepbox/ndarray';
+
+const x = tensor([0, 1, 2]);
+
+const sh = sinh(x);
+const ch = cosh(x);
+const th = tanh(x);
+
+const ash = asinh(x);
+const ach = acosh(tensor([1, 2, 3]));
+const ath = atanh(tensor([0, 0.5]));
+```
+</CodeGroup>
+
+## Reduction Operations
+
+Reduce tensors along axes:
+
+### Aggregation
+
+```typescript
+import { tensor, sum, mean, prod, max, min } from 'deepbox/ndarray';
+
+const t = tensor([[1, 2, 3], [4, 5, 6]]);
+
+// Sum all elements
+const total = sum(t);
+// 21
+
+// Sum along axis 0 (columns)
+const colSum = sum(t, 0);
+// [5, 7, 9]
+
+// Sum along axis 1 (rows)
+const rowSum = sum(t, 1);
+// [6, 15]
+
+// Keep dimensions
+const rowSumKept = sum(t, 1, true);
+// [[6], [15]]
+
+// Mean (average)
+const avg = mean(t);
+// 3.5
+
+// Product
+const product = prod(t);
+// 720
+
+// Maximum
+const maximum = max(t);
+// 6
+
+// Minimum
+const minimum = min(t);
+// 1
+```
+
+### Statistics
+
+```typescript
+import { tensor, std, variance, median } from 'deepbox/ndarray';
+
+const data = tensor([1, 2, 3, 4, 5]);
+
+// Standard deviation
+const stdDev = std(data);
+// 1.414...
+
+// Variance
+const var_ = variance(data);
+// 2.0
+
+// Median
+const med = median(data);
+// 3
+```
+
+### Cumulative Operations
+
+```typescript
+import { tensor, cumsum, cumprod, diff } from 'deepbox/ndarray';
+
+const x = tensor([1, 2, 3, 4]);
+
+// Cumulative sum
+const cs = cumsum(x);
+// [1, 3, 6, 10]
+
+// Cumulative product
+const cp = cumprod(x);
+// [1, 2, 6, 24]
+
+// Differences
+const d = diff(x);
+// [1, 1, 1]
+```
+
+### Boolean Reductions
+
+```typescript
+import { tensor, all, any } from 'deepbox/ndarray';
+
+const t1 = tensor([true, true, true], { dtype: 'bool' });
+const t2 = tensor([true, false, true], { dtype: 'bool' });
+
+// All elements true?
+const allTrue = all(t1);
+// true
+
+const allTrue2 = all(t2);
+// false
+
+// Any element true?
+const anyTrue = any(t2);
+// true
+```
+
+## Comparison Operations
+
+```typescript
+import { tensor, equal, notEqual, greater, greaterEqual, less, lessEqual } from 'deepbox/ndarray';
+
+const a = tensor([1, 2, 3]);
+const b = tensor([1, 3, 2]);
+
+// Element-wise comparisons
+const eq = equal(a, b);
+// [true, false, false]
+
+const ne = notEqual(a, b);
+// [false, true, true]
+
+const gt = greater(a, b);
+// [false, false, true]
+
+const ge = greaterEqual(a, b);
+// [true, false, true]
+
+const lt = less(a, b);
+// [false, true, false]
+
+const le = lessEqual(a, b);
+// [true, true, false]
+```
+
+### Tolerance Comparisons
+
+```typescript
+import { tensor, isclose, allclose } from 'deepbox/ndarray';
+
+const a = tensor([1.0, 2.0, 3.0]);
+const b = tensor([1.0001, 2.0001, 3.0001]);
+
+// Element-wise close comparison
+const close = isclose(a, b, 1e-3);
+// [true, true, true]
+
+// All elements close?
+const allClose = allclose(a, b, 1e-3);
+// true
+```
+
+### Special Value Checks
+
+```typescript
+import { tensor, isnan, isinf, isfinite } from 'deepbox/ndarray';
+
+const t = tensor([1, NaN, Infinity, -Infinity]);
+
+// Check for NaN
+const nan = isnan(t);
+// [false, true, false, false]
+
+// Check for infinity
+const inf = isinf(t);
+// [false, false, true, true]
+
+// Check for finite
+const fin = isfinite(t);
+// [true, false, false, false]
+```
+
+## Logical Operations
+
+```typescript
+import { tensor, logicalAnd, logicalOr, logicalXor, logicalNot } from 'deepbox/ndarray';
+
+const a = tensor([true, true, false, false], { dtype: 'bool' });
+const b = tensor([true, false, true, false], { dtype: 'bool' });
+
+// Logical AND
+const and = logicalAnd(a, b);
+// [true, false, false, false]
+
+// Logical OR
+const or = logicalOr(a, b);
+// [true, true, true, false]
+
+// Logical XOR
+const xor = logicalXor(a, b);
+// [false, true, true, false]
+
+// Logical NOT
+const not = logicalNot(a);
+// [false, false, true, true]
+```
+
+## Array Manipulation
+
+### Concatenation and Stacking
+
+```typescript
+import { tensor, concatenate, stack } from 'deepbox/ndarray';
+
+const a = tensor([[1, 2], [3, 4]]);
+const b = tensor([[5, 6], [7, 8]]);
+
+// Concatenate along axis
+const concat0 = concatenate([a, b], 0);
+// [[1, 2],
+//  [3, 4],
+//  [5, 6],
+//  [7, 8]]
+
+const concat1 = concatenate([a, b], 1);
+// [[1, 2, 5, 6],
+//  [3, 4, 7, 8]]
+
+// Stack creates new dimension
+const stacked = stack([a, b], 0);
+// [[[1, 2],
+//   [3, 4]],
+//  [[5, 6],
+//   [7, 8]]]
+```
+
+### Splitting
+
+```typescript
+import { tensor, split } from 'deepbox/ndarray';
+
+const t = tensor([[1, 2, 3, 4], [5, 6, 7, 8]]);
+
+// Split into equal parts
+const parts = split(t, 2, 1);
+// [[[1, 2], [5, 6]], [[3, 4], [7, 8]]]
+```
+
+### Tiling and Repeating
+
+```typescript
+import { tensor, tile, repeat } from 'deepbox/ndarray';
+
+const t = tensor([[1, 2], [3, 4]]);
+
+// Tile (repeat entire array)
+const tiled = tile(t, [2, 3]);
+// [[1, 2, 1, 2, 1, 2],
+//  [3, 4, 3, 4, 3, 4],
+//  [1, 2, 1, 2, 1, 2],
+//  [3, 4, 3, 4, 3, 4]]
+
+// Repeat elements
+const repeated = repeat(tensor([1, 2, 3]), 2, 0);
+// [1, 1, 2, 2, 3, 3]
+```
+
+## Sorting
+
+```typescript
+import { tensor, sort, argsort } from 'deepbox/ndarray';
+
+const t = tensor([3, 1, 4, 1, 5]);
+
+// Sort values
+const sorted = sort(t);
+// [1, 1, 3, 4, 5]
+
+// Get indices that would sort
+const indices = argsort(t);
+// [1, 3, 0, 2, 4]
+```
+
+## Activation Functions
+
+Common neural network activation functions:
+
+<Tabs>
+  <Tab title="ReLU Family">
+    ```typescript
+    import { tensor, relu, leakyRelu } from 'deepbox/ndarray';
+    
+    const x = tensor([-2, -1, 0, 1, 2]);
+    
+    // ReLU: max(0, x)
+    const r = relu(x);
+    // [0, 0, 0, 1, 2]
+    
+    // Leaky ReLU
+    const lr = leakyRelu(x, 0.1);
+    // [-0.2, -0.1, 0, 1, 2]
+    ```
+  </Tab>
+  
+  <Tab title="Sigmoid & Tanh">
+    ```typescript
+    import { tensor, sigmoid, tanh } from 'deepbox/ndarray';
+    
+    const x = tensor([-1, 0, 1]);
+    
+    // Sigmoid: 1/(1+exp(-x))
+    const s = sigmoid(x);
+    // [0.268..., 0.5, 0.731...]
+    
+    // Hyperbolic tangent
+    const t = tanh(x);
+    // [-0.761..., 0, 0.761...]
+    ```
+  </Tab>
+  
+  <Tab title="Advanced">
+    ```typescript
+    import { tensor, gelu, elu, mish, swish, softplus } from 'deepbox/ndarray';
+    
+    const x = tensor([-1, 0, 1, 2]);
+    
+    // GELU (Gaussian Error Linear Unit)
+    const g = gelu(x);
+    
+    // ELU (Exponential Linear Unit)
+    const e = elu(x);
+    
+    // Mish: x * tanh(softplus(x))
+    const m = mish(x);
+    
+    // Swish: x * sigmoid(x)
+    const sw = swish(x);
+    
+    // Softplus: log(1 + exp(x))
+    const sp = softplus(x);
+    ```
+  </Tab>
+  
+  <Tab title="Softmax">
+    ```typescript
+    import { tensor, softmax, logSoftmax } from 'deepbox/ndarray';
+    
+    const logits = tensor([[1, 2, 3], [4, 5, 6]]);
+    
+    // Softmax (probabilities)
+    const probs = softmax(logits, 1);
+    // [[0.09, 0.24, 0.66],
+    //  [0.09, 0.24, 0.66]]
+    
+    // Log-softmax (numerically stable)
+    const logProbs = logSoftmax(logits, 1);
+    ```
+  </Tab>
+</Tabs>
+
+## Linear Algebra
+
+### Matrix Multiplication
+
+```typescript
+import { tensor, dot } from 'deepbox/ndarray';
+
+const a = tensor([[1, 2], [3, 4]]);
+const b = tensor([[5, 6], [7, 8]]);
+
+// Matrix multiplication
+const result = dot(a, b);
+// [[19, 22],
+//  [43, 50]]
+
+// Batched matrix multiplication
+const batch1 = tensor([[[1, 2]], [[3, 4]]]);
+const batch2 = tensor([[[5], [6]], [[7], [8]]]);
+const batchResult = dot(batch1, batch2);
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Broadcasting" icon="arrows-maximize" href="/ndarray/broadcasting">
+    Learn how operations work on different shapes
+  </Card>
+  <Card title="Autograd" icon="chart-line" href="/ndarray/autograd">
+    Enable automatic differentiation
+  </Card>
+</CardGroup>

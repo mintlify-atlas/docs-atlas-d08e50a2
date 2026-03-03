@@ -1,0 +1,560 @@
+---
+title: Categorical Encoders
+description: Encode categorical features using LabelEncoder, OneHotEncoder, OrdinalEncoder, and more
+---
+
+Categorical encoders transform non-numeric features into numeric representations suitable for machine learning models. Deepbox provides several encoding strategies optimized for different use cases.
+
+## Overview
+
+All encoders follow the **fit/transform pattern**:
+
+1. **fit(X)** - Learn encoding mapping from training data
+2. **transform(X)** - Apply encoding to data
+3. **fitTransform(X)** - Convenience method combining both steps
+4. **inverseTransform(X)** - Reverse the encoding (when supported)
+
+```typescript
+import { LabelEncoder } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const y = tensor(['cat', 'dog', 'cat', 'bird']);
+const encoder = new LabelEncoder();
+
+// Fit to training data
+encoder.fit(y);
+
+// Transform data
+const yEncoded = encoder.transform(y);  // [1, 2, 1, 0]
+
+// Or do both at once
+const yEncoded2 = encoder.fitTransform(y);
+
+// Reverse transformation
+const yOriginal = encoder.inverseTransform(yEncoded);
+```
+
+## LabelEncoder
+
+Encodes target labels with values between 0 and n_classes-1.
+
+**Use case**: Encoding target variable for classification; converts categorical labels to integers.
+
+**Time Complexity**: O(n) for fit and transform  
+**Space Complexity**: O(k) where k is the number of unique classes
+
+```typescript
+import { LabelEncoder } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const y = tensor(['cat', 'dog', 'cat', 'bird', 'dog']);
+const encoder = new LabelEncoder();
+
+encoder.fit(y);
+const yEncoded = encoder.transform(y);
+// Result: [1, 2, 1, 0, 2] (alphabetically sorted)
+
+const yDecoded = encoder.inverseTransform(yEncoded);
+// Result: ['cat', 'dog', 'cat', 'bird', 'dog']
+```
+
+### Input Types
+
+Accepts 1D tensors or plain arrays of:
+- Strings: `['a', 'b', 'c']`
+- Numbers: `[1, 2, 3]`
+- Booleans: `[true, false]` (converted to strings)
+
+```typescript
+// String labels
+const y1 = tensor(['apple', 'banana', 'apple']);
+
+// Numeric labels
+const y2 = tensor([10, 20, 10, 30]);
+
+// Plain array (auto-converted to tensor)
+const y3 = ['red', 'green', 'blue'];
+const encoder = new LabelEncoder();
+const encoded = encoder.fitTransform(y3);
+```
+
+### Methods
+
+#### fit(y)
+
+Fit label encoder to a set of labels.
+
+**Parameters**:
+- `y`: 1D tensor or array of labels
+
+**Returns**: `this` (for method chaining)
+
+**Throws**: `InvalidParameterError` if y is empty
+
+#### transform(y)
+
+Transform labels to normalized encoding.
+
+**Parameters**:
+- `y`: 1D tensor or array of labels to encode
+
+**Returns**: Tensor of encoded integers
+
+**Throws**: 
+- `NotFittedError` if encoder is not fitted
+- `InvalidParameterError` if y contains unknown labels
+
+#### inverseTransform(y)
+
+Transform integer labels back to original encoding.
+
+**Parameters**:
+- `y`: 1D tensor of encoded integers
+
+**Returns**: Tensor of original labels
+
+**Throws**:
+- `NotFittedError` if encoder is not fitted
+- `InvalidParameterError` if y contains invalid indices
+
+### Attributes (after fitting)
+
+- **classes_**: Category[] - Unique classes found during fitting, sorted
+- **classToIndex_**: Map&lt;Category, number&gt; - Mapping for O(1) lookups
+
+## OneHotEncoder
+
+Encodes categorical features as one-hot numeric arrays.
+
+**Use case**: Encoding categorical features for models that can't handle categories directly; creates binary features.
+
+**Time Complexity**: O(n*m*k) where n=samples, m=features, k=avg categories  
+**Space Complexity**: O(n * sum(k_i)) for dense output; O(nnz) for sparse
+
+```typescript
+import { OneHotEncoder } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([['red', 'S'], ['blue', 'M'], ['red', 'L']]);
+const encoder = new OneHotEncoder({ sparse: false });
+
+encoder.fit(X);
+const XEncoded = encoder.transform(X);
+// Result: [[0,1,1,0,0],  // red (index 1), S (index 0)
+//          [1,0,0,1,0],  // blue (index 0), M (index 1)
+//          [0,1,0,0,1]]  // red (index 1), L (index 2)
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `sparse` | `boolean` | `false` | If true, returns CSRMatrix; if false, returns dense Tensor |
+| `sparseOutput` | `boolean` | `false` | Alias for sparse |
+| `handleUnknown` | `'error' \| 'ignore'` | `'error'` | How to handle unknown categories during transform |
+| `drop` | `'first' \| 'if_binary' \| null` | `null` | Drop strategy to avoid collinearity |
+| `categories` | `'auto' \| Category[][]` | `'auto'` | Categories per feature or 'auto' to infer |
+
+```typescript
+// Sparse output (efficient for high cardinality)
+const encoder = new OneHotEncoder({ sparse: true });
+
+// Ignore unknown categories
+const encoder2 = new OneHotEncoder({ handleUnknown: 'ignore' });
+
+// Drop first category to avoid multicollinearity
+const encoder3 = new OneHotEncoder({ drop: 'first' });
+
+// Drop only for binary features
+const encoder4 = new OneHotEncoder({ drop: 'if_binary' });
+
+// Explicit categories
+const encoder5 = new OneHotEncoder({ 
+  categories: [['red', 'blue', 'green'], ['S', 'M', 'L']] 
+});
+```
+
+### Dense vs Sparse Output
+
+```typescript
+// Dense output (default)
+const encoderDense = new OneHotEncoder({ sparse: false });
+const XDense = encoderDense.fitTransform(X);
+// Returns: Tensor with shape [n_samples, n_encoded_features]
+
+// Sparse output (memory efficient)
+const encoderSparse = new OneHotEncoder({ sparse: true });
+const XSparse = encoderSparse.fitTransform(X);
+// Returns: CSRMatrix with shape [n_samples, n_encoded_features]
+```
+
+### Handling Unknown Categories
+
+```typescript
+const XTrain = tensor([['red'], ['blue']]);
+const XTest = tensor([['green']]);  // Unknown category
+
+// Error on unknown (default)
+const encoder1 = new OneHotEncoder({ handleUnknown: 'error' });
+encoder1.fit(XTrain);
+// encoder1.transform(XTest); // Throws InvalidParameterError
+
+// Ignore unknown (creates all-zero row)
+const encoder2 = new OneHotEncoder({ handleUnknown: 'ignore' });
+encoder2.fit(XTrain);
+const result = encoder2.transform(XTest);
+// Result: [[0, 0]] (all zeros for unknown category)
+```
+
+### Methods
+
+#### fit(X)
+
+Fit OneHotEncoder to X.
+
+**Parameters**:
+- `X`: 2D tensor or array of categorical features
+
+**Returns**: `this`
+
+**Throws**: `InvalidParameterError` if X is empty
+
+#### transform(X)
+
+Transform X using one-hot encoding.
+
+**Parameters**:
+- `X`: 2D tensor or array
+
+**Returns**: Dense Tensor or sparse CSRMatrix
+
+#### inverseTransform(X)
+
+Transform encoded data back to original categories.
+
+**Parameters**:
+- `X`: Tensor or CSRMatrix from transform()
+
+**Returns**: Tensor of original categorical values
+
+### Attributes (after fitting)
+
+- **categories_**: Category[][] - Unique categories for each feature
+- **categoryToIndex_**: Map&lt;Category, number&gt;[] - Index maps per feature
+- **dropIndices_**: (number | null)[] - Dropped category indices per feature
+
+## OrdinalEncoder
+
+Encodes categorical features as ordinal integers.
+
+**Use case**: When categories have a natural ordering; maintains single column per feature unlike OneHotEncoder.
+
+**Time Complexity**: O(n*m) for transform (with O(1) map lookups)  
+**Space Complexity**: O(m*k) where m=features, k=avg categories per feature
+
+```typescript
+import { OrdinalEncoder } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([['low', 'red'], ['high', 'blue'], ['medium', 'red']]);
+const encoder = new OrdinalEncoder();
+
+encoder.fit(X);
+const XEncoded = encoder.transform(X);
+// Result: [[1, 1],     // 'low' -> 1, 'red' -> 1
+//          [0, 0],     // 'high' -> 0, 'blue' -> 0
+//          [2, 1]]     // 'medium' -> 2, 'red' -> 1
+// (alphabetically sorted per feature)
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `handleUnknown` | `'error' \| 'useEncodedValue'` | `'error'` | How to handle unknown categories |
+| `unknownValue` | `number` | `-1` | Value for unknown categories when handleUnknown='useEncodedValue' |
+| `categories` | `'auto' \| Category[][]` | `'auto'` | Categories per feature or 'auto' to infer |
+
+```typescript
+// Use -1 for unknown categories
+const encoder = new OrdinalEncoder({ 
+  handleUnknown: 'useEncodedValue',
+  unknownValue: -1
+});
+
+// Use NaN for unknown categories
+const encoder2 = new OrdinalEncoder({ 
+  handleUnknown: 'useEncodedValue',
+  unknownValue: NaN
+});
+
+// Explicit category ordering
+const encoder3 = new OrdinalEncoder({ 
+  categories: [['low', 'medium', 'high'], ['red', 'blue', 'green']]
+});
+```
+
+### Handling Unknown Categories
+
+```typescript
+const XTrain = tensor([['apple'], ['banana']]);
+const XTest = tensor([['cherry']]);  // Unknown
+
+// Use encoded value for unknown
+const encoder = new OrdinalEncoder({ 
+  handleUnknown: 'useEncodedValue',
+  unknownValue: -999
+});
+encoder.fit(XTrain);
+const result = encoder.transform(XTest);
+// Result: [[-999]] (unknownValue for 'cherry')
+```
+
+### Methods
+
+Same as OneHotEncoder: `fit(X)`, `transform(X)`, `fitTransform(X)`, `inverseTransform(X)`
+
+### Attributes (after fitting)
+
+- **categories_**: Category[][] - Unique sorted categories for each feature
+- **categoryToIndex_**: Map&lt;Category, number&gt;[] - Index maps per feature
+
+## LabelBinarizer
+
+Binarizes labels in a one-vs-all fashion.
+
+**Use case**: Multi-class classification; creates binary matrix representation of labels.
+
+**Time Complexity**: O(n*k) where k is the number of classes  
+**Space Complexity**: O(n*k) for output matrix
+
+```typescript
+import { LabelBinarizer } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const y = tensor([0, 1, 2, 0, 1]);
+const binarizer = new LabelBinarizer();
+
+const yBin = binarizer.fitTransform(y);
+// Result shape: [5, 3]
+// [[1, 0, 0],  // class 0
+//  [0, 1, 0],  // class 1
+//  [0, 0, 1],  // class 2
+//  [1, 0, 0],  // class 0
+//  [0, 1, 0]]  // class 1
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `posLabel` | `number` | `1` | Value for positive class |
+| `negLabel` | `number` | `0` | Value for negative class |
+| `sparse` | `boolean` | `false` | If true, returns CSRMatrix |
+| `sparseOutput` | `boolean` | `false` | Alias for sparse |
+
+```typescript
+// Custom positive/negative labels
+const binarizer = new LabelBinarizer({ 
+  posLabel: 1, 
+  negLabel: -1 
+});
+
+// Sparse output
+const binarizer2 = new LabelBinarizer({ sparse: true });
+```
+
+### Methods
+
+#### fit(y)
+
+Fit label binarizer.
+
+**Parameters**:
+- `y`: 1D tensor or array of labels
+
+**Returns**: `this`
+
+#### transform(y)
+
+Transform labels to binary matrix.
+
+**Parameters**:
+- `y`: 1D tensor or array
+
+**Returns**: Tensor or CSRMatrix with shape [n_samples, n_classes]
+
+#### inverseTransform(y)
+
+Transform binary matrix back to labels.
+
+**Parameters**:
+- `y`: Binary matrix from transform()
+
+**Returns**: 1D tensor of original labels
+
+### Attributes (after fitting)
+
+- **classes_**: Category[] - Unique classes found during fitting
+- **classToIndex_**: Map&lt;Category, number&gt; - Class to index mapping
+
+## MultiLabelBinarizer
+
+Transforms between iterable of iterables and multilabel format.
+
+**Use case**: Multi-label classification where each sample can have multiple labels.
+
+```typescript
+import { MultiLabelBinarizer } from 'deepbox/preprocess';
+
+const y = [
+  ['sci-fi', 'action'],
+  ['romance'],
+  ['sci-fi', 'drama', 'action']
+];
+
+const binarizer = new MultiLabelBinarizer();
+const yBin = binarizer.fitTransform(y);
+// Result: [[1, 0, 1, 0],   // sci-fi, action
+//          [0, 1, 0, 0],   // romance
+//          [1, 0, 1, 1]]   // sci-fi, action, drama
+
+const yOriginal = binarizer.inverseTransform(yBin);
+// Result: [['action', 'sci-fi'], ['romance'], ['action', 'drama', 'sci-fi']]
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `classes` | `Category[]` | `null` | Explicit list of all possible labels |
+| `sparse` | `boolean` | `false` | If true, returns CSRMatrix |
+| `sparseOutput` | `boolean` | `false` | Alias for sparse |
+
+```typescript
+// Explicit classes (ensures consistent output even with missing labels)
+const binarizer = new MultiLabelBinarizer({ 
+  classes: ['action', 'drama', 'comedy', 'sci-fi', 'romance'] 
+});
+```
+
+## Choosing an Encoder
+
+| Encoder | Input | Output | Use Case |
+|---------|-------|--------|----------|
+| **LabelEncoder** | 1D labels | 1D integers | Target variable encoding |
+| **OneHotEncoder** | 2D categorical features | 2D binary (one-hot) | Nominal features without order |
+| **OrdinalEncoder** | 2D categorical features | 2D integers | Ordinal features with natural ordering |
+| **LabelBinarizer** | 1D labels | 2D binary matrix | Multi-class classification |
+| **MultiLabelBinarizer** | Lists of labels | 2D binary matrix | Multi-label classification |
+
+## Common Patterns
+
+### Encoding Training and Test Data
+
+**Important**: Always fit encoders on training data only, then apply to both train and test.
+
+```typescript
+import { trainTestSplit } from 'deepbox/preprocess';
+import { OrdinalEncoder } from 'deepbox/preprocess';
+
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(X, y, { 
+  testSize: 0.2 
+});
+
+// Fit encoder on training data only
+const encoder = new OrdinalEncoder();
+encoder.fit(XTrain);
+
+// Apply to both train and test
+const XTrainEncoded = encoder.transform(XTrain);
+const XTestEncoded = encoder.transform(XTest);
+```
+
+### Mixed Feature Types
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+import { OneHotEncoder, StandardScaler } from 'deepbox/preprocess';
+
+// Separate categorical and numerical features
+const XCat = tensor([['red', 'S'], ['blue', 'M']]);
+const XNum = tensor([[1.5, 2.3], [4.2, 5.1]]);
+
+// Encode categorical
+const encoder = new OneHotEncoder({ sparse: false });
+const XCatEncoded = encoder.fitTransform(XCat);
+
+// Scale numerical
+const scaler = new StandardScaler();
+const XNumScaled = scaler.fitTransform(XNum);
+
+// Combine (concatenation logic would go here)
+```
+
+### Target Encoding for Classification
+
+```typescript
+import { LabelEncoder } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const yTrain = tensor(['cat', 'dog', 'bird', 'cat']);
+const yTest = tensor(['dog', 'bird']);
+
+// Encode target variable
+const encoder = new LabelEncoder();
+encoder.fit(yTrain);
+
+const yTrainEncoded = encoder.transform(yTrain);  // [1, 2, 0, 1]
+const yTestEncoded = encoder.transform(yTest);    // [2, 0]
+
+// Train model with encoded labels...
+
+// Decode predictions
+const yPred = tensor([1, 0]);
+const yPredLabels = encoder.inverseTransform(yPred);  // ['cat', 'bird']
+```
+
+## Error Handling
+
+All encoders validate input and throw descriptive errors:
+
+```typescript
+import { NotFittedError, InvalidParameterError } from 'deepbox/core';
+
+const encoder = new LabelEncoder();
+
+try {
+  // Error: must fit before transform
+  encoder.transform(y);
+} catch (e) {
+  if (e instanceof NotFittedError) {
+    console.log('Encoder not fitted yet');
+  }
+}
+
+try {
+  // Error: unknown category
+  const yTrain = tensor(['a', 'b']);
+  const yTest = tensor(['c']);  // Unknown
+  
+  encoder.fit(yTrain);
+  encoder.transform(yTest);
+} catch (e) {
+  if (e instanceof InvalidParameterError) {
+    console.log('Unknown category encountered');
+  }
+}
+```
+
+## Performance Tips
+
+1. **Use sparse output** for high-cardinality features (many unique categories)
+2. **Specify categories explicitly** if you know them in advance for better validation
+3. **Use OrdinalEncoder** instead of OneHotEncoder when appropriate (fewer output columns)
+4. **Handle unknown categories** gracefully in production with `handleUnknown: 'ignore'` or `useEncodedValue`
+
+## See Also
+
+- [Feature Scalers](/preprocess/scalers) - Scale numerical features
+- [Data Splitting](/preprocess/splitting) - Split data for training and validation

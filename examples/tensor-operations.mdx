@@ -1,0 +1,215 @@
+---
+title: Tensor Operations
+description: Explore arithmetic, mathematical, and reduction operations on tensors with full broadcasting support
+---
+
+Deepbox supports 90+ tensor operations including arithmetic, mathematical functions, and reductions. This example demonstrates the most common operations.
+
+## Complete Example
+
+```typescript
+import {
+  add,
+  cos,
+  div,
+  exp,
+  log,
+  max,
+  mean,
+  min,
+  mul,
+  sin,
+  sqrt,
+  sub,
+  sum,
+  tensor,
+} from "deepbox/ndarray";
+
+console.log("=== Tensor Operations ===\n");
+
+// Basic arithmetic
+const a = tensor([1, 2, 3, 4]);
+const b = tensor([5, 6, 7, 8]);
+
+console.log("a =", a.toString());
+console.log("b =", b.toString());
+
+console.log("\nArithmetic Operations:");
+console.log("a + b =", add(a, b).toString());
+console.log("a * b =", mul(a, b).toString());
+console.log("a - b =", sub(a, b).toString());
+console.log("a / b =", div(a, b).toString());
+
+// Mathematical functions
+const x = tensor([1, 4, 9, 16]);
+console.log("\nMathematical Functions:");
+console.log("x =", x.toString());
+console.log("sqrt(x) =", sqrt(x).toString());
+console.log("exp(x) =", exp(tensor([0, 1, 2])).toString());
+console.log("log(x) =", log(x).toString());
+
+// Trigonometric functions
+const angles = tensor([0, Math.PI / 4, Math.PI / 2, Math.PI]);
+console.log("\nTrigonometric Functions:");
+console.log("angles =", angles.toString());
+console.log("sin(angles) =", sin(angles).toString());
+console.log("cos(angles) =", cos(angles).toString());
+
+// Reduction operations
+const matrix = tensor([
+  [1, 2, 3],
+  [4, 5, 6],
+]);
+
+console.log("\nReduction Operations:");
+console.log("matrix =");
+console.log(matrix.toString());
+console.log("sum(matrix) =", sum(matrix).toString());
+console.log("mean(matrix) =", mean(matrix).toString());
+console.log("max(matrix) =", max(matrix).toString());
+console.log("min(matrix) =", min(matrix).toString());
+
+// Axis-wise reductions
+console.log("\nAxis-wise Reductions:");
+console.log("sum(matrix, axis=0) =", sum(matrix, 0).toString());
+console.log("sum(matrix, axis=1) =", sum(matrix, 1).toString());
+console.log("mean(matrix, axis=0) =", mean(matrix, 0).toString());
+
+console.log("\n✓ Tensor operations complete!");
+```
+
+## What This Example Demonstrates
+
+### Arithmetic Operations
+
+Perform element-wise arithmetic on tensors:
+
+```typescript
+const a = tensor([1, 2, 3, 4]);
+const b = tensor([5, 6, 7, 8]);
+
+add(a, b);  // Addition
+mul(a, b);  // Multiplication
+sub(a, b);  // Subtraction
+div(a, b);  // Division
+```
+
+**Output:**
+```
+a = [1, 2, 3, 4]
+b = [5, 6, 7, 8]
+
+Arithmetic Operations:
+a + b = [6, 8, 10, 12]
+a * b = [5, 12, 21, 32]
+a - b = [-4, -4, -4, -4]
+a / b = [0.2, 0.333, 0.429, 0.5]
+```
+
+All operations are performed element-wise, meaning each element is operated on independently.
+
+### Mathematical Functions
+
+Apply mathematical functions element-wise:
+
+```typescript
+const x = tensor([1, 4, 9, 16]);
+
+sqrt(x);  // Square root
+exp(x);   // Exponential
+log(x);   // Natural logarithm
+```
+
+**Output:**
+```
+Mathematical Functions:
+x = [1, 4, 9, 16]
+sqrt(x) = [1, 2, 3, 4]
+exp(x) = [1, 2.718, 7.389]
+log(x) = [0, 1.386, 2.197, 2.773]
+```
+
+### Trigonometric Functions
+
+Compute sine, cosine, and other trigonometric functions:
+
+```typescript
+const angles = tensor([0, Math.PI / 4, Math.PI / 2, Math.PI]);
+
+sin(angles);
+cos(angles);
+```
+
+**Output:**
+```
+Trigonometric Functions:
+angles = [0, 0.785, 1.571, 3.142]
+sin(angles) = [0, 0.707, 1, 0]
+cos(angles) = [1, 0.707, 0, -1]
+```
+
+### Reduction Operations
+
+Reduce tensors to single values or along specific axes:
+
+```typescript
+const matrix = tensor([
+  [1, 2, 3],
+  [4, 5, 6],
+]);
+
+sum(matrix);   // Sum all elements
+mean(matrix);  // Mean of all elements
+max(matrix);   // Maximum element
+min(matrix);   // Minimum element
+```
+
+**Output:**
+```
+Reduction Operations:
+matrix =
+[[1, 2, 3],
+ [4, 5, 6]]
+sum(matrix) = 21
+mean(matrix) = 3.5
+max(matrix) = 6
+min(matrix) = 1
+```
+
+### Axis-wise Reductions
+
+Reduce along specific dimensions:
+
+```typescript
+// Reduce along axis 0 (columns)
+sum(matrix, 0);   // [5, 7, 9]
+
+// Reduce along axis 1 (rows)
+sum(matrix, 1);   // [6, 15]
+```
+
+**Output:**
+```
+Axis-wise Reductions:
+sum(matrix, axis=0) = [5, 7, 9]
+sum(matrix, axis=1) = [6, 15]
+mean(matrix, axis=0) = [2.5, 3.5, 4.5]
+```
+
+- **axis=0**: Reduces across rows (returns column sums)
+- **axis=1**: Reduces across columns (returns row sums)
+
+## Broadcasting Support
+
+Deepbox supports full NumPy-style broadcasting, allowing operations between tensors of different shapes:
+
+```typescript
+const a = tensor([[1, 2, 3]]);
+const b = tensor([[10], [20]]);
+add(a, b);  // Broadcasts to [[11, 12, 13], [21, 22, 23]]
+```
+
+## Next Steps
+
+- [Tensor Basics](/examples/tensor-basics) - Learn fundamental tensor creation and manipulation
+- [Quick Start](/examples/quick-start) - See tensor operations in action with real examples

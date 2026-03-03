@@ -1,0 +1,523 @@
+---
+title: Datasets API
+description: Built-in datasets and synthetic data generators for machine learning experiments
+---
+
+The `datasets` module provides both synthetic data generators and pre-loaded datasets for testing and prototyping machine learning models.
+
+## Type Definitions
+
+### Dataset
+
+```typescript
+type Dataset = {
+  data: Tensor
+  target: Tensor
+  featureNames: string[]
+  targetNames?: string[]
+  description: string
+  images?: Tensor
+}
+```
+
+<ResponseField name="data" type="Tensor">
+  Feature matrix of shape [n_samples, n_features]
+</ResponseField>
+
+<ResponseField name="target" type="Tensor">
+  Target values of shape [n_samples] or [n_samples, n_targets]
+</ResponseField>
+
+<ResponseField name="featureNames" type="string[]">
+  Names of features
+</ResponseField>
+
+<ResponseField name="targetNames" type="string[]">
+  Names of target classes (for classification)
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Dataset description
+</ResponseField>
+
+<ResponseField name="images" type="Tensor">
+  Image data (for vision datasets like digits)
+</ResponseField>
+
+## Synthetic Data Generators
+
+### makeClassification
+
+```typescript
+function makeClassification(options?: {
+  nSamples?: number
+  nFeatures?: number
+  nInformative?: number
+  nRedundant?: number
+  nClasses?: number
+  flipY?: number
+  randomState?: number
+}): [Tensor, Tensor]
+```
+
+Generate a random n-class classification dataset.
+
+<ParamField path="options.nSamples" type="number">
+  Number of samples (default: 100)
+</ParamField>
+
+<ParamField path="options.nFeatures" type="number">
+  Total number of features (default: 20)
+</ParamField>
+
+<ParamField path="options.nInformative" type="number">
+  Number of informative features (default: 2)
+</ParamField>
+
+<ParamField path="options.nRedundant" type="number">
+  Number of redundant features (default: 2)
+</ParamField>
+
+<ParamField path="options.nClasses" type="number">
+  Number of classes (default: 2)
+</ParamField>
+
+<ParamField path="options.flipY" type="number">
+  Fraction of labels to flip for noise (default: 0.01)
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Seed for reproducibility
+</ParamField>
+
+<ResponseField name="returns" type="[Tensor, Tensor]">
+  Tuple [X, y] where X has shape [nSamples, nFeatures] and y has shape [nSamples] with dtype int32
+</ResponseField>
+
+### makeRegression
+
+```typescript
+function makeRegression(options?: {
+  nSamples?: number
+  nFeatures?: number
+  noise?: number
+  randomState?: number
+}): [Tensor, Tensor]
+```
+
+Generate a random regression dataset.
+
+<ParamField path="options.nSamples" type="number">
+  Number of samples (default: 100)
+</ParamField>
+
+<ParamField path="options.nFeatures" type="number">
+  Number of features (default: 100)
+</ParamField>
+
+<ParamField path="options.noise" type="number">
+  Standard deviation of Gaussian noise on the target (default: 0)
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Seed for reproducibility
+</ParamField>
+
+<ResponseField name="returns" type="[Tensor, Tensor]">
+  Tuple [X, y] where X has shape [nSamples, nFeatures] and y has shape [nSamples]
+</ResponseField>
+
+### makeBlobs
+
+```typescript
+function makeBlobs(options?: {
+  nSamples?: number
+  nFeatures?: number
+  centers?: number | number[][]
+  clusterStd?: number
+  randomState?: number
+  shuffle?: boolean
+}): [Tensor, Tensor]
+```
+
+Generate isotropic Gaussian blobs for clustering.
+
+<ParamField path="options.nSamples" type="number">
+  Total number of samples (default: 100)
+</ParamField>
+
+<ParamField path="options.nFeatures" type="number">
+  Number of features per sample (default: 2). Ignored when centers is an array.
+</ParamField>
+
+<ParamField path="options.centers" type="number | number[][]">
+  Number of cluster centers or explicit center coordinates (default: 3)
+</ParamField>
+
+<ParamField path="options.clusterStd" type="number">
+  Standard deviation of each cluster (default: 1.0)
+</ParamField>
+
+<ParamField path="options.shuffle" type="boolean">
+  Whether to shuffle the samples (default: true)
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Seed for reproducibility
+</ParamField>
+
+<ResponseField name="returns" type="[Tensor, Tensor]">
+  Tuple [X, y] where X has shape [nSamples, nFeatures] and y has shape [nSamples] with dtype int32
+</ResponseField>
+
+### makeMoons
+
+```typescript
+function makeMoons(options?: {
+  nSamples?: number
+  noise?: number
+  randomState?: number
+  shuffle?: boolean
+}): [Tensor, Tensor]
+```
+
+Generate two interleaving half-circle (moons) dataset.
+
+<ParamField path="options.nSamples" type="number">
+  Total number of samples, split evenly between the two moons (default: 100)
+</ParamField>
+
+<ParamField path="options.noise" type="number">
+  Standard deviation of Gaussian noise (default: 0)
+</ParamField>
+
+<ParamField path="options.shuffle" type="boolean">
+  Whether to shuffle the samples (default: true)
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Seed for reproducibility
+</ParamField>
+
+<ResponseField name="returns" type="[Tensor, Tensor]">
+  Tuple [X, y] where X has shape [nSamples, 2] and y has shape [nSamples] with dtype int32
+</ResponseField>
+
+### makeCircles
+
+```typescript
+function makeCircles(options?: {
+  nSamples?: number
+  noise?: number
+  factor?: number
+  randomState?: number
+  shuffle?: boolean
+}): [Tensor, Tensor]
+```
+
+Generate a large circle containing a smaller circle in 2D.
+
+<ParamField path="options.nSamples" type="number">
+  Total number of samples, split evenly between inner and outer circles (default: 100)
+</ParamField>
+
+<ParamField path="options.noise" type="number">
+  Standard deviation of Gaussian noise (default: 0)
+</ParamField>
+
+<ParamField path="options.factor" type="number">
+  Scale factor between inner and outer circle, must be in (0, 1) (default: 0.8)
+</ParamField>
+
+<ParamField path="options.shuffle" type="boolean">
+  Whether to shuffle the samples (default: true)
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Seed for reproducibility
+</ParamField>
+
+<ResponseField name="returns" type="[Tensor, Tensor]">
+  Tuple [X, y] where X has shape [nSamples, 2] and y has shape [nSamples] with dtype int32
+</ResponseField>
+
+### makeGaussianQuantiles
+
+```typescript
+function makeGaussianQuantiles(options?: {
+  nSamples?: number
+  nFeatures?: number
+  nClasses?: number
+  randomState?: number
+}): [Tensor, Tensor]
+```
+
+Generate a dataset with classes separated by concentric Gaussian quantile shells.
+
+<ParamField path="options.nSamples" type="number">
+  Number of samples (default: 100)
+</ParamField>
+
+<ParamField path="options.nFeatures" type="number">
+  Number of features (default: 2)
+</ParamField>
+
+<ParamField path="options.nClasses" type="number">
+  Number of classes (default: 3)
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Seed for reproducibility
+</ParamField>
+
+<ResponseField name="returns" type="[Tensor, Tensor]">
+  Tuple [X, y] where X has shape [nSamples, nFeatures] and y has shape [nSamples] with dtype int32
+</ResponseField>
+
+## Built-in Datasets
+
+### Classification Datasets
+
+#### loadIris
+
+```typescript
+function loadIris(): Dataset
+```
+
+Load the synthetic Iris dataset (150 samples, 4 features, 3 classes).
+
+<ResponseField name="returns" type="Dataset">
+  Dataset with data shape [150, 4] and target shape [150] (int32)
+</ResponseField>
+
+#### loadDigits
+
+```typescript
+function loadDigits(): Dataset
+```
+
+Load the synthetic Digits dataset (1797 samples, 64 features, 10 classes).
+
+<ResponseField name="returns" type="Dataset">
+  Dataset with data shape [1797, 64], target shape [1797] (int32), and images shape [1797, 8, 8]
+</ResponseField>
+
+#### loadBreastCancer
+
+```typescript
+function loadBreastCancer(): Dataset
+```
+
+Load the synthetic Breast Cancer dataset (569 samples, 30 features, 2 classes).
+
+<ResponseField name="returns" type="Dataset">
+  Dataset with data shape [569, 30] and target shape [569] (int32)
+</ResponseField>
+
+#### loadFlowersExtended
+
+```typescript
+function loadFlowersExtended(): Dataset
+```
+
+Load the synthetic Flowers Extended classification dataset (180 samples, 6 features, 4 species).
+
+#### loadLeafShapes
+
+```typescript
+function loadLeafShapes(): Dataset
+```
+
+Load the synthetic Leaf Shapes classification dataset (150 samples, 8 geometric features, 5 plant species).
+
+#### loadFruitQuality
+
+```typescript
+function loadFruitQuality(): Dataset
+```
+
+Load the synthetic Fruit Quality classification dataset (150 samples, 5 features, 3 fruit classes).
+
+#### loadSeedMorphology
+
+```typescript
+function loadSeedMorphology(): Dataset
+```
+
+Load the synthetic Seed Morphology classification dataset (150 samples, 4 features, 3 seed types).
+
+#### loadStudentPerformance
+
+```typescript
+function loadStudentPerformance(): Dataset
+```
+
+Load the synthetic Student Performance classification dataset (150 samples, 3 integer features, 3 outcome classes).
+
+#### loadTrafficConditions
+
+```typescript
+function loadTrafficConditions(): Dataset
+```
+
+Load the synthetic Traffic Conditions classification dataset (150 samples, 3 features, 3 traffic level classes).
+
+#### loadSensorStates
+
+```typescript
+function loadSensorStates(): Dataset
+```
+
+Load the synthetic Sensor States classification dataset (180 samples, 6 sensor readings, 3 hidden operating modes).
+
+#### loadPerfectlySeparable
+
+```typescript
+function loadPerfectlySeparable(): Dataset
+```
+
+Load the synthetic Perfectly Separable classification dataset (100 samples, 4 features, 2 linearly separable classes).
+
+### Regression Datasets
+
+#### loadDiabetes
+
+```typescript
+function loadDiabetes(): Dataset
+```
+
+Load the synthetic Diabetes regression dataset (442 samples, 10 features).
+
+#### loadLinnerud
+
+```typescript
+function loadLinnerud(): Dataset
+```
+
+Load the synthetic Linnerud multi-output regression dataset (20 samples, 3 exercise features, 3 physiological targets).
+
+#### loadPlantGrowth
+
+```typescript
+function loadPlantGrowth(): Dataset
+```
+
+Load the synthetic Plant Growth regression dataset (200 samples, 3 features).
+
+#### loadHousingMini
+
+```typescript
+function loadHousingMini(): Dataset
+```
+
+Load the synthetic Housing-Mini regression dataset (200 samples, 4 features).
+
+#### loadEnergyEfficiency
+
+```typescript
+function loadEnergyEfficiency(): Dataset
+```
+
+Load the synthetic Energy Efficiency regression dataset (200 samples, 3 features).
+
+#### loadCropYield
+
+```typescript
+function loadCropYield(): Dataset
+```
+
+Load the synthetic Crop Yield regression dataset (200 samples, 3 features).
+
+#### loadFitnessScores
+
+```typescript
+function loadFitnessScores(): Dataset
+```
+
+Load the synthetic Fitness Scores multi-output regression dataset (100 samples, 3 exercise features, 3 fitness targets).
+
+#### loadWeatherOutcomes
+
+```typescript
+function loadWeatherOutcomes(): Dataset
+```
+
+Load the synthetic Weather Outcomes multi-output regression dataset (150 samples, 3 features, 2 targets).
+
+### Clustering Datasets
+
+#### loadMoonsMulti
+
+```typescript
+function loadMoonsMulti(): Dataset
+```
+
+Load the synthetic Moons-Multi classification dataset (150 samples, 2D, 3 interleaving rotated moon classes).
+
+#### loadConcentricRings
+
+```typescript
+function loadConcentricRings(): Dataset
+```
+
+Load the synthetic Concentric Rings classification dataset (150 samples, 2D, 3 concentric circle classes).
+
+#### loadSpiralArms
+
+```typescript
+function loadSpiralArms(): Dataset
+```
+
+Load the synthetic Spiral Arms classification dataset (150 samples, 2D, 3 spiral classes).
+
+#### loadGaussianIslands
+
+```typescript
+function loadGaussianIslands(): Dataset
+```
+
+Load the synthetic Gaussian Islands classification dataset (200 samples, 3D, 4 separated Gaussian clusters).
+
+#### loadCustomerSegments
+
+```typescript
+function loadCustomerSegments(): Dataset
+```
+
+Load the synthetic Customer Segments clustering dataset (200 samples, 3 features, 4 natural clusters).
+
+## DataLoader
+
+### DataLoader Class
+
+```typescript
+class DataLoader {
+  constructor(options: DataLoaderOptions)
+  
+  *[Symbol.iterator](): Generator<{ data: Tensor; target: Tensor }>
+  
+  get length(): number
+}
+```
+
+Batch iterator for datasets.
+
+<ParamField path="options.data" type="Tensor">
+  Feature tensor
+</ParamField>
+
+<ParamField path="options.target" type="Tensor">
+  Target tensor
+</ParamField>
+
+<ParamField path="options.batchSize" type="number">
+  Batch size (default: 32)
+</ParamField>
+
+<ParamField path="options.shuffle" type="boolean">
+  Whether to shuffle before each epoch (default: false)
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Seed for shuffle reproducibility
+</ParamField>

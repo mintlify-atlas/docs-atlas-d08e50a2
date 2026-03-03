@@ -1,0 +1,378 @@
+---
+title: Random Sampling
+description: Random sampling functions for generating indices, shuffling, and creating random choices.
+---
+
+Random sampling utilities for selecting elements, generating permutations, and creating random samples.
+
+## Basic Sampling
+
+### choice
+
+Randomly sample elements from an array or tensor.
+
+```typescript
+import { choice, tensor } from 'deepbox';
+
+const arr = tensor([1, 2, 3, 4, 5]);
+
+// Single random element
+const sample = choice(arr);
+
+// Multiple samples with replacement
+const samples = choice(arr, 3);
+
+// Sample without replacement
+const unique = choice(arr, 3, { replace: false });
+
+// Weighted sampling
+const weights = tensor([0.1, 0.2, 0.3, 0.2, 0.2]);
+const weighted = choice(arr, 5, { p: weights });
+```
+
+**Signature:**
+```typescript
+choice(
+  a: Tensor | number,
+  size?: number,
+  options?: {
+    replace?: boolean;
+    p?: Tensor;
+    randomState?: number;
+  }
+): Tensor
+```
+
+**Parameters:**
+- `a`: Array to sample from or integer (samples from 0 to a-1)
+- `size`: Number of samples (default: 1)
+- `options.replace`: Sample with replacement (default: true)
+- `options.p`: Probability weights (must sum to 1)
+- `options.randomState`: Seed for reproducibility
+
+---
+
+### shuffle
+
+Randomly shuffle a tensor along its first axis.
+
+```typescript
+import { shuffle, tensor, setSeed } from 'deepbox';
+
+setSeed(42);
+const arr = tensor([1, 2, 3, 4, 5]);
+const shuffled = shuffle(arr);
+
+// Shuffle 2D array (shuffles rows)
+const matrix = tensor([[1, 2], [3, 4], [5, 6]]);
+const shuffledMatrix = shuffle(matrix);
+```
+
+**Signature:**
+```typescript
+shuffle(a: Tensor, randomState?: number): Tensor
+```
+
+**Parameters:**
+- `a`: Tensor to shuffle
+- `randomState`: Seed for reproducibility
+
+**Note:** Returns a copy; does not modify the original tensor.
+
+---
+
+### permutation
+
+Generate a random permutation of integers or shuffle a tensor.
+
+```typescript
+import { permutation, tensor } from 'deepbox';
+
+// Random permutation of range [0, n)
+const perm = permutation(10); // Random arrangement of 0-9
+
+// Permute a tensor
+const arr = tensor([1, 2, 3, 4, 5]);
+const permuted = permutation(arr);
+```
+
+**Signature:**
+```typescript
+permutation(x: number | Tensor, randomState?: number): Tensor
+```
+
+**Parameters:**
+- `x`: Integer n (returns permutation of [0, n)) or tensor to permute
+- `randomState`: Seed for reproducibility
+
+---
+
+## Random Integers
+
+### randint
+
+Generate random integers in a specified range.
+
+```typescript
+import { randint } from 'deepbox';
+
+// Single random integer in [0, 10)
+const value = randint(0, 10);
+
+// Multiple random integers
+const values = randint(0, 100, [10]); // 10 values
+const matrix = randint(0, 10, [5, 5]); // 5×5 matrix
+```
+
+**Signature:**
+```typescript
+randint(
+  low: number,
+  high: number,
+  shape?: number[],
+  randomState?: number
+): number | Tensor
+```
+
+**Parameters:**
+- `low`: Lower bound (inclusive)
+- `high`: Upper bound (exclusive)
+- `shape`: Output shape; returns scalar if omitted
+- `randomState`: Seed for reproducibility
+
+**Range:** [low, high)
+
+---
+
+## Random Arrays
+
+### rand
+
+Generate random values from uniform distribution over [0, 1).
+
+```typescript
+import { rand } from 'deepbox';
+
+const value = rand(); // Single value
+const vector = rand([10]); // 10 values
+const matrix = rand([3, 4]); // 3×4 matrix
+```
+
+**Signature:**
+```typescript
+rand(shape?: number[], randomState?: number): number | Tensor
+```
+
+---
+
+### randn
+
+Generate random values from standard normal distribution N(0, 1).
+
+```typescript
+import { randn } from 'deepbox';
+
+const value = randn(); // Single value
+const vector = randn([100]); // 100 values
+const matrix = randn([10, 10]); // 10×10 matrix
+```
+
+**Signature:**
+```typescript
+randn(shape?: number[], randomState?: number): number | Tensor
+```
+
+---
+
+## Stratified Sampling
+
+### trainTestSplit
+
+Split arrays into random train and test subsets.
+
+```typescript
+import { trainTestSplit, tensor } from 'deepbox';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8]]);
+const y = tensor([0, 1, 0, 1]);
+
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(X, y, {
+  testSize: 0.25,
+  randomState: 42,
+  shuffle: true
+});
+```
+
+**Signature:**
+```typescript
+trainTestSplit(
+  X: Tensor,
+  y?: Tensor,
+  options?: {
+    testSize?: number;
+    trainSize?: number;
+    randomState?: number;
+    shuffle?: boolean;
+    stratify?: Tensor;
+  }
+): [Tensor, Tensor, Tensor?, Tensor?]
+```
+
+**Parameters:**
+- `X`: Feature matrix
+- `y`: Target array (optional)
+- `options.testSize`: Proportion or absolute number for test set (default: 0.25)
+- `options.trainSize`: Proportion or absolute number for train set
+- `options.randomState`: Seed for reproducibility
+- `options.shuffle`: Whether to shuffle before split (default: true)
+- `options.stratify`: Target array for stratified split
+
+---
+
+## Reservoir Sampling
+
+### reservoirSample
+
+Efficiently sample k items from a stream of unknown length.
+
+```typescript
+import { reservoirSample, tensor } from 'deepbox';
+
+const data = tensor(Array.from({ length: 1000 }, (_, i) => i));
+const sample = reservoirSample(data, 10); // 10 random items
+```
+
+**Signature:**
+```typescript
+reservoirSample(a: Tensor, k: number, randomState?: number): Tensor
+```
+
+**Parameters:**
+- `a`: Input tensor
+- `k`: Number of samples to draw
+- `randomState`: Seed for reproducibility
+
+**Time Complexity:** O(n) where n is the stream length
+**Space Complexity:** O(k)
+
+---
+
+## Bootstrap Sampling
+
+### bootstrap
+
+Generate bootstrap samples for statistical inference.
+
+```typescript
+import { bootstrap, tensor } from 'deepbox';
+
+const data = tensor([1, 2, 3, 4, 5]);
+
+// Single bootstrap sample (same size as original)
+const sample = bootstrap(data);
+
+// Multiple bootstrap samples
+const samples = bootstrap(data, 100); // 100 bootstrap replicates
+```
+
+**Signature:**
+```typescript
+bootstrap(
+  a: Tensor,
+  nSamples?: number,
+  sampleSize?: number,
+  randomState?: number
+): Tensor | Tensor[]
+```
+
+**Parameters:**
+- `a`: Input data
+- `nSamples`: Number of bootstrap samples (default: 1)
+- `sampleSize`: Size of each sample (default: length of a)
+- `randomState`: Seed for reproducibility
+
+---
+
+## Random State Management
+
+### setSeed
+
+Set the global random seed for all random operations.
+
+```typescript
+import { setSeed, rand } from 'deepbox';
+
+setSeed(42);
+const a = rand([5]);
+
+setSeed(42);
+const b = rand([5]); // Same as a
+```
+
+**Signature:**
+```typescript
+setSeed(seed: number): void
+```
+
+---
+
+### clearSeed
+
+Clear the global seed and revert to cryptographically secure randomness.
+
+```typescript
+import { clearSeed } from 'deepbox';
+
+clearSeed();
+```
+
+**Signature:**
+```typescript
+clearSeed(): void
+```
+
+---
+
+### getSeed
+
+Get the current global seed.
+
+```typescript
+import { getSeed, setSeed } from 'deepbox';
+
+setSeed(42);
+const seed = getSeed(); // 42
+```
+
+**Signature:**
+```typescript
+getSeed(): number | undefined
+```
+
+---
+
+## Usage Example
+
+```typescript
+import { setSeed, choice, shuffle, trainTestSplit, tensor } from 'deepbox';
+
+// Set seed for reproducibility
+setSeed(42);
+
+// Create dataset
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]]);
+const y = tensor([0, 1, 0, 1, 0]);
+
+// Split into train/test
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(X, y, {
+  testSize: 0.4,
+  shuffle: true
+});
+
+// Random sampling
+const indices = choice(5, 3, { replace: false });
+const shuffledX = shuffle(X);
+
+console.log('Train size:', XTrain.shape[0]);
+console.log('Test size:', XTest.shape[0]);
+```

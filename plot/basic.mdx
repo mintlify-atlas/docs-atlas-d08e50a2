@@ -1,0 +1,499 @@
+---
+title: Basic Plotting
+description: Create scatter plots, line plots, bar charts, histograms, heatmaps, and other basic visualizations with SVG and PNG output.
+---
+
+Deepbox provides a comprehensive plotting library for creating publication-quality visualizations. All plots can be rendered as SVG or PNG.
+
+## Getting Started
+
+```typescript
+import { plot, scatter, show, tensor } from 'deepbox';
+
+const x = tensor([1, 2, 3, 4, 5]);
+const y = tensor([2, 4, 3, 5, 6]);
+
+plot(x, y, { label: 'Line' });
+scatter(x, y, { label: 'Points' });
+
+const svg = show(); // Returns SVG
+const png = await show({ format: 'png' }); // Returns PNG
+```
+
+## Line Plots
+
+### plot
+
+Plot connected line series.
+
+```typescript
+import { plot, tensor } from 'deepbox';
+
+const x = tensor([0, 1, 2, 3, 4]);
+const y = tensor([0, 1, 4, 9, 16]);
+
+plot(x, y, {
+  color: '#1f77b4',
+  linewidth: 2,
+  label: 'y = x²'
+});
+```
+
+**Signature:**
+```typescript
+plot(x: Tensor, y: Tensor, options?: PlotOptions): void
+```
+
+**Options:**
+- `color`: Line color (hex, rgb, or named)
+- `linewidth`: Line width in pixels (default: 1.5)
+- `linestyle`: 'solid', 'dashed', 'dotted', 'dashdot'
+- `marker`: Point marker style
+- `markersize`: Marker size
+- `label`: Legend label
+- `alpha`: Opacity [0, 1]
+
+---
+
+## Scatter Plots
+
+### scatter
+
+Plot unconnected points.
+
+```typescript
+import { scatter, tensor } from 'deepbox';
+
+const x = tensor([1, 2, 3, 4, 5]);
+const y = tensor([2.1, 3.9, 6.2, 8.1, 9.8]);
+
+scatter(x, y, {
+  color: '#ff7f0e',
+  size: 5,
+  marker: 'circle',
+  label: 'Data Points'
+});
+```
+
+**Signature:**
+```typescript
+scatter(x: Tensor, y: Tensor, options?: PlotOptions): void
+```
+
+**Marker Styles:**
+- `'circle'` (default)
+- `'square'`
+- `'triangle'`
+- `'cross'`
+- `'plus'`
+
+---
+
+## Bar Charts
+
+### bar
+
+Plot vertical bars.
+
+```typescript
+import { bar, tensor } from 'deepbox';
+
+const categories = tensor([1, 2, 3, 4]);
+const values = tensor([23, 45, 56, 78]);
+
+bar(categories, values, {
+  color: '#2ca02c',
+  width: 0.8,
+  label: 'Sales'
+});
+```
+
+**Signature:**
+```typescript
+bar(x: Tensor, height: Tensor, options?: PlotOptions): void
+```
+
+---
+
+### barh
+
+Plot horizontal bars.
+
+```typescript
+import { barh, tensor } from 'deepbox';
+
+const categories = tensor([1, 2, 3, 4]);
+const values = tensor([23, 45, 56, 78]);
+
+barh(categories, values, {
+  color: '#d62728',
+  label: 'Revenue'
+});
+```
+
+**Signature:**
+```typescript
+barh(y: Tensor, width: Tensor, options?: PlotOptions): void
+```
+
+---
+
+## Histograms
+
+### hist
+
+Plot histogram of data distribution.
+
+```typescript
+import { hist, tensor, randn } from 'deepbox';
+
+const data = randn([1000]); // 1000 random samples
+
+hist(data, 50, {
+  color: '#9467bd',
+  label: 'Distribution'
+});
+```
+
+**Signature:**
+```typescript
+hist(x: Tensor, bins?: number, options?: PlotOptions): void
+```
+
+**Parameters:**
+- `bins`: Number of histogram bins (default: 10)
+
+---
+
+## Box and Violin Plots
+
+### boxplot
+
+Plot box-and-whisker summary.
+
+```typescript
+import { boxplot, tensor } from 'deepbox';
+
+const data = tensor([1, 2, 3, 4, 5, 6, 7, 100]); // Data with outlier
+
+boxplot(data, {
+  color: '#8c564b'
+});
+```
+
+**Signature:**
+```typescript
+boxplot(data: Tensor, options?: PlotOptions): void
+```
+
+**Shows:**
+- Median (middle line)
+- Q1 and Q3 (box edges)
+- Min and max (whiskers)
+- Outliers (individual points)
+
+---
+
+### violinplot
+
+Plot violin summary (density plot).
+
+```typescript
+import { violinplot, tensor } from 'deepbox';
+
+const data = tensor([1, 2, 2, 3, 3, 3, 4, 4, 5]);
+
+violinplot(data, {
+  color: '#e377c2'
+});
+```
+
+**Signature:**
+```typescript
+violinplot(data: Tensor, options?: PlotOptions): void
+```
+
+---
+
+## Pie Charts
+
+### pie
+
+Plot pie chart.
+
+```typescript
+import { pie, tensor } from 'deepbox';
+
+const values = tensor([30, 25, 20, 15, 10]);
+const labels = ['A', 'B', 'C', 'D', 'E'];
+
+pie(values, labels, {
+  colors: ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd']
+});
+```
+
+**Signature:**
+```typescript
+pie(values: Tensor, labels?: string[], options?: PlotOptions): void
+```
+
+---
+
+## Heatmaps and Images
+
+### heatmap
+
+Plot 2D data as a heatmap.
+
+```typescript
+import { heatmap, tensor } from 'deepbox';
+
+const data = tensor([
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8, 9]
+]);
+
+heatmap(data, {
+  colormap: 'viridis',
+  vmin: 0,
+  vmax: 10
+});
+```
+
+**Signature:**
+```typescript
+heatmap(data: Tensor, options?: PlotOptions): void
+```
+
+**Colormaps:**
+- `'viridis'` (default)
+- `'plasma'`
+- `'inferno'`
+- `'magma'`
+- `'grayscale'`
+- `'coolwarm'`
+- `'seismic'`
+
+---
+
+### imshow
+
+Display matrix as image (alias of heatmap).
+
+```typescript
+import { imshow, tensor } from 'deepbox';
+
+const image = tensor([...]) // 2D image data
+
+imshow(image, {
+  colormap: 'grayscale'
+});
+```
+
+**Signature:**
+```typescript
+imshow(data: Tensor, options?: PlotOptions): void
+```
+
+---
+
+## Contour Plots
+
+### contour
+
+Plot contour lines for 2D grid.
+
+```typescript
+import { contour, tensor } from 'deepbox';
+
+const X = tensor([[0, 1, 2], [0, 1, 2], [0, 1, 2]]);
+const Y = tensor([[0, 0, 0], [1, 1, 1], [2, 2, 2]]);
+const Z = tensor([[0, 1, 2], [1, 2, 3], [2, 3, 4]]);
+
+contour(X, Y, Z, {
+  levels: 5,
+  colormap: 'viridis'
+});
+```
+
+**Signature:**
+```typescript
+contour(X: Tensor, Y: Tensor, Z: Tensor, options?: PlotOptions): void
+```
+
+---
+
+### contourf
+
+Plot filled contours.
+
+```typescript
+import { contourf, tensor } from 'deepbox';
+
+contourf(X, Y, Z, {
+  levels: 10,
+  colormap: 'coolwarm'
+});
+```
+
+**Signature:**
+```typescript
+contourf(X: Tensor, Y: Tensor, Z: Tensor, options?: PlotOptions): void
+```
+
+---
+
+## Figure Management
+
+### show
+
+Render current figure.
+
+```typescript
+import { show } from 'deepbox';
+
+// Render as SVG
+const svg = show();
+console.log(svg.svg); // SVG string
+
+// Render as PNG
+const png = await show({ format: 'png' });
+console.log(png.bytes); // Uint8Array
+```
+
+**Signature:**
+```typescript
+show(options?: { figure?: Figure; format?: 'svg' | 'png' }): RenderedSVG | Promise<RenderedPNG>
+```
+
+---
+
+### saveFig
+
+Save figure to file.
+
+```typescript
+import { saveFig } from 'deepbox';
+
+// Save as SVG
+await saveFig('plot.svg');
+
+// Save as PNG
+await saveFig('plot.png', { format: 'png' });
+```
+
+**Signature:**
+```typescript
+saveFig(path: string, options?: { figure?: Figure; format?: 'svg' | 'png' }): Promise<void>
+```
+
+---
+
+### figure
+
+Create a new figure.
+
+```typescript
+import { figure } from 'deepbox';
+
+const fig = figure({ figsize: [10, 6] });
+```
+
+---
+
+### subplot
+
+Create subplots.
+
+```typescript
+import { subplot, plot, tensor } from 'deepbox';
+
+const x = tensor([1, 2, 3]);
+const y1 = tensor([1, 4, 9]);
+const y2 = tensor([1, 2, 3]);
+
+subplot(2, 1, 1); // 2 rows, 1 col, first plot
+plot(x, y1);
+
+subplot(2, 1, 2); // Second plot
+plot(x, y2);
+```
+
+---
+
+## Customization
+
+### Axes Labels and Title
+
+```typescript
+import { gca } from 'deepbox';
+
+const ax = gca();
+ax.setTitle('My Plot');
+ax.setXLabel('Time (s)');
+ax.setYLabel('Amplitude');
+```
+
+---
+
+### Legend
+
+```typescript
+import { legend, plot, tensor } from 'deepbox';
+
+const x = tensor([1, 2, 3]);
+plot(x, tensor([1, 4, 9]), { label: 'x²' });
+plot(x, tensor([1, 2, 3]), { label: 'x' });
+
+legend({ loc: 'upper left' });
+```
+
+**Signature:**
+```typescript
+legend(options?: { loc?: 'upper left' | 'upper right' | 'lower left' | 'lower right' }): void
+```
+
+---
+
+### Grid
+
+```typescript
+import { gca } from 'deepbox';
+
+const ax = gca();
+ax.grid(true);
+```
+
+---
+
+## Complete Example
+
+```typescript
+import { figure, subplot, plot, scatter, bar, hist, legend, show, tensor, randn } from 'deepbox';
+
+// Create figure
+figure({ figsize: [12, 8] });
+
+// Subplot 1: Line plot
+subplot(2, 2, 1);
+const x = tensor([0, 1, 2, 3, 4]);
+plot(x, tensor([0, 1, 4, 9, 16]), { label: 'x²', color: '#1f77b4' });
+legend();
+
+// Subplot 2: Scatter plot
+subplot(2, 2, 2);
+scatter(x, tensor([2, 3, 5, 7, 11]), { color: '#ff7f0e', size: 6 });
+
+// Subplot 3: Bar chart
+subplot(2, 2, 3);
+bar(x, tensor([3, 7, 2, 9, 5]), { color: '#2ca02c' });
+
+// Subplot 4: Histogram
+subplot(2, 2, 4);
+hist(randn([1000]), 50, { color: '#d62728' });
+
+// Render
+const svg = show();
+await saveFig('analysis.png', { format: 'png' });
+```

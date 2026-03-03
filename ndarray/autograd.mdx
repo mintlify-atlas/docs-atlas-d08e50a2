@@ -1,0 +1,592 @@
+---
+title: Automatic Differentiation
+description: Enable gradient computation with GradTensor for neural network training and optimization
+---
+
+# Automatic Differentiation
+
+Deepbox provides automatic differentiation (autograd) through the `GradTensor` class. This enables gradient computation for neural network training, optimization, and differentiable programming.
+
+## Overview
+
+Autograd implements **reverse-mode automatic differentiation** (backpropagation). When you perform operations on `GradTensor` objects, Deepbox automatically builds a computation graph that tracks how to compute gradients.
+
+### Key Concepts
+
+- **GradTensor**: Wrapper around `Tensor` that tracks operations for gradient computation
+- **requiresGrad**: Flag indicating whether gradients should be computed for a tensor
+- **Computation Graph**: Directed acyclic graph of operations built during forward pass
+- **backward()**: Trigger gradient computation through the graph
+- **grad**: Accumulated gradient for a tensor
+
+## Creating GradTensors
+
+### From Data
+
+```typescript
+import { GradTensor } from 'deepbox/ndarray';
+
+// From nested arrays
+const x = new GradTensor([1, 2, 3], { requiresGrad: true });
+
+// From 2D data
+const matrix = new GradTensor(
+  [[1, 2], [3, 4]],
+  { requiresGrad: true }
+);
+
+// Scalar
+const scalar = GradTensor.scalar(3.14, { requiresGrad: true });
+```
+
+### From Tensors
+
+```typescript
+import { tensor, GradTensor } from 'deepbox/ndarray';
+
+// Convert existing tensor
+const t = tensor([[1, 2], [3, 4]]);
+const gradTensor = GradTensor.fromTensor(t, { requiresGrad: true });
+```
+
+### Parameters
+
+Use `parameter()` for model parameters (a convenience function):
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+// Create parameter (requiresGrad: true by default)
+const weight = parameter([[1, 2], [3, 4]]);
+const bias = parameter([0.1, 0.2]);
+
+console.log(weight.requiresGrad);  // true
+```
+
+## Basic Gradient Computation
+
+### Simple Example
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+// Create parameter
+const x = parameter([2, 3, 4]);
+
+// Compute y = x^2
+const y = x.square();
+
+// Compute gradient dy/dx
+y.backward();
+
+// Access gradient: dy/dx = 2x
+console.log(x.grad?.toArray());  // [4, 6, 8]
+```
+
+### Chain Rule
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([1, 2, 3]);
+const y = parameter([4, 5, 6]);
+
+// z = (x + y)^2
+const sum = x.add(y);
+const z = sum.square();
+
+// Compute gradients
+z.backward();
+
+console.log(x.grad?.toArray());  // dz/dx = 2(x+y) = [10, 14, 18]
+console.log(y.grad?.toArray());  // dz/dy = 2(x+y) = [10, 14, 18]
+```
+
+## Operations with Gradients
+
+### Arithmetic Operations
+
+<Tabs>
+  <Tab title="Addition">
+    ```typescript
+    import { parameter } from 'deepbox/ndarray';
+    
+    const a = parameter([1, 2, 3]);
+    const b = parameter([4, 5, 6]);
+    
+    // Forward: c = a + b
+    const c = a.add(b);
+    
+    // Backward: dc/da = 1, dc/db = 1
+    c.backward();
+    
+    console.log(a.grad?.toArray());  // [1, 1, 1]
+    console.log(b.grad?.toArray());  // [1, 1, 1]
+    ```
+  </Tab>
+  
+  <Tab title="Multiplication">
+    ```typescript
+    import { parameter } from 'deepbox/ndarray';
+    
+    const a = parameter([2, 3, 4]);
+    const b = parameter([5, 6, 7]);
+    
+    // Forward: c = a * b
+    const c = a.mul(b);
+    
+    // Backward: dc/da = b, dc/db = a
+    c.backward();
+    
+    console.log(a.grad?.toArray());  // [5, 6, 7]
+    console.log(b.grad?.toArray());  // [2, 3, 4]
+    ```
+  </Tab>
+  
+  <Tab title="Division">
+    ```typescript
+    import { parameter } from 'deepbox/ndarray';
+    
+    const a = parameter([10, 12, 14]);
+    const b = parameter([2, 3, 4]);
+    
+    // Forward: c = a / b
+    const c = a.div(b);
+    
+    // Backward: dc/da = 1/b, dc/db = -a/b^2
+    c.backward();
+    
+    console.log(a.grad?.toArray());  // [0.5, 0.333..., 0.25]
+    // dc/db = -a/b^2
+    console.log(b.grad?.toArray());  // [-2.5, -1.333..., -0.875]
+    ```
+  </Tab>
+  
+  <Tab title="Power">
+    ```typescript
+    import { parameter } from 'deepbox/ndarray';
+    
+    const x = parameter([2, 3, 4]);
+    
+    // Forward: y = x^3
+    const y = x.pow(3);
+    
+    // Backward: dy/dx = 3x^2
+    y.backward();
+    
+    console.log(x.grad?.toArray());  // [12, 27, 48]
+    ```
+  </Tab>
+</Tabs>
+
+### Activation Functions
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([-1, 0, 1, 2]);
+
+// ReLU: max(0, x)
+const relu = x.relu();
+relu.backward();
+console.log(x.grad?.toArray());  // [0, 0, 1, 1]
+
+x.zeroGrad();  // Reset gradients
+
+// Sigmoid: 1/(1+exp(-x))
+const sigmoid = x.sigmoid();
+sigmoid.backward();
+// Gradient: sigmoid(x) * (1 - sigmoid(x))
+
+x.zeroGrad();
+
+// Tanh
+const tanh = x.tanh();
+tanh.backward();
+// Gradient: 1 - tanh(x)^2
+```
+
+### Reductions
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([[1, 2, 3], [4, 5, 6]]);
+
+// Sum
+const total = x.sum();
+total.backward();
+// Gradient: all ones
+console.log(x.grad?.toArray());  // [[1, 1, 1], [1, 1, 1]]
+
+x.zeroGrad();
+
+// Mean
+const avg = x.mean();
+avg.backward();
+// Gradient: 1/n for each element
+console.log(x.grad?.toArray());  // [[0.166..., ...], [...]]
+
+x.zeroGrad();
+
+// Max
+const maximum = x.max();
+maximum.backward();
+// Gradient: 1 at max position, 0 elsewhere
+console.log(x.grad?.toArray());  // [[0, 0, 0], [0, 0, 1]]
+```
+
+## Matrix Operations
+
+### Matrix Multiplication
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+// Weight matrix [2, 3]
+const W = parameter([[1, 2, 3], [4, 5, 6]]);
+
+// Input vector [3, 1]
+const x = parameter([[1], [2], [3]]);
+
+// Forward: y = W @ x
+const y = W.matmul(x);
+
+// Backward
+y.backward();
+
+// dL/dW = (dL/dy) @ x^T
+console.log(W.grad?.shape);  // [2, 3]
+
+// dL/dx = W^T @ (dL/dy)
+console.log(x.grad?.shape);  // [3, 1]
+```
+
+### Batched Operations
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+// Batch of inputs [batch_size, features]
+const batch = parameter([[[1, 2]], [[3, 4]], [[5, 6]]]);
+
+// Weights [features, outputs]
+const weights = parameter([[1], [2]]);
+
+// Batched matmul broadcasts automatically
+const output = batch.matmul(weights);
+console.log(output.shape);  // [3, 1, 1]
+
+// Gradients account for batching
+output.backward();
+console.log(weights.grad?.shape);  // [2, 1]
+```
+
+## Shape Operations
+
+### Reshape with Gradients
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([1, 2, 3, 4, 5, 6]);
+
+// Reshape
+const matrix = x.reshape([2, 3]);
+
+// Gradient flows through reshape
+const y = matrix.sum();
+y.backward();
+
+console.log(x.grad?.shape);  // [6] - gradient in original shape
+```
+
+### Transpose
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([[1, 2, 3], [4, 5, 6]]);
+
+// Transpose
+const xT = x.transpose();
+console.log(xT.shape);  // [3, 2]
+
+// Gradient transposes back
+const y = xT.sum();
+y.backward();
+
+console.log(x.grad?.shape);  // [2, 3]
+```
+
+### Slicing
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([[1, 2, 3], [4, 5, 6], [7, 8, 9]]);
+
+// Slice
+const sliced = x.slice({ start: 0, end: 2 }, { start: 1 });
+console.log(sliced.shape);  // [2, 2]
+
+// Gradient scatters back to original positions
+const y = sliced.sum();
+y.backward();
+
+console.log(x.grad?.toArray());
+// [[0, 1, 1],
+//  [0, 1, 1],
+//  [0, 0, 0]]
+```
+
+## Advanced Features
+
+### Gradient Accumulation
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([1, 2, 3]);
+
+// First computation
+const y1 = x.square();
+y1.backward();
+console.log(x.grad?.toArray());  // [2, 4, 6]
+
+// Second computation - gradients accumulate!
+const y2 = x.mul(parameter([2, 2, 2]));
+y2.backward();
+console.log(x.grad?.toArray());  // [4, 6, 8] (accumulated)
+
+// Reset gradients
+x.zeroGrad();
+console.log(x.grad);  // null
+```
+
+### Detaching from Graph
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([1, 2, 3]);
+
+// Detach - stop gradient tracking
+const xDetached = x.detach();
+
+const y = xDetached.mul(parameter([2, 2, 2]));
+y.backward();
+
+console.log(x.hasGrad());  // false - no gradient computed
+```
+
+### No-Grad Context
+
+Disable gradient tracking for inference:
+
+```typescript
+import { parameter, noGrad } from 'deepbox/ndarray';
+
+const x = parameter([1, 2, 3]);
+
+// No gradients computed inside noGrad
+noGrad(() => {
+  const y = x.mul(parameter([2, 2, 2]));
+  const z = y.sum();
+  // backward() has no effect here
+});
+```
+
+## Complete Example: Linear Regression
+
+```typescript
+import { parameter, tensor } from 'deepbox/ndarray';
+
+// Training data
+const X = tensor([[1], [2], [3], [4]]);
+const y_true = tensor([[2], [4], [6], [8]]);
+
+// Model parameters
+const w = parameter([[1.5]]);
+const b = parameter([[0.5]]);
+
+// Training loop
+for (let epoch = 0; epoch < 100; epoch++) {
+  // Forward pass
+  const X_grad = parameter(X.data, { requiresGrad: true });
+  const y_pred = X_grad.matmul(w).add(b);
+  
+  // Compute loss (MSE)
+  const diff = y_pred.sub(parameter(y_true.data));
+  const loss = diff.square().mean();
+  
+  // Backward pass
+  loss.backward();
+  
+  // Update parameters (gradient descent)
+  const lr = 0.01;
+  if (w.grad) {
+    const newW = tensor(w.tensor.data).reshape(w.shape);
+    const wUpdate = tensor(w.grad.data).reshape(w.shape);
+    w.tensor = tensor(
+      Array.from(newW.data, (val, i) => val - lr * wUpdate.data[i])
+    ).reshape(w.shape);
+  }
+  
+  if (b.grad) {
+    const newB = tensor(b.tensor.data).reshape(b.shape);
+    const bUpdate = tensor(b.grad.data).reshape(b.shape);
+    b.tensor = tensor(
+      Array.from(newB.data, (val, i) => val - lr * bUpdate.data[i])
+    ).reshape(b.shape);
+  }
+  
+  // Reset gradients
+  w.zeroGrad();
+  b.zeroGrad();
+  
+  if (epoch % 20 === 0) {
+    console.log(`Epoch ${epoch}, Loss: ${loss.tensor.at(0)}`);
+  }
+}
+
+console.log('Final w:', w.tensor.toArray());  // ~[[2]]
+console.log('Final b:', b.tensor.toArray());  // ~[[0]]
+```
+
+## Gradient Management
+
+### Zero Gradients
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([1, 2, 3]);
+
+// Compute gradient
+x.square().backward();
+console.log(x.hasGrad());  // true
+
+// Clear gradient
+x.zeroGrad();
+console.log(x.hasGrad());  // false (grad is now zero tensor)
+```
+
+### Set Gradients Manually
+
+```typescript
+import { parameter, tensor } from 'deepbox/ndarray';
+
+const x = parameter([1, 2, 3]);
+
+// Set custom gradient
+const customGrad = tensor([10, 20, 30]);
+x.setGrad(customGrad);
+
+console.log(x.grad?.toArray());  // [10, 20, 30]
+```
+
+### Toggle requiresGrad
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+const x = parameter([1, 2, 3]);
+
+// Disable gradient tracking
+x.setRequiresGrad(false);
+
+const y = x.square();
+y.backward();
+
+console.log(x.hasGrad());  // false
+
+// Re-enable
+x.setRequiresGrad(true);
+```
+
+## Broadcasting with Autograd
+
+Gradients are automatically reduced when broadcasting occurs:
+
+```typescript
+import { parameter } from 'deepbox/ndarray';
+
+// Matrix [2, 3]
+const matrix = parameter([[1, 2, 3], [4, 5, 6]]);
+
+// Vector [3] broadcasts to [2, 3]
+const vector = parameter([10, 20, 30]);
+
+// Forward with broadcast
+const result = matrix.mul(vector);
+
+// Backward
+result.backward();
+
+console.log(matrix.grad?.shape);  // [2, 3]
+console.log(vector.grad?.shape);  // [3] - summed over broadcasted dimension
+```
+
+## Performance Tips
+
+<AccordionGroup>
+  <Accordion title="Use noGrad for Inference">
+    Disable gradient tracking during inference to save memory:
+    
+    ```typescript
+    import { noGrad, parameter } from 'deepbox/ndarray';
+    
+    const model = parameter([[1, 2], [3, 4]]);
+    const input = parameter([[1], [2]]);
+    
+    // Inference - no gradients
+    const predictions = noGrad(() => {
+      return model.matmul(input);
+    });
+    ```
+  </Accordion>
+  
+  <Accordion title="Zero Gradients Regularly">
+    Prevent gradient accumulation between training steps:
+    
+    ```typescript
+    import { parameter } from 'deepbox/ndarray';
+    
+    const params = [parameter([1, 2]), parameter([3, 4])];
+    
+    // Training loop
+    for (let step = 0; step < 1000; step++) {
+      // ... compute loss and backward ...
+      
+      // Zero all gradients
+      params.forEach(p => p.zeroGrad());
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Detach When Appropriate">
+    Use detach() to stop gradient flow where not needed:
+    
+    ```typescript
+    import { parameter } from 'deepbox/ndarray';
+    
+    const x = parameter([1, 2, 3]);
+    const y = x.square();
+    
+    // Use y's values but don't backprop through it
+    const z = y.detach().mul(parameter([2, 2, 2]));
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Tensor Operations" icon="calculator" href="/ndarray/operations">
+    Explore operations that support gradients
+  </Card>
+  <Card title="Broadcasting" icon="arrows-maximize" href="/ndarray/broadcasting">
+    Understand gradient reduction with broadcasting
+  </Card>
+</CardGroup>

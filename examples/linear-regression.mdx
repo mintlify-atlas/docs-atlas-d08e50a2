@@ -1,0 +1,104 @@
+---
+title: Linear Regression
+description: Build simple linear regression models to predict continuous values
+---
+
+Linear regression is the foundation of supervised learning. This example shows how to train a model, make predictions, and evaluate performance.
+
+## Overview
+
+Learn how to:
+- Generate synthetic training data
+- Split data into training and test sets
+- Train a linear regression model
+- Make predictions on new data
+- Evaluate model performance with R², MSE, and MAE
+
+## Complete Example
+
+```typescript
+import { mae, mse, r2Score } from "deepbox/metrics";
+import { LinearRegression } from "deepbox/ml";
+import { tensor } from "deepbox/ndarray";
+import { trainTestSplit } from "deepbox/preprocess";
+
+// Generate synthetic data
+// True relationship: y = 2x + 3 + noise
+const X_data: number[][] = [];
+const y_data: number[] = [];
+
+for (let i = 0; i < 100; i++) {
+  const x = i / 10;
+  // Add random noise to make it realistic
+  const y = 2 * x + 3 + (Math.random() - 0.5) * 2;
+  X_data.push([x]);
+  y_data.push(y);
+}
+
+// Convert to tensors
+const X = tensor(X_data);
+const y = tensor(y_data);
+
+console.log(`Dataset: ${X.shape[0]} samples, ${X.shape[1]} features`);
+
+// Split data: 80% training, 20% testing
+const [X_train, X_test, y_train, y_test] = trainTestSplit(X, y, {
+  testSize: 0.2,
+  randomState: 42,
+});
+
+console.log(`Training set: ${X_train.shape[0]} samples`);
+console.log(`Test set: ${X_test.shape[0]} samples`);
+
+// Create and train the linear regression model
+const model = new LinearRegression();
+model.fit(X_train, y_train);
+
+console.log("Model trained!");
+console.log(`Coefficients: ${model.coef?.toString()}`);
+console.log(`Intercept: ${model.intercept}`);
+
+// Generate predictions on test set
+const y_pred = model.predict(X_test);
+
+// Calculate performance metrics
+const r2 = r2Score(y_test, y_pred);
+const mseValue = mse(y_test, y_pred);
+const maeValue = mae(y_test, y_pred);
+
+console.log("Model Performance:");
+console.log(`R² Score: ${r2.toFixed(4)}`);
+console.log(`MSE: ${mseValue.toFixed(4)}`);
+console.log(`MAE: ${maeValue.toFixed(4)}`);
+```
+
+## Understanding the Metrics
+
+### R² Score (Coefficient of Determination)
+
+Measures how well the model explains the variance in the target variable. Values range from 0 to 1, where:
+- **1.0**: Perfect predictions
+- **0.0**: Model performs no better than predicting the mean
+- **Negative**: Model performs worse than a horizontal line
+
+### Mean Squared Error (MSE)
+
+Average of the squared differences between predictions and actual values. Lower is better.
+
+### Mean Absolute Error (MAE)
+
+Average of the absolute differences between predictions and actual values. More interpretable than MSE as it's in the same units as the target variable.
+
+## Model Interpretation
+
+The trained model learns:
+- **Coefficients**: The slope of the line (how much y changes for each unit of x)
+- **Intercept**: The y-value when x is zero
+
+For the example data with relationship `y = 2x + 3`, the model should learn coefficients close to `2` and intercept close to `3`.
+
+## Next Steps
+
+- Try [Logistic Regression](/examples/logistic-regression) for classification tasks
+- Learn about [Ridge and Lasso](/examples/ridge-lasso) regularization
+- Explore [Complete ML Pipeline](/examples/complete-pipeline) for real-world workflows

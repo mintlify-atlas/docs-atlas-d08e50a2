@@ -1,0 +1,426 @@
+---
+title: Random API
+description: Random distributions and sampling functions for statistical and machine learning applications
+---
+
+The `random` module provides random number generation with support for various probability distributions and sampling operations.
+
+## Seed Management
+
+### setSeed
+
+```typescript
+function setSeed(seed: number): void
+```
+
+Set global random seed for deterministic random operations.
+
+<ParamField path="seed" type="number">
+  Random seed value (any finite number). The seed is coerced to uint64 internally.
+</ParamField>
+
+### getSeed
+
+```typescript
+function getSeed(): number | undefined
+```
+
+Get current random seed.
+
+<ResponseField name="returns" type="number | undefined">
+  Current seed value or undefined if not set
+</ResponseField>
+
+### clearSeed
+
+```typescript
+function clearSeed(): void
+```
+
+Clear the current random seed and revert to cryptographically secure randomness.
+
+## Uniform Distributions
+
+### rand
+
+```typescript
+function rand(shape: Shape, opts?: RandomOptions): Tensor
+```
+
+Random values in half-open interval [0, 1).
+
+<ParamField path="shape" type="Shape">
+  Output shape
+</ParamField>
+
+<ParamField path="opts.dtype" type="DType">
+  Data type (default: 'float32', supports 'float32' | 'float64')
+</ParamField>
+
+<ParamField path="opts.device" type="Device">
+  Device placement
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Tensor with random values uniformly distributed in [0, 1)
+</ResponseField>
+
+### uniform
+
+```typescript
+function uniform(
+  low?: number,
+  high?: number,
+  shape?: Shape,
+  opts?: RandomOptions
+): Tensor
+```
+
+Random samples from continuous uniform distribution.
+
+<ParamField path="low" type="number">
+  Lower boundary (default: 0)
+</ParamField>
+
+<ParamField path="high" type="number">
+  Upper boundary (default: 1)
+</ParamField>
+
+<ParamField path="shape" type="Shape">
+  Output shape (default: [])
+</ParamField>
+
+<ParamField path="opts" type="RandomOptions">
+  Options (dtype, device)
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Tensor with values uniformly distributed in [low, high)
+</ResponseField>
+
+### randint
+
+```typescript
+function randint(
+  low: number,
+  high: number,
+  shape: Shape,
+  opts?: RandomOptions
+): Tensor
+```
+
+Random integers in half-open interval [low, high).
+
+<ParamField path="low" type="number">
+  Lowest integer (inclusive)
+</ParamField>
+
+<ParamField path="high" type="number">
+  Highest integer (exclusive)
+</ParamField>
+
+<ParamField path="shape" type="Shape">
+  Output shape
+</ParamField>
+
+<ParamField path="opts.dtype" type="DType">
+  Data type (default: 'int32', supports 'int32' | 'int64')
+</ParamField>
+
+<ParamField path="opts.device" type="Device">
+  Device placement
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Tensor with random integers uniformly distributed in [low, high)
+</ResponseField>
+
+## Normal (Gaussian) Distributions
+
+### randn
+
+```typescript
+function randn(shape: Shape, opts?: RandomOptions): Tensor
+```
+
+Random samples from standard normal distribution (mean=0, std=1).
+
+<ParamField path="shape" type="Shape">
+  Output shape
+</ParamField>
+
+<ParamField path="opts" type="RandomOptions">
+  Options (dtype, device)
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Tensor with values from N(0, 1)
+</ResponseField>
+
+### normal
+
+```typescript
+function normal(
+  mean?: number,
+  std?: number,
+  shape?: Shape,
+  opts?: RandomOptions
+): Tensor
+```
+
+Random samples from normal (Gaussian) distribution.
+
+<ParamField path="mean" type="number">
+  Mean of distribution (default: 0)
+</ParamField>
+
+<ParamField path="std" type="number">
+  Standard deviation (default: 1)
+</ParamField>
+
+<ParamField path="shape" type="Shape">
+  Output shape (default: [])
+</ParamField>
+
+<ParamField path="opts" type="RandomOptions">
+  Options (dtype, device)
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Tensor with values from N(mean, std²)
+</ResponseField>
+
+## Discrete Distributions
+
+### binomial
+
+```typescript
+function binomial(
+  n: number,
+  p: number,
+  shape?: Shape,
+  opts?: RandomOptions
+): Tensor
+```
+
+Random samples from binomial distribution.
+
+<ParamField path="n" type="number">
+  Number of trials (non-negative integer)
+</ParamField>
+
+<ParamField path="p" type="number">
+  Probability of success (in [0, 1])
+</ParamField>
+
+<ParamField path="shape" type="Shape">
+  Output shape (default: [])
+</ParamField>
+
+<ParamField path="opts.dtype" type="DType">
+  Data type (default: 'int32', supports 'int32' | 'int64')
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Number of successes in n independent Bernoulli trials
+</ResponseField>
+
+### poisson
+
+```typescript
+function poisson(
+  lambda: number,
+  shape?: Shape,
+  opts?: RandomOptions
+): Tensor
+```
+
+Random samples from Poisson distribution.
+
+<ParamField path="lambda" type="number">
+  Expected number of events (rate, must be >= 0)
+</ParamField>
+
+<ParamField path="shape" type="Shape">
+  Output shape (default: [])
+</ParamField>
+
+<ParamField path="opts.dtype" type="DType">
+  Data type (default: 'int32', supports 'int32' | 'int64')
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Number of events occurring in a fixed interval
+</ResponseField>
+
+## Continuous Distributions
+
+### exponential
+
+```typescript
+function exponential(
+  scale?: number,
+  shape?: Shape,
+  opts?: RandomOptions
+): Tensor
+```
+
+Random samples from exponential distribution.
+
+<ParamField path="scale" type="number">
+  Scale parameter (1/lambda, default: 1, must be > 0)
+</ParamField>
+
+<ParamField path="shape" type="Shape">
+  Output shape (default: [])
+</ParamField>
+
+<ParamField path="opts" type="RandomOptions">
+  Options (dtype, device)
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Tensor with exponentially distributed values
+</ResponseField>
+
+### gamma
+
+```typescript
+function gamma(
+  shape_param: number,
+  scale?: number,
+  shape?: Shape,
+  opts?: RandomOptions
+): Tensor
+```
+
+Random samples from gamma distribution.
+
+<ParamField path="shape_param" type="number">
+  Shape parameter (k, must be > 0)
+</ParamField>
+
+<ParamField path="scale" type="number">
+  Scale parameter (theta, default: 1, must be > 0)
+</ParamField>
+
+<ParamField path="shape" type="Shape">
+  Output shape (default: [])
+</ParamField>
+
+<ParamField path="opts" type="RandomOptions">
+  Options (dtype, device)
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Tensor with gamma-distributed values
+</ResponseField>
+
+### beta
+
+```typescript
+function beta(
+  alpha: number,
+  beta_param: number,
+  shape?: Shape,
+  opts?: RandomOptions
+): Tensor
+```
+
+Random samples from beta distribution.
+
+<ParamField path="alpha" type="number">
+  Alpha parameter (must be > 0)
+</ParamField>
+
+<ParamField path="beta_param" type="number">
+  Beta parameter (must be > 0)
+</ParamField>
+
+<ParamField path="shape" type="Shape">
+  Output shape (default: [])
+</ParamField>
+
+<ParamField path="opts" type="RandomOptions">
+  Options (dtype, device)
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Tensor with beta-distributed values in (0, 1)
+</ResponseField>
+
+## Sampling Operations
+
+### choice
+
+```typescript
+function choice(
+  a: Tensor | number,
+  size?: number | Shape,
+  replace?: boolean,
+  p?: Tensor
+): Tensor
+```
+
+Random sample from array.
+
+<ParamField path="a" type="Tensor | number">
+  Input array or integer (if integer, sample from arange(a))
+</ParamField>
+
+<ParamField path="size" type="number | Shape">
+  Number of samples or output shape
+</ParamField>
+
+<ParamField path="replace" type="boolean">
+  Whether to sample with replacement (default: true)
+</ParamField>
+
+<ParamField path="p" type="Tensor">
+  Optional probability weights for weighted sampling
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Random samples from the input
+</ResponseField>
+
+### shuffle
+
+```typescript
+function shuffle(x: Tensor): void
+```
+
+Randomly shuffle array **in-place**.
+
+<ParamField path="x" type="Tensor">
+  Input tensor (MODIFIED IN-PLACE)
+</ParamField>
+
+<Warning>
+This function mutates the input tensor directly. If you need a shuffled copy, use `permutation` instead.
+</Warning>
+
+### permutation
+
+```typescript
+function permutation(x: Tensor | number): Tensor
+```
+
+Return random permutation of array.
+
+<ParamField path="x" type="Tensor | number">
+  Input tensor or integer
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  A NEW tensor (does NOT modify input). If x is an integer, returns permutation of arange(x). If x is a tensor, returns a shuffled copy.
+</ResponseField>
+
+## Type Definitions
+
+```typescript
+type RandomOptions = {
+  readonly dtype?: DType
+  readonly device?: Device
+}
+```

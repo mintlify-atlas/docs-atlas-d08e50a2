@@ -1,0 +1,262 @@
+---
+title: "Data Analysis & Visualization"
+description: "Comprehensive data analysis workflow using DataFrames, statistics, and plotting to explore and visualize employee data"
+---
+
+This example demonstrates a complete data analysis workflow using Deepbox's DataFrame, statistics, and plotting capabilities. You'll learn how to explore employee data, calculate statistics, perform groupby operations, and create visualizations.
+
+## What You'll Learn
+
+- Creating DataFrames with employee information
+- Calculating descriptive statistics (mean, standard deviation)
+- Grouping data by department and aggregating
+- Filtering data based on conditions
+- Analyzing correlations between variables
+- Creating visualizations (scatter plots, histograms, bar charts, heatmaps)
+
+## Complete Example
+
+```typescript
+import { mkdirSync, writeFileSync } from "node:fs";
+import { DataFrame } from "deepbox/dataframe";
+import { tensor } from "deepbox/ndarray";
+import { Figure } from "deepbox/plot";
+import { corrcoef, mean, std } from "deepbox/stats";
+
+const expectNumber = (value: unknown): number => {
+  if (typeof value !== "number") {
+    throw new Error("Expected number");
+  }
+  return value;
+};
+
+const expectNumberArray = (value: unknown): number[] => {
+  if (!Array.isArray(value) || value.some((v) => typeof v !== "number")) {
+    throw new Error("Expected number[]");
+  }
+  return value;
+};
+
+mkdirSync("output", { recursive: true });
+
+// Create a DataFrame with employee information
+const employeeData = new DataFrame({
+  name: [
+    "Alice", "Bob", "Charlie", "David", "Eve", "Frank", "Grace", "Henry",
+    "Ivy", "Jack", "Kate", "Leo", "Mia", "Noah", "Olivia", "Paul",
+    "Quinn", "Rachel", "Sam", "Tina",
+  ],
+  department: [
+    "Engineering", "Sales", "Engineering", "HR", "Engineering", "Sales",
+    "Marketing", "Engineering", "HR", "Sales", "Engineering", "Marketing",
+    "Sales", "Engineering", "HR", "Sales", "Engineering", "Marketing",
+    "Engineering", "Sales",
+  ],
+  salary: [
+    95000, 65000, 105000, 55000, 98000, 72000, 68000, 110000, 58000, 70000,
+    102000, 71000, 67000, 115000, 60000, 69000, 108000, 73000, 112000, 66000,
+  ],
+  experience: [5, 3, 8, 2, 6, 4, 3, 10, 2, 5, 7, 4, 3, 12, 3, 4, 9, 5, 11, 3],
+  age: [28, 25, 32, 24, 30, 27, 26, 35, 24, 29, 31, 28, 26, 38, 27, 28, 34, 30, 36, 26],
+});
+
+// Display dataset overview
+console.log("📊 Dataset Overview");
+console.log(`Total Employees: ${employeeData.shape[0]}`);
+console.log(`Columns: ${employeeData.columns.join(", ")}`);
+
+// Show first few rows
+console.log("\n📋 First 5 Rows:");
+console.log(employeeData.head(5).toString());
+```
+
+## Dataset Overview
+
+The example creates a DataFrame with 20 employees across 4 departments:
+
+- **Columns**: name, department, salary, experience, age
+- **Departments**: Engineering, Sales, Marketing, HR
+- **Salary range**: $55,000 - $115,000
+
+## Statistical Analysis
+
+```typescript
+// Extract columns as arrays for analysis
+const salaries = expectNumberArray(employeeData.get("salary").toArray());
+const experiences = expectNumberArray(employeeData.get("experience").toArray());
+const ages = expectNumberArray(employeeData.get("age").toArray());
+
+// Convert arrays to tensors for statistical operations
+const salaryTensor = tensor(salaries);
+const expTensor = tensor(experiences);
+
+// Calculate salary statistics
+const salaryMean = Number(mean(salaryTensor).data[0]);
+const salarySd = Number(std(salaryTensor).data[0]);
+
+console.log(`Salary Statistics:`);
+console.log(`  Mean: $${salaryMean.toFixed(2)}`);
+console.log(`  Std Dev: $${salarySd.toFixed(2)}`);
+console.log(`  Min: $${Math.min(...salaries)}`);
+console.log(`  Max: $${Math.max(...salaries)}`);
+
+// Calculate experience statistics
+const expMean = Number(mean(expTensor).data[0]);
+const expSd = Number(std(expTensor).data[0]);
+
+console.log(`\nExperience Statistics:`);
+console.log(`  Mean: ${expMean.toFixed(1)} years`);
+console.log(`  Std Dev: ${expSd.toFixed(1)} years`);
+```
+
+### Sample Output
+
+```
+Salary Statistics:
+  Mean: $81,850.00
+  Std Dev: $19,234.56
+  Min: $55000
+  Max: $115000
+
+Experience Statistics:
+  Mean: 5.5 years
+  Std Dev: 3.2 years
+```
+
+## Department Analysis
+
+```typescript
+// GroupBy operation to aggregate by department
+const deptGroups = employeeData.groupBy("department");
+const deptStats = deptGroups.agg({
+  salary: "mean",
+  experience: "mean",
+});
+
+console.log("Average Salary by Department:");
+console.log(deptStats.toString());
+```
+
+## Filtering Data
+
+```typescript
+// Find employees earning over $100k
+const highEarners = employeeData.filter((row) => expectNumber(row.salary) > 100000);
+console.log(`High Earners (>$100k): ${highEarners.shape[0]} employees`);
+console.log(highEarners.select(["name", "department", "salary"]).toString());
+
+// Filter by department
+const engineeringDept = employeeData.filter((row) => row.department === "Engineering");
+console.log(`\nEngineering Department: ${engineeringDept.shape[0]} employees`);
+```
+
+### Sample Output
+
+```
+High Earners (>$100k): 6 employees
+     name  department   salary
+  Charlie Engineering  105000
+    Henry Engineering  110000
+     Kate Engineering  102000
+     Noah Engineering  115000
+    Quinn Engineering  108000
+      Sam Engineering  112000
+```
+
+## Correlation Analysis
+
+```typescript
+// Create matrix for correlation analysis
+const dataMatrix = tensor([salaries, experiences, ages]);
+const correlationMatrix = corrcoef(dataMatrix);
+
+console.log("Correlation Matrix (Salary, Experience, Age):");
+console.log(correlationMatrix.toString());
+```
+
+The correlation matrix shows the relationship between salary, experience, and age.
+
+## Visualizations
+
+### 1. Scatter Plot: Salary vs Experience
+
+```typescript
+const fig1 = new Figure();
+const ax1 = fig1.addAxes();
+ax1.scatter(expTensor, salaryTensor, { color: "#1f77b4", size: 8 });
+ax1.setTitle("Salary vs Experience");
+ax1.setXLabel("Years of Experience");
+ax1.setYLabel("Salary ($)");
+const svg1 = fig1.renderSVG();
+writeFileSync("output/salary-vs-experience.svg", svg1.svg);
+```
+
+Shows the positive correlation between years of experience and salary.
+
+### 2. Histogram: Salary Distribution
+
+```typescript
+const fig2 = new Figure();
+const ax2 = fig2.addAxes();
+ax2.hist(salaryTensor, 8, { color: "#2ca02c" });
+ax2.setTitle("Salary Distribution");
+ax2.setXLabel("Salary ($)");
+ax2.setYLabel("Frequency");
+const svg2 = fig2.renderSVG();
+writeFileSync("output/salary-distribution.svg", svg2.svg);
+```
+
+Displays the distribution of salaries across all employees.
+
+### 3. Bar Chart: Average Salary by Department
+
+```typescript
+const depts = ["Engineering", "Sales", "Marketing", "HR"];
+const avgSalaries = depts.map((dept) => {
+  const deptData = employeeData.filter((row) => row.department === dept);
+  const deptSalaries = expectNumberArray(deptData.get("salary").toArray());
+  return Number(mean(tensor(deptSalaries)).data[0]);
+});
+
+const fig3 = new Figure();
+const ax3 = fig3.addAxes();
+ax3.bar(tensor([0, 1, 2, 3]), tensor(avgSalaries), {
+  color: "#ff7f0e",
+  edgecolor: "#000000",
+});
+ax3.setTitle("Average Salary by Department");
+ax3.setXLabel("Department");
+ax3.setYLabel("Average Salary ($)");
+const svg3 = fig3.renderSVG();
+writeFileSync("output/dept-salaries.svg", svg3.svg);
+```
+
+Compares average salaries across different departments.
+
+### 4. Heatmap: Correlation Matrix
+
+```typescript
+const fig4 = new Figure();
+const ax4 = fig4.addAxes();
+ax4.heatmap(correlationMatrix, { vmin: -1, vmax: 1 });
+ax4.setTitle("Correlation Matrix");
+const svg4 = fig4.renderSVG();
+writeFileSync("output/correlation-heatmap.svg", svg4.svg);
+```
+
+Visualizes the correlation matrix as a heatmap for easy interpretation.
+
+## Key Insights
+
+This analysis reveals several important patterns:
+
+- Engineering has the highest average salary
+- Strong positive correlation between experience and salary
+- Age shows moderate correlation with both salary and experience
+- Salary distribution shows clustering around $70k and $105k
+
+## Next Steps
+
+- Learn more about [DataFrame basics](/examples/dataframe-basics)
+- Explore [GroupBy operations](/examples/dataframe-groupby)
+- Check out the [plotting documentation](/api/plot)

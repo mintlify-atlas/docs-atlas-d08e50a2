@@ -1,0 +1,282 @@
+---
+title: Clustering
+description: Unsupervised learning algorithms for grouping similar data points
+---
+
+Clustering algorithms group similar data points together without using labeled data. They discover natural groupings in your data.
+
+## KMeans
+
+K-Means clustering partitions n samples into k clusters by minimizing within-cluster sum of squared distances.
+
+### Constructor Parameters
+
+<ParamField path="nClusters" type="number" default="8">
+  Number of clusters to form. Must be >= 1.
+</ParamField>
+
+<ParamField path="maxIter" type="number" default="300">
+  Maximum number of iterations. Must be >= 1.
+</ParamField>
+
+<ParamField path="tol" type="number" default="1e-4">
+  Tolerance for convergence. Must be >= 0.
+</ParamField>
+
+<ParamField path="init" type="string" default="kmeans++">
+  Initialization method: 'random' or 'kmeans++' (smart initialization)
+</ParamField>
+
+<ParamField path="randomState" type="number">
+  Random seed for reproducibility
+</ParamField>
+
+### Algorithm (Lloyd's Algorithm)
+
+1. **Initialize**: Select k initial cluster centroids
+2. **Assignment**: Assign each point to nearest centroid
+3. **Update**: Recalculate centroids as mean of assigned points
+4. **Repeat**: Steps 2-3 until convergence or max iterations
+
+**Time Complexity:** O(n * k * i * d) where:
+- n = samples
+- k = clusters
+- i = iterations
+- d = features
+
+### Methods
+
+#### fit(X, y?)
+
+Fit K-Means clustering on training data.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+- `y: Tensor` - Ignored (for API compatibility)
+
+**Returns:** `this` - The fitted estimator
+
+#### predict(X)
+
+Predict cluster labels for samples.
+
+**Parameters:**
+- `X: Tensor` - Samples of shape (n_samples, n_features)
+
+**Returns:** `Tensor` - Cluster labels of shape (n_samples,)
+
+#### fitPredict(X, y?)
+
+Fit and predict in one step.
+
+**Returns:** `Tensor` - Cluster labels for the training data
+
+### Properties
+
+- `clusterCenters: Tensor` - Cluster centers of shape (n_clusters, n_features)
+- `labels: Tensor` - Labels of each training sample
+- `inertia: number` - Sum of squared distances to cluster centers
+- `nIter: number` - Number of iterations run
+
+### Example
+
+```typescript
+import { KMeans } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([
+  [1, 2], [1.5, 1.8], [5, 8], 
+  [8, 8], [1, 0.6], [9, 11]
+]);
+
+const kmeans = new KMeans({ 
+  nClusters: 2, 
+  randomState: 42 
+});
+
+kmeans.fit(X);
+
+const labels = kmeans.predict(X);
+console.log('Cluster labels:', labels);
+console.log('Centroids:', kmeans.clusterCenters);
+console.log('Inertia:', kmeans.inertia);
+console.log('Iterations:', kmeans.nIter);
+```
+
+### K-Means++ Initialization
+
+The 'kmeans++' initialization (default) chooses initial centroids intelligently:
+
+1. Choose first centroid randomly
+2. For each subsequent centroid:
+   - Compute distance from each point to nearest existing centroid
+   - Choose next centroid with probability proportional to distance²
+3. Repeat until k centroids selected
+
+This leads to better and faster convergence than random initialization.
+
+## DBSCAN
+
+Density-Based Spatial Clustering of Applications with Noise. Groups points in high-density regions and marks low-density points as noise.
+
+### Constructor Parameters
+
+<ParamField path="eps" type="number" default="0.5">
+  Maximum distance between two samples to be neighbors. Must be > 0.
+</ParamField>
+
+<ParamField path="minSamples" type="number" default="5">
+  Minimum samples in a neighborhood to form a dense region. Must be >= 1.
+</ParamField>
+
+<ParamField path="metric" type="string" default="euclidean">
+  Distance metric: 'euclidean' or 'manhattan'
+</ParamField>
+
+### Algorithm
+
+1. **Core points**: Points with at least `minSamples` neighbors within `eps`
+2. **Border points**: Non-core points within `eps` of a core point
+3. **Noise points**: All other points (labeled as -1)
+4. **Clusters**: Connected components of core and border points
+
+**Time Complexity:** O(n²) naive implementation (no spatial indexing)
+
+### Methods
+
+#### fit(X, y?)
+
+Perform DBSCAN clustering on data X.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+
+**Returns:** `this` - The fitted estimator
+
+#### predict(X)
+
+**Throws:** `NotImplementedError` - DBSCAN is transductive and doesn't support prediction on new data
+
+Use `fitPredict()` instead.
+
+#### fitPredict(X, y?)
+
+Fit DBSCAN and return cluster labels.
+
+**Returns:** `Tensor` - Cluster labels of shape (n_samples,). Noise points are labeled -1.
+
+### Properties
+
+- `labels: Tensor` - Cluster labels (-1 for noise)
+- `nClusters: number` - Number of clusters found (excluding noise)
+- `coreIndices: number[]` - Indices of core samples
+
+### Example
+
+```typescript
+import { DBSCAN } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([
+  [1, 2], [2, 2], [2, 3],
+  [8, 7], [8, 8], [25, 80]
+]);
+
+const dbscan = new DBSCAN({ eps: 3, minSamples: 2 });
+const labels = dbscan.fitPredict(X);
+
+console.log('Cluster labels:', labels);
+// Output: [0, 0, 0, 1, 1, -1]
+// Points 0,1,2 form cluster 0
+// Points 3,4 form cluster 1  
+// Point 5 is noise (-1)
+
+console.log('Number of clusters:', dbscan.nClusters); // 2
+console.log('Core samples:', dbscan.coreIndices);
+```
+
+### Advantages of DBSCAN
+
+- **No need to specify number of clusters** (unlike K-Means)
+- **Finds arbitrarily shaped clusters** (not just spherical)
+- **Robust to outliers** (marks them as noise)
+- **Discovers clusters of varying density**
+
+### Choosing Parameters
+
+#### eps (epsilon)
+
+- Too small: Most points become noise
+- Too large: Clusters merge together
+- Rule of thumb: Plot k-distance graph and look for "elbow"
+
+#### minSamples
+
+- Larger values → fewer, denser clusters
+- Common choice: minSamples = 2 * dimensions
+- For noisy data: increase minSamples
+
+## Comparing Clustering Algorithms
+
+### K-Means
+
+**Pros:**
+- Fast and scalable
+- Simple to understand
+- Works well with spherical clusters
+
+**Cons:**
+- Must specify k in advance
+- Assumes spherical clusters of similar size
+- Sensitive to initialization
+- Sensitive to outliers
+
+**Use when:**
+- You know the number of clusters
+- Clusters are roughly spherical and similar size
+- Speed is important
+
+### DBSCAN
+
+**Pros:**
+- No need to specify number of clusters
+- Finds arbitrary shapes
+- Handles outliers well
+- Discovers varying density clusters
+
+**Cons:**
+- Sensitive to parameters (eps, minSamples)
+- Struggles with varying densities
+- O(n²) without spatial indexing
+- Cannot predict on new data
+
+**Use when:**
+- Unknown number of clusters
+- Clusters have arbitrary shapes
+- Dataset contains noise/outliers
+- Clusters have similar density
+
+## Evaluation Metrics
+
+### Inertia (K-Means only)
+
+Sum of squared distances from points to their cluster center:
+
+```typescript
+console.log('Inertia:', kmeans.inertia);
+```
+
+Lower is better, but decreases with more clusters. Use elbow method to choose k.
+
+### Silhouette Score (not implemented)
+
+Measures how similar points are to their own cluster vs. other clusters. Range: [-1, 1], higher is better.
+
+### External Validation (if labels available)
+
+If you have ground truth labels, you can use:
+- Adjusted Rand Index
+- Normalized Mutual Information
+- V-Measure
+
+These are not implemented but can be computed externally.

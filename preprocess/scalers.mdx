@@ -1,0 +1,438 @@
+---
+title: Feature Scalers
+description: Scale and normalize numerical features using StandardScaler, MinMaxScaler, RobustScaler, and more
+---
+
+Feature scalers transform numerical data to improve model performance and convergence. Deepbox provides several scaling strategies optimized for different data distributions.
+
+## Overview
+
+All scalers follow the **fit/transform pattern**:
+
+1. **fit(X)** - Learn scaling parameters from training data
+2. **transform(X)** - Apply scaling to data
+3. **fitTransform(X)** - Convenience method combining both steps
+4. **inverseTransform(X)** - Reverse the transformation
+
+```typescript
+import { StandardScaler } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6]]);
+const scaler = new StandardScaler();
+
+// Fit to training data
+scaler.fit(X);
+
+// Transform data
+const XScaled = scaler.transform(X);
+
+// Or do both at once
+const XScaled2 = scaler.fitTransform(X);
+
+// Reverse transformation
+const XOriginal = scaler.inverseTransform(XScaled);
+```
+
+## StandardScaler
+
+Standardizes features by removing the mean and scaling to unit variance.
+
+**Formula**: `z = (x - μ) / σ`
+
+**Use case**: Most common scaler; works well with algorithms that assume normally distributed features (e.g., linear models, neural networks).
+
+```typescript
+import { StandardScaler } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6]]);
+const scaler = new StandardScaler();
+scaler.fit(X);
+
+const XScaled = scaler.transform(X);
+// Each feature now has mean=0 and std=1
+
+// Access fitted parameters
+console.log(scaler.mean_);   // Mean of each feature
+console.log(scaler.scale_);  // Standard deviation of each feature
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `withMean` | `boolean` | `true` | Center data before scaling |
+| `withStd` | `boolean` | `true` | Scale data to unit variance |
+| `copy` | `boolean` | `true` | Accepted for API parity; transforms are always out-of-place |
+
+```typescript
+// Scale without centering
+const scaler = new StandardScaler({ withMean: false });
+
+// Only center, don't scale
+const scaler2 = new StandardScaler({ withStd: false });
+```
+
+### Attributes (after fitting)
+
+- **mean_**: Tensor - Mean of each feature
+- **scale_**: Tensor - Standard deviation of each feature
+
+## MinMaxScaler
+
+Scales features to a specified range (default: [0, 1]).
+
+**Formula**: `X_scaled = (X - X.min) / (X.max - X.min) * (max - min) + min`
+
+**Use case**: When you need features in a bounded interval; useful for algorithms sensitive to feature magnitude (e.g., neural networks, k-NN).
+
+```typescript
+import { MinMaxScaler } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6]]);
+
+// Default: scale to [0, 1]
+const scaler = new MinMaxScaler();
+scaler.fit(X);
+const XScaled = scaler.transform(X);
+
+// Custom range: scale to [-1, 1]
+const scaler2 = new MinMaxScaler({ featureRange: [-1, 1] });
+scaler2.fit(X);
+const XScaled2 = scaler2.transform(X);
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `featureRange` | `[number, number]` | `[0, 1]` | Desired range for scaled features |
+| `clip` | `boolean` | `false` | Clip transformed values to feature range |
+| `copy` | `boolean` | `true` | Accepted for API parity |
+
+```typescript
+// Clip values that fall outside range during transform
+const scaler = new MinMaxScaler({ 
+  featureRange: [0, 1], 
+  clip: true 
+});
+```
+
+### Attributes (after fitting)
+
+- **dataMin_**: Tensor - Minimum value for each feature
+- **dataMax_**: Tensor - Maximum value for each feature
+
+## RobustScaler
+
+Scales features using statistics robust to outliers (median and IQR).
+
+**Formula**: `X_scaled = (X - median(X)) / IQR(X)`
+
+**Use case**: When your data contains outliers; more robust than StandardScaler for non-normal distributions.
+
+```typescript
+import { RobustScaler } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [100, 8]]); // Contains outlier
+const scaler = new RobustScaler();
+scaler.fit(X);
+
+const XScaled = scaler.transform(X);
+// Outliers have less influence on scaling
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `withCentering` | `boolean` | `true` | Center data using median |
+| `withScaling` | `boolean` | `true` | Scale data using IQR |
+| `quantileRange` | `[number, number]` | `[25, 75]` | Quantile range for IQR (as percentiles) |
+| `unitVariance` | `boolean` | `false` | Scale to unit variance under normality assumption |
+| `copy` | `boolean` | `true` | Accepted for API parity |
+
+```typescript
+// Use 10th-90th percentile range instead of IQR
+const scaler = new RobustScaler({ 
+  quantileRange: [10, 90] 
+});
+
+// Scale to unit variance
+const scaler2 = new RobustScaler({ 
+  unitVariance: true 
+});
+```
+
+### Attributes (after fitting)
+
+- **center_**: Tensor - Median of each feature
+- **scale_**: Tensor - IQR of each feature
+
+## MaxAbsScaler
+
+Scales each feature by its maximum absolute value.
+
+**Formula**: `X_scaled = X / max(abs(X))`
+
+**Use case**: Suitable for data already centered at zero; scales to range [-1, 1]; preserves sparsity.
+
+```typescript
+import { MaxAbsScaler } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[-2, 2], [-1, 1], [0, 0], [1, 3]]);
+const scaler = new MaxAbsScaler();
+scaler.fit(X);
+
+const XScaled = scaler.transform(X);
+// Values now in range [-1, 1]
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `copy` | `boolean` | `true` | Accepted for API parity |
+
+### Attributes (after fitting)
+
+- **maxAbs_**: Tensor - Maximum absolute value for each feature
+
+## Normalizer
+
+Normalizes samples (rows) to unit norm.
+
+**Use case**: When you need each sample to have unit length; commonly used in text classification and clustering.
+
+```typescript
+import { Normalizer } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[4, 3], [1, 0], [2, 3]]);
+
+// L2 normalization (default)
+const normalizer = new Normalizer({ norm: 'l2' });
+const XNorm = normalizer.transform(X);
+// Each row now has L2 norm = 1
+
+// L1 normalization
+const normalizer2 = new Normalizer({ norm: 'l1' });
+const XNorm2 = normalizer2.transform(X);
+
+// Max normalization
+const normalizer3 = new Normalizer({ norm: 'max' });
+const XNorm3 = normalizer3.transform(X);
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `norm` | `'l1' \| 'l2' \| 'max'` | `'l2'` | Norm to use for normalization |
+| `copy` | `boolean` | `true` | Accepted for API parity |
+
+**Note**: Normalizer does not need to be fitted - it operates on each sample independently.
+
+## PowerTransformer
+
+Applies power transformations to make data more Gaussian-like.
+
+**Supported methods**:
+- **Box-Cox**: Requires strictly positive data
+- **Yeo-Johnson**: Works with any real values (can handle zeros and negatives)
+
+**Use case**: When you need to reduce skewness and make data more normally distributed.
+
+```typescript
+import { PowerTransformer } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 10]]);
+
+// Yeo-Johnson (default, handles any values)
+const transformer = new PowerTransformer({ 
+  method: 'yeo-johnson',
+  standardize: true 
+});
+transformer.fit(X);
+const XTransformed = transformer.transform(X);
+
+// Box-Cox (requires positive values)
+const X_positive = tensor([[1, 2], [3, 4], [5, 10]]);
+const transformer2 = new PowerTransformer({ method: 'box-cox' });
+transformer2.fit(X_positive);
+const XTransformed2 = transformer2.transform(X_positive);
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `method` | `'box-cox' \| 'yeo-johnson'` | `'yeo-johnson'` | Power transformation method |
+| `standardize` | `boolean` | `false` | Whether to standardize transformed features |
+| `copy` | `boolean` | `true` | Accepted for API parity |
+
+### Attributes (after fitting)
+
+- **lambdas_**: number[] - Optimal power parameter for each feature
+- **mean_**: number[] - Mean of transformed features (if standardize=true)
+- **scale_**: number[] - Standard deviation of transformed features (if standardize=true)
+
+## QuantileTransformer
+
+Transforms features using quantile information to follow a uniform or normal distribution.
+
+**Use case**: Robust to outliers; forces features into a specific distribution; useful for non-linear transformations.
+
+```typescript
+import { QuantileTransformer } from 'deepbox/preprocess';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 10], [2, 20], [3, 30], [100, 40]]);
+
+// Transform to uniform distribution
+const transformer = new QuantileTransformer({ 
+  outputDistribution: 'uniform',
+  nQuantiles: 1000
+});
+transformer.fit(X);
+const XUniform = transformer.transform(X);
+
+// Transform to normal distribution
+const transformer2 = new QuantileTransformer({ 
+  outputDistribution: 'normal' 
+});
+transformer2.fit(X);
+const XNormal = transformer2.transform(X);
+```
+
+### Constructor Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `nQuantiles` | `number` | `1000` | Number of quantiles to use |
+| `outputDistribution` | `'uniform' \| 'normal'` | `'uniform'` | Target distribution |
+| `subsample` | `number` | all samples | Subsample size for quantile estimation |
+| `randomState` | `number` | undefined | Seed for subsampling reproducibility |
+| `copy` | `boolean` | `true` | Accepted for API parity |
+
+```typescript
+// Use subsampling for large datasets
+const transformer = new QuantileTransformer({ 
+  nQuantiles: 1000,
+  subsample: 10000,
+  randomState: 42
+});
+```
+
+### Attributes (after fitting)
+
+- **quantiles_**: `Map<number, {quantiles: number[], references: number[]}>` - Quantile information for each feature
+
+## Choosing a Scaler
+
+| Scaler | Best For | Robust to Outliers | Output Range |
+|--------|----------|-------------------|---------------|
+| **StandardScaler** | Normally distributed data, linear models | No | Unbounded |
+| **MinMaxScaler** | Features need specific range | No | [min, max] |
+| **RobustScaler** | Data with outliers | Yes | Unbounded |
+| **MaxAbsScaler** | Sparse data, already centered | Somewhat | [-1, 1] |
+| **Normalizer** | Sample-wise normalization (text, etc.) | N/A | Unit norm per sample |
+| **PowerTransformer** | Skewed distributions | No | ~Normal distribution |
+| **QuantileTransformer** | Non-linear transformations, outliers | Yes | Uniform or Normal |
+
+## Common Patterns
+
+### Scaling Training and Test Data
+
+**Important**: Always fit scalers on training data only, then apply to both train and test.
+
+```typescript
+import { trainTestSplit } from 'deepbox/preprocess';
+import { StandardScaler } from 'deepbox/preprocess';
+
+const [XTrain, XTest, yTrain, yTest] = trainTestSplit(X, y, { 
+  testSize: 0.2, 
+  randomState: 42 
+});
+
+// Fit scaler on training data only
+const scaler = new StandardScaler();
+scaler.fit(XTrain);
+
+// Apply to both train and test
+const XTrainScaled = scaler.transform(XTrain);
+const XTestScaled = scaler.transform(XTest);
+```
+
+### Chaining Transformations
+
+```typescript
+import { RobustScaler, PowerTransformer } from 'deepbox/preprocess';
+
+// First apply power transformation
+const power = new PowerTransformer({ method: 'yeo-johnson' });
+const XTransformed = power.fitTransform(X);
+
+// Then scale
+const scaler = new RobustScaler();
+const XScaled = scaler.fitTransform(XTransformed);
+```
+
+### Selective Feature Scaling
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+import { StandardScaler } from 'deepbox/preprocess';
+
+// Scale only specific columns
+const X = tensor([[1, 2, 3], [4, 5, 6]]);
+
+// Extract columns to scale
+const col1 = X.slice([null, [0, 1]]);
+const col2 = X.slice([null, [1, 2]]);
+
+const scaler = new StandardScaler();
+const col1Scaled = scaler.fitTransform(col1);
+
+// Reconstruct with scaled columns
+// (concatenation logic would go here)
+```
+
+## Error Handling
+
+All scalers validate input and throw descriptive errors:
+
+```typescript
+import { NotFittedError, DataValidationError } from 'deepbox/core';
+
+const scaler = new StandardScaler();
+
+try {
+  // Error: must fit before transform
+  scaler.transform(X);
+} catch (e) {
+  if (e instanceof NotFittedError) {
+    console.log('Scaler not fitted yet');
+  }
+}
+
+try {
+  // Error: data contains NaN or Infinity
+  const XBad = tensor([[1, NaN], [2, 3]]);
+  scaler.fit(XBad);
+} catch (e) {
+  if (e instanceof DataValidationError) {
+    console.log('Invalid data');
+  }
+}
+```
+
+## See Also
+
+- [Feature Encoders](/preprocess/encoders) - Encode categorical features
+- [Data Splitting](/preprocess/splitting) - Split data for training and validation

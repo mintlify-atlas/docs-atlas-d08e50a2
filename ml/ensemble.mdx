@@ -1,0 +1,263 @@
+---
+title: Ensemble Models
+description: Random forests and gradient boosting for improved predictions
+---
+
+Ensemble methods combine multiple models to create a stronger predictor. They typically achieve better performance than individual models by reducing variance (bagging) or bias (boosting).
+
+## RandomForestClassifier
+
+An ensemble of decision trees trained on random subsets of data and features. Predictions are made by majority voting.
+
+### Constructor Parameters
+
+<ParamField path="nEstimators" type="number" default="100">
+  Number of trees in the forest. Must be >= 1.
+</ParamField>
+
+<ParamField path="maxDepth" type="number" default="10">
+  Maximum depth of each tree. Must be >= 1.
+</ParamField>
+
+<ParamField path="minSamplesSplit" type="number" default="2">
+  Minimum samples required to split a node. Must be >= 2.
+</ParamField>
+
+<ParamField path="minSamplesLeaf" type="number" default="1">
+  Minimum samples required at a leaf node. Must be >= 1.
+</ParamField>
+
+<ParamField path="maxFeatures" type="string | number" default="sqrt">
+  Number of features to consider for best split: 'sqrt', 'log2', or a number
+</ParamField>
+
+<ParamField path="bootstrap" type="boolean" default="true">
+  Whether to use bootstrap samples when building trees
+</ParamField>
+
+<ParamField path="randomState" type="number">
+  Random seed for reproducibility
+</ParamField>
+
+### Methods
+
+#### fit(X, y)
+
+Fit the random forest classifier on training data.
+
+#### predict(X)
+
+Predict class labels by majority voting across all trees.
+
+#### predictProba(X)
+
+Predict class probabilities by averaging predictions from all trees.
+
+**Returns:** `Tensor` - Class probability matrix of shape (n_samples, n_classes)
+
+#### score(X, y)
+
+Return the mean accuracy on test data.
+
+**Returns:** `number` - Accuracy in range [0, 1]
+
+### Properties
+
+- `classes: Tensor | undefined` - Unique class labels
+
+### Example
+
+```typescript
+import { RandomForestClassifier } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const clf = new RandomForestClassifier({ 
+  nEstimators: 100,
+  maxDepth: 10,
+  randomState: 42
+});
+
+clf.fit(X_train, y_train);
+const predictions = clf.predict(X_test);
+const probabilities = clf.predictProba(X_test);
+```
+
+## RandomForestRegressor
+
+An ensemble of decision tree regressors. Predictions are averaged across all trees.
+
+### Constructor Parameters
+
+Same as RandomForestClassifier, except:
+- `maxFeatures` defaults to `1.0` (use all features)
+
+### Methods
+
+#### fit(X, y)
+
+Fit the random forest regressor on training data.
+
+#### predict(X)
+
+Predict target values by averaging predictions from all trees.
+
+#### score(X, y)
+
+Return the R² score on test data.
+
+**Returns:** `number` - R² score (best possible is 1.0)
+
+### Example
+
+```typescript
+import { RandomForestRegressor } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const reg = new RandomForestRegressor({ 
+  nEstimators: 100,
+  maxDepth: 10
+});
+
+reg.fit(X_train, y_train);
+const predictions = reg.predict(X_test);
+const r2 = reg.score(X_test, y_test);
+```
+
+## GradientBoostingClassifier
+
+Gradient boosting classifier using shallow regression trees. Supports binary and multiclass classification via One-vs-Rest.
+
+### Constructor Parameters
+
+<ParamField path="nEstimators" type="number" default="100">
+  Number of boosting stages (trees). Must be > 0.
+</ParamField>
+
+<ParamField path="learningRate" type="number" default="0.1">
+  Learning rate shrinks the contribution of each tree. Must be > 0.
+</ParamField>
+
+<ParamField path="maxDepth" type="number" default="3">
+  Maximum depth of individual trees. Must be >= 1.
+</ParamField>
+
+<ParamField path="minSamplesSplit" type="number" default="2">
+  Minimum samples required to split a node. Must be >= 2.
+</ParamField>
+
+### Methods
+
+#### fit(X, y)
+
+Fit the gradient boosting classifier using log loss optimization.
+
+#### predict(X)
+
+Predict class labels for samples.
+
+#### predictProba(X)
+
+Predict class probabilities using sigmoid (binary) or softmax (multiclass).
+
+**Returns:** `Tensor` - Class probability matrix of shape (n_samples, n_classes)
+
+#### score(X, y)
+
+Return the mean accuracy on test data.
+
+### Example
+
+```typescript
+import { GradientBoostingClassifier } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [2, 3], [3, 1], [4, 2]]);
+const y = tensor([0, 0, 1, 1]);
+
+const gbc = new GradientBoostingClassifier({ 
+  nEstimators: 100,
+  learningRate: 0.1,
+  maxDepth: 3
+});
+
+gbc.fit(X, y);
+const predictions = gbc.predict(X);
+const probabilities = gbc.predictProba(X);
+```
+
+## GradientBoostingRegressor
+
+Gradient boosting regressor using shallow regression trees. Optimizes squared error loss.
+
+### Constructor Parameters
+
+Same as GradientBoostingClassifier:
+- `nEstimators` (default: 100)
+- `learningRate` (default: 0.1)
+- `maxDepth` (default: 3)
+- `minSamplesSplit` (default: 2)
+
+### Methods
+
+#### fit(X, y)
+
+Fit the gradient boosting regressor by minimizing squared error.
+
+#### predict(X)
+
+Predict target values by aggregating predictions from all trees.
+
+#### score(X, y)
+
+Return the R² score on test data.
+
+### Example
+
+```typescript
+import { GradientBoostingRegressor } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1], [2], [3], [4], [5]]);
+const y = tensor([1.2, 2.1, 2.9, 4.0, 5.1]);
+
+const gbr = new GradientBoostingRegressor({ 
+  nEstimators: 100,
+  learningRate: 0.1,
+  maxDepth: 3
+});
+
+gbr.fit(X, y);
+const predictions = gbr.predict(X);
+```
+
+## Ensemble Strategies
+
+### Bagging (Bootstrap Aggregating)
+
+Used by Random Forests:
+- Train multiple models on random subsets of data
+- Each model uses random feature subsets
+- Combine predictions by voting (classification) or averaging (regression)
+- **Reduces variance** and prevents overfitting
+
+### Boosting
+
+Used by Gradient Boosting:
+- Train models sequentially
+- Each new model corrects errors of previous models
+- Combine predictions with weighted sum
+- **Reduces bias** and improves accuracy
+
+### When to Use Which
+
+**Random Forests:**
+- Large datasets with many features
+- Need robust, general-purpose classifier
+- Want to avoid overfitting
+- Parallel training desired
+
+**Gradient Boosting:**
+- Need highest possible accuracy
+- Willing to tune hyperparameters carefully
+- Have structured/tabular data
+- Can afford sequential training

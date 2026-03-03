@@ -1,0 +1,341 @@
+---
+title: Activations
+description: Activation functions for neural networks in Deepbox
+---
+
+## ReLU
+
+Applies the Rectified Linear Unit (ReLU) activation function element-wise.
+
+**Formula**: `ReLU(x) = max(0, x)`
+
+```typescript
+import { ReLU } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const relu = new ReLU();
+const input = tensor([-1, 0, 1, 2]);
+const output = relu.forward(input); // [0, 0, 1, 2]
+```
+
+### Constructor
+
+```typescript
+new ReLU()
+```
+
+No parameters required.
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## Sigmoid
+
+Applies the Sigmoid activation function element-wise.
+
+**Formula**: `Sigmoid(x) = 1 / (1 + exp(-x))`
+
+```typescript
+import { Sigmoid } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const sigmoid = new Sigmoid();
+const input = tensor([0, 1, -1]);
+const output = sigmoid.forward(input); // [0.5, 0.731, 0.269]
+```
+
+### Constructor
+
+```typescript
+new Sigmoid()
+```
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## Tanh
+
+Applies the Hyperbolic Tangent (Tanh) activation function element-wise.
+
+**Formula**: `Tanh(x) = (exp(x) - exp(-x)) / (exp(x) + exp(-x))`
+
+```typescript
+import { Tanh } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const tanh = new Tanh();
+const input = tensor([0, 1, -1]);
+const output = tanh.forward(input);
+```
+
+### Constructor
+
+```typescript
+new Tanh()
+```
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## LeakyReLU
+
+Applies the Leaky Rectified Linear Unit (Leaky ReLU) activation.
+
+**Formula**: `LeakyReLU(x) = max(alpha * x, x)`
+
+```typescript
+import { LeakyReLU } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const leakyRelu = new LeakyReLU(0.01);
+const input = tensor([-1, 0, 1]);
+const output = leakyRelu.forward(input); // [-0.01, 0, 1]
+```
+
+### Constructor
+
+```typescript
+new LeakyReLU(alpha?: number)
+```
+
+<ParamField path="alpha" type="number" default="0.01">
+  Negative slope coefficient
+</ParamField>
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## ELU
+
+Applies the Exponential Linear Unit (ELU) activation.
+
+**Formula**: `ELU(x) = x if x > 0, else alpha * (exp(x) - 1)`
+
+```typescript
+import { ELU } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const elu = new ELU(1.0);
+const input = tensor([-1, 0, 1]);
+const output = elu.forward(input);
+```
+
+### Constructor
+
+```typescript
+new ELU(alpha?: number)
+```
+
+<ParamField path="alpha" type="number" default="1.0">
+  Alpha parameter for negative values
+</ParamField>
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## GELU
+
+Applies the Gaussian Error Linear Unit (GELU) activation.
+
+**Formula**: `GELU(x) = x * Phi(x)` where Phi is the CDF of standard normal distribution
+
+```typescript
+import { GELU } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const gelu = new GELU();
+const input = tensor([0, 1, -1]);
+const output = gelu.forward(input);
+```
+
+### Constructor
+
+```typescript
+new GELU()
+```
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## Softmax
+
+Applies the Softmax activation function.
+
+**Formula**: `Softmax(x_i) = exp(x_i) / sum(exp(x_j))`
+
+```typescript
+import { Softmax } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const softmax = new Softmax(-1);
+const input = tensor([[1, 2, 3], [4, 5, 6]]);
+const output = softmax.forward(input);
+```
+
+### Constructor
+
+```typescript
+new Softmax(axis?: number)
+```
+
+<ParamField path="axis" type="number" default="-1">
+  Axis along which to compute softmax (default: -1 means last axis)
+</ParamField>
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## LogSoftmax
+
+Applies the Log Softmax activation function.
+
+**Formula**: `LogSoftmax(x_i) = log(exp(x_i) / sum(exp(x_j)))`
+
+More numerically stable than `log(softmax(x))`.
+
+```typescript
+import { LogSoftmax } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const logSoftmax = new LogSoftmax(-1);
+const input = tensor([[1, 2, 3], [4, 5, 6]]);
+const output = logSoftmax.forward(input);
+```
+
+### Constructor
+
+```typescript
+new LogSoftmax(axis?: number)
+```
+
+<ParamField path="axis" type="number" default="-1">
+  Axis along which to compute log softmax
+</ParamField>
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## Softplus
+
+Applies the Softplus activation function.
+
+**Formula**: `Softplus(x) = log(1 + exp(x))`
+
+```typescript
+import { Softplus } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const softplus = new Softplus();
+const input = tensor([0, 1, -1]);
+const output = softplus.forward(input);
+```
+
+### Constructor
+
+```typescript
+new Softplus()
+```
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## Swish
+
+Applies the Swish activation function (also known as SiLU).
+
+**Formula**: `Swish(x) = x * sigmoid(x)`
+
+```typescript
+import { Swish } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const swish = new Swish();
+const input = tensor([0, 1, -1]);
+const output = swish.forward(input);
+```
+
+### Constructor
+
+```typescript
+new Swish()
+```
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+---
+
+## Mish
+
+Applies the Mish activation function.
+
+**Formula**: `Mish(x) = x * tanh(softplus(x))`
+
+```typescript
+import { Mish } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const mish = new Mish();
+const input = tensor([0, 1, -1]);
+const output = mish.forward(input);
+```
+
+### Constructor
+
+```typescript
+new Mish()
+```
+
+### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```

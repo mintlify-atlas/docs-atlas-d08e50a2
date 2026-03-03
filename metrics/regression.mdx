@@ -1,0 +1,265 @@
+---
+title: Regression Metrics
+description: Evaluation metrics for regression tasks including MSE, RMSE, MAE, R², and more.
+---
+
+Regression metrics measure the performance of regression models by quantifying the difference between predicted and actual values.
+
+## Error Metrics
+
+### mse
+
+Calculates Mean Squared Error - the average squared difference between predictions and actual values.
+
+```typescript
+import { mse, tensor } from 'deepbox';
+
+const yTrue = tensor([3, -0.5, 2, 7]);
+const yPred = tensor([2.5, 0.0, 2, 8]);
+const error = mse(yTrue, yPred); // 0.375
+```
+
+**Signature:**
+```typescript
+mse(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Formula:** MSE = (1/n) * Σ(y_true - y_pred)²
+
+**Time Complexity:** O(n) where n is the number of samples
+
+**Properties:**
+- Always non-negative, 0 is perfect
+- Sensitive to outliers due to squaring
+- Same scale as squared target variable
+
+---
+
+### rmse
+
+Calculates Root Mean Squared Error - the square root of MSE, expressed in the same units as the target variable.
+
+```typescript
+import { rmse, tensor } from 'deepbox';
+
+const yTrue = tensor([3, -0.5, 2, 7]);
+const yPred = tensor([2.5, 0.0, 2, 8]);
+const error = rmse(yTrue, yPred); // √0.375 ≈ 0.612
+```
+
+**Signature:**
+```typescript
+rmse(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Formula:** RMSE = √(MSE) = √((1/n) * Σ(y_true - y_pred)²)
+
+---
+
+### mae
+
+Calculates Mean Absolute Error - the average absolute difference between predictions and actual values.
+
+```typescript
+import { mae, tensor } from 'deepbox';
+
+const yTrue = tensor([3, -0.5, 2, 7]);
+const yPred = tensor([2.5, 0.0, 2, 8]);
+const error = mae(yTrue, yPred); // 0.5
+```
+
+**Signature:**
+```typescript
+mae(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Formula:** MAE = (1/n) * Σ|y_true - y_pred|
+
+**Properties:**
+- More robust to outliers than MSE
+- Same scale as target variable
+- Easier to interpret than MSE
+
+---
+
+### medianAbsoluteError
+
+Calculates the median of absolute differences - very robust to outliers.
+
+```typescript
+import { medianAbsoluteError, tensor } from 'deepbox';
+
+const yTrue = tensor([3, -0.5, 2, 7]);
+const yPred = tensor([2.5, 0.0, 2, 8]);
+const error = medianAbsoluteError(yTrue, yPred);
+```
+
+**Signature:**
+```typescript
+medianAbsoluteError(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Formula:** MedAE = median(|y_true - y_pred|)
+
+**Time Complexity:** O(n log n) due to sorting
+
+---
+
+### maxError
+
+Returns the maximum absolute difference - useful for identifying worst-case prediction error.
+
+```typescript
+import { maxError, tensor } from 'deepbox';
+
+const yTrue = tensor([3, -0.5, 2, 7]);
+const yPred = tensor([2.5, 0.0, 2, 8]);
+const error = maxError(yTrue, yPred); // 1.0 (worst prediction)
+```
+
+**Signature:**
+```typescript
+maxError(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Formula:** max_error = max(|y_true - y_pred|)
+
+---
+
+### mape
+
+Calculates Mean Absolute Percentage Error - scale-independent error metric.
+
+```typescript
+import { mape, tensor } from 'deepbox';
+
+const yTrue = tensor([3, -0.5, 2, 7]);
+const yPred = tensor([2.5, 0.0, 2, 8]);
+const error = mape(yTrue, yPred); // Percentage error
+```
+
+**Signature:**
+```typescript
+mape(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Formula:** MAPE = (100/m) * Σ|((y_true - y_pred) / y_true)|
+
+**Note:** Zero values in yTrue are skipped. Returns 0 if all targets are zero.
+
+---
+
+## Variance Metrics
+
+### r2Score
+
+Calculates R² (coefficient of determination) - the proportion of variance explained by the model.
+
+```typescript
+import { r2Score, tensor } from 'deepbox';
+
+const yTrue = tensor([3, -0.5, 2, 7]);
+const yPred = tensor([2.5, 0.0, 2, 8]);
+const score = r2Score(yTrue, yPred); // Close to 1 for good fit
+```
+
+**Signature:**
+```typescript
+r2Score(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Formula:** R² = 1 - (SS_res / SS_tot)
+- SS_res = Σ(y_true - y_pred)² (residual sum of squares)
+- SS_tot = Σ(y_true - mean(y_true))² (total sum of squares)
+
+**Interpretation:**
+- 1: Perfect predictions
+- 0: Model is no better than predicting the mean
+- Negative: Model is worse than predicting the mean
+
+---
+
+### adjustedR2Score
+
+Calculates Adjusted R² - R² adjusted for the number of features in the model.
+
+```typescript
+import { adjustedR2Score, tensor } from 'deepbox';
+
+const yTrue = tensor([3, -0.5, 2, 7]);
+const yPred = tensor([2.5, 0.0, 2, 8]);
+const score = adjustedR2Score(yTrue, yPred, 2); // Adjusted for 2 features
+```
+
+**Signature:**
+```typescript
+adjustedR2Score(yTrue: Tensor, yPred: Tensor, nFeatures: number): number
+```
+
+**Formula:** Adjusted R² = 1 - ((1 - R²) * (n - 1)) / (n - p - 1)
+- n = number of samples
+- p = number of features
+
+**Requirements:** n > p + 1 (more samples than features + 1)
+
+---
+
+### explainedVarianceScore
+
+Measures the proportion of variance explained by the model using variance instead of sum of squares.
+
+```typescript
+import { explainedVarianceScore, tensor } from 'deepbox';
+
+const yTrue = tensor([3, -0.5, 2, 7]);
+const yPred = tensor([2.5, 0.0, 2, 8]);
+const score = explainedVarianceScore(yTrue, yPred);
+```
+
+**Signature:**
+```typescript
+explainedVarianceScore(yTrue: Tensor, yPred: Tensor): number
+```
+
+**Formula:** explained_variance = 1 - Var(y_true - y_pred) / Var(y_true)
+
+**Range:** 1.0 is perfect, lower values are worse
+
+---
+
+## Comparison Table
+
+| Metric | Robust to Outliers | Scale | Range | Best Value |
+|--------|-------------------|-------|-------|------------|
+| MSE | No | Squared units | [0, ∞) | 0 |
+| RMSE | No | Same as target | [0, ∞) | 0 |
+| MAE | Moderate | Same as target | [0, ∞) | 0 |
+| MedAE | High | Same as target | [0, ∞) | 0 |
+| MaxError | No | Same as target | [0, ∞) | 0 |
+| MAPE | Moderate | Percentage | [0, ∞) | 0 |
+| R² | No | Unitless | (-∞, 1] | 1 |
+| Adjusted R² | No | Unitless | (-∞, 1] | 1 |
+| Explained Variance | No | Unitless | (-∞, 1] | 1 |
+
+---
+
+## Usage Example
+
+```typescript
+import { mse, rmse, mae, r2Score, tensor } from 'deepbox';
+
+// Training data
+const yTrue = tensor([3.0, -0.5, 2.0, 7.0, 4.2]);
+const yPred = tensor([2.5, 0.0, 2.1, 7.8, 4.3]);
+
+// Calculate all metrics
+const metrics = {
+  mse: mse(yTrue, yPred),
+  rmse: rmse(yTrue, yPred),
+  mae: mae(yTrue, yPred),
+  r2: r2Score(yTrue, yPred)
+};
+
+console.log('Regression Metrics:', metrics);
+// { mse: 0.184, rmse: 0.429, mae: 0.34, r2: 0.948 }
+```

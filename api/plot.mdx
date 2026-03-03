@@ -1,0 +1,643 @@
+---
+title: Plotting API
+description: Data visualization and plotting functions for charts, graphs, and ML diagnostics
+---
+
+The `plot` module provides a matplotlib-inspired API for creating publication-quality visualizations.
+
+## Core Classes
+
+### Figure
+
+```typescript
+class Figure {
+  renderSVG(): RenderedSVG
+  renderPNG(): Promise<RenderedPNG>
+}
+```
+
+Represents a complete figure with one or more axes.
+
+### Axes
+
+```typescript
+class Axes {
+  plot(x: Tensor, y: Tensor, options?: PlotOptions): void
+  scatter(x: Tensor, y: Tensor, options?: PlotOptions): void
+  bar(x: Tensor, height: Tensor, options?: PlotOptions): void
+  barh(y: Tensor, width: Tensor, options?: PlotOptions): void
+  hist(x: Tensor, bins?: number, options?: PlotOptions): void
+  boxplot(data: Tensor, options?: PlotOptions): void
+  violinplot(data: Tensor, options?: PlotOptions): void
+  pie(values: Tensor, labels?: readonly string[], options?: PlotOptions): void
+  heatmap(data: Tensor, options?: PlotOptions): void
+  imshow(data: Tensor, options?: PlotOptions): void
+  contour(X: Tensor, Y: Tensor, Z: Tensor, options?: PlotOptions): void
+  contourf(X: Tensor, Y: Tensor, Z: Tensor, options?: PlotOptions): void
+  legend(options?: LegendOptions): void
+  setTitle(title: string): void
+  setXLabel(label: string): void
+  setYLabel(label: string): void
+  setXTicks(values: number[], labels?: readonly string[]): void
+  setYTicks(values: number[], labels?: readonly string[]): void
+}
+```
+
+Represents a plotting area within a figure.
+
+## State Management
+
+### figure
+
+```typescript
+function figure(): Figure
+```
+
+Create a new figure and make it current.
+
+<ResponseField name="returns" type="Figure">
+  New Figure instance
+</ResponseField>
+
+### subplot
+
+```typescript
+function subplot(rows: number, cols: number, index: number): Axes
+```
+
+Add a subplot to the current figure.
+
+<ParamField path="rows" type="number">
+  Number of rows in the subplot grid
+</ParamField>
+
+<ParamField path="cols" type="number">
+  Number of columns in the subplot grid
+</ParamField>
+
+<ParamField path="index" type="number">
+  1-based index of this subplot
+</ParamField>
+
+<ResponseField name="returns" type="Axes">
+  New Axes instance
+</ResponseField>
+
+### gca
+
+```typescript
+function gca(): Axes
+```
+
+Get current axes (creates default figure/axes if none exist).
+
+<ResponseField name="returns" type="Axes">
+  Current Axes instance
+</ResponseField>
+
+## Rendering
+
+### show
+
+```typescript
+function show(options?: {
+  figure?: Figure
+  format?: "svg" | "png"
+}): RenderedSVG | Promise<RenderedPNG>
+```
+
+Render a figure to SVG or PNG.
+
+<ParamField path="options.figure" type="Figure">
+  Figure to render (default: current figure)
+</ParamField>
+
+<ParamField path="options.format" type="'svg' | 'png'">
+  Output format (default: 'svg')
+</ParamField>
+
+<ResponseField name="returns" type="RenderedSVG | Promise<RenderedPNG>">
+  Rendered output (synchronous for SVG, async for PNG)
+</ResponseField>
+
+### saveFig
+
+```typescript
+function saveFig(
+  path: string,
+  options?: { figure?: Figure; format?: "svg" | "png" }
+): Promise<void>
+```
+
+Save a figure to disk as SVG or PNG.
+
+<ParamField path="path" type="string">
+  Output file path (extension must match format)
+</ParamField>
+
+<ParamField path="options.figure" type="Figure">
+  Figure to save (default: current figure)
+</ParamField>
+
+<ParamField path="options.format" type="'svg' | 'png'">
+  Output format (default: inferred from path extension)
+</ParamField>
+
+## Basic Plots
+
+### plot
+
+```typescript
+function plot(x: Tensor, y: Tensor, options?: PlotOptions): void
+```
+
+Plot a connected line series.
+
+<ParamField path="x" type="Tensor">
+  X-axis values
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Y-axis values
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options (color, linewidth, label, etc.)
+</ParamField>
+
+### scatter
+
+```typescript
+function scatter(x: Tensor, y: Tensor, options?: PlotOptions): void
+```
+
+Plot unconnected points.
+
+<ParamField path="x" type="Tensor">
+  X-axis values
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Y-axis values
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options (color, size, label, etc.)
+</ParamField>
+
+### bar
+
+```typescript
+function bar(x: Tensor, height: Tensor, options?: PlotOptions): void
+```
+
+Plot vertical bars.
+
+<ParamField path="x" type="Tensor">
+  X-axis positions
+</ParamField>
+
+<ParamField path="height" type="Tensor">
+  Bar heights
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### barh
+
+```typescript
+function barh(y: Tensor, width: Tensor, options?: PlotOptions): void
+```
+
+Plot horizontal bars.
+
+<ParamField path="y" type="Tensor">
+  Y-axis positions
+</ParamField>
+
+<ParamField path="width" type="Tensor">
+  Bar widths
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### hist
+
+```typescript
+function hist(
+  x: Tensor,
+  bins?: number | (PlotOptions & { bins?: number }),
+  options?: PlotOptions
+): void
+```
+
+Plot a histogram.
+
+<ParamField path="x" type="Tensor">
+  Data values
+</ParamField>
+
+<ParamField path="bins" type="number | PlotOptions">
+  Number of bins or options object with bins property (default: 10)
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### pie
+
+```typescript
+function pie(
+  values: Tensor,
+  labels?: readonly string[],
+  options?: PlotOptions
+): void
+```
+
+Plot a pie chart.
+
+<ParamField path="values" type="Tensor">
+  Slice sizes
+</ParamField>
+
+<ParamField path="labels" type="readonly string[]">
+  Slice labels
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+## Statistical Plots
+
+### boxplot
+
+```typescript
+function boxplot(data: Tensor, options?: PlotOptions): void
+```
+
+Plot a box-and-whisker summary.
+
+<ParamField path="data" type="Tensor">
+  Data values (1D or 2D for multiple boxes)
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### violinplot
+
+```typescript
+function violinplot(data: Tensor, options?: PlotOptions): void
+```
+
+Plot a violin summary.
+
+<ParamField path="data" type="Tensor">
+  Data values (1D or 2D for multiple violins)
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+## Heatmaps and Contours
+
+### heatmap
+
+```typescript
+function heatmap(data: Tensor, options?: PlotOptions): void
+```
+
+Plot a heatmap for a 2D tensor.
+
+<ParamField path="data" type="Tensor">
+  2D data matrix
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options (colormap, vmin, vmax, etc.)
+</ParamField>
+
+### imshow
+
+```typescript
+function imshow(data: Tensor, options?: PlotOptions): void
+```
+
+Display a matrix as an image (alias of heatmap).
+
+<ParamField path="data" type="Tensor">
+  2D data matrix
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### contour
+
+```typescript
+function contour(
+  X: Tensor,
+  Y: Tensor,
+  Z: Tensor,
+  options?: PlotOptions
+): void
+```
+
+Plot contour lines for a 2D grid.
+
+<ParamField path="X" type="Tensor">
+  X-coordinates (2D meshgrid)
+</ParamField>
+
+<ParamField path="Y" type="Tensor">
+  Y-coordinates (2D meshgrid)
+</ParamField>
+
+<ParamField path="Z" type="Tensor">
+  Values at each grid point
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### contourf
+
+```typescript
+function contourf(
+  X: Tensor,
+  Y: Tensor,
+  Z: Tensor,
+  options?: PlotOptions
+): void
+```
+
+Plot filled contours for a 2D grid.
+
+<ParamField path="X" type="Tensor">
+  X-coordinates (2D meshgrid)
+</ParamField>
+
+<ParamField path="Y" type="Tensor">
+  Y-coordinates (2D meshgrid)
+</ParamField>
+
+<ParamField path="Z" type="Tensor">
+  Values at each grid point
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+## Machine Learning Visualizations
+
+### plotConfusionMatrix
+
+```typescript
+function plotConfusionMatrix(
+  cm: Tensor,
+  labels?: readonly string[],
+  options?: PlotOptions
+): void
+```
+
+Plot a confusion matrix as a heatmap.
+
+<ParamField path="cm" type="Tensor">
+  Confusion matrix (2D tensor)
+</ParamField>
+
+<ParamField path="labels" type="readonly string[]">
+  Class labels
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### plotRocCurve
+
+```typescript
+function plotRocCurve(
+  fpr: Tensor,
+  tpr: Tensor,
+  auc?: number,
+  options?: PlotOptions
+): void
+```
+
+Plot a ROC curve with optional AUC annotation.
+
+<ParamField path="fpr" type="Tensor">
+  False positive rates
+</ParamField>
+
+<ParamField path="tpr" type="Tensor">
+  True positive rates
+</ParamField>
+
+<ParamField path="auc" type="number">
+  Area under curve (optional, for annotation)
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### plotPrecisionRecallCurve
+
+```typescript
+function plotPrecisionRecallCurve(
+  precision: Tensor,
+  recall: Tensor,
+  averagePrecision?: number,
+  options?: PlotOptions
+): void
+```
+
+Plot a precision-recall curve with optional AP annotation.
+
+<ParamField path="precision" type="Tensor">
+  Precision values
+</ParamField>
+
+<ParamField path="recall" type="Tensor">
+  Recall values
+</ParamField>
+
+<ParamField path="averagePrecision" type="number">
+  Average precision (optional, for annotation)
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### plotLearningCurve
+
+```typescript
+function plotLearningCurve(
+  trainSizes: Tensor,
+  trainScores: Tensor,
+  valScores: Tensor,
+  options?: PlotOptions
+): void
+```
+
+Plot training and validation learning curves.
+
+<ParamField path="trainSizes" type="Tensor">
+  Training set sizes
+</ParamField>
+
+<ParamField path="trainScores" type="Tensor">
+  Training scores
+</ParamField>
+
+<ParamField path="valScores" type="Tensor">
+  Validation scores
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### plotValidationCurve
+
+```typescript
+function plotValidationCurve(
+  paramRange: Tensor,
+  trainScores: Tensor,
+  valScores: Tensor,
+  options?: PlotOptions
+): void
+```
+
+Plot training and validation curves.
+
+<ParamField path="paramRange" type="Tensor">
+  Parameter values
+</ParamField>
+
+<ParamField path="trainScores" type="Tensor">
+  Training scores
+</ParamField>
+
+<ParamField path="valScores" type="Tensor">
+  Validation scores
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+### plotDecisionBoundary
+
+```typescript
+function plotDecisionBoundary(
+  X: Tensor,
+  y: Tensor,
+  model: { readonly predict: (x: Tensor) => Tensor },
+  options?: PlotOptions
+): void
+```
+
+Plot a classifier decision boundary on a 2D feature space.
+
+<ParamField path="X" type="Tensor">
+  Feature matrix of shape [n, 2]
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target labels of shape [n]
+</ParamField>
+
+<ParamField path="model" type="{ predict: (x: Tensor) => Tensor }">
+  Classifier with predict method
+</ParamField>
+
+<ParamField path="options" type="PlotOptions">
+  Styling options
+</ParamField>
+
+## Legend
+
+### legend
+
+```typescript
+function legend(options?: LegendOptions): void
+```
+
+Show or configure a legend on the current axes.
+
+<ParamField path="options" type="LegendOptions">
+  Legend configuration options
+</ParamField>
+
+## Type Definitions
+
+### PlotOptions
+
+```typescript
+type PlotOptions = {
+  readonly color?: Color
+  readonly colors?: readonly Color[]
+  readonly linewidth?: number
+  readonly size?: number
+  readonly label?: string
+  readonly colormap?: string
+  readonly vmin?: number
+  readonly vmax?: number
+  readonly extent?: {
+    readonly xmin: number
+    readonly xmax: number
+    readonly ymin: number
+    readonly ymax: number
+  }
+}
+```
+
+### LegendOptions
+
+```typescript
+type LegendOptions = {
+  readonly show?: boolean
+  readonly location?: string
+}
+```
+
+### Color
+
+```typescript
+type Color = string // Hex color (e.g., "#1f77b4") or named color
+```
+
+### RenderedSVG
+
+```typescript
+type RenderedSVG = {
+  readonly svg: string
+  readonly width: number
+  readonly height: number
+}
+```
+
+### RenderedPNG
+
+```typescript
+type RenderedPNG = {
+  readonly bytes: Uint8Array
+  readonly width: number
+  readonly height: number
+}
+```

@@ -1,0 +1,146 @@
+---
+title: Ridge and Lasso Regression
+description: Compare L1 (Lasso) and L2 (Ridge) regularization techniques to prevent overfitting
+---
+
+Regularization techniques add penalties to model complexity to prevent overfitting. This example compares Ridge (L2) and Lasso (L1) regression.
+
+## Overview
+
+Learn how to:
+- Use regularization to prevent overfitting
+- Compare Ridge (L2) and Lasso (L1) penalties
+- Tune regularization strength (alpha parameter)
+- Understand when each method is appropriate
+- Perform feature selection with Lasso
+
+## Complete Example
+
+```typescript
+import { loadDiabetes } from "deepbox/datasets";
+import { mse, r2Score } from "deepbox/metrics";
+import { Lasso, LinearRegression, Ridge } from "deepbox/ml";
+import { StandardScaler, trainTestSplit } from "deepbox/preprocess";
+
+// Load diabetes dataset for regression
+const diabetes = loadDiabetes();
+console.log(`Dataset: ${diabetes.data.shape[0]} samples, ${diabetes.data.shape[1]} features`);
+
+// Split data into training and testing sets
+const [X_train, X_test, y_train, y_test] = trainTestSplit(
+  diabetes.data,
+  diabetes.target,
+  { testSize: 0.2, randomState: 42 }
+);
+
+// Scale features
+const scaler = new StandardScaler();
+scaler.fit(X_train);
+const X_train_scaled = scaler.transform(X_train);
+const X_test_scaled = scaler.transform(X_test);
+
+console.log("Training models...");
+
+// Train different models
+const models = [
+  { name: "Linear Regression", model: new LinearRegression() },
+  { name: "Ridge (α=0.1)", model: new Ridge({ alpha: 0.1 }) },
+  { name: "Ridge (α=1.0)", model: new Ridge({ alpha: 1.0 }) },
+  { name: "Ridge (α=10.0)", model: new Ridge({ alpha: 10.0 }) },
+  { name: "Lasso (α=0.1)", model: new Lasso({ alpha: 0.1 }) },
+  { name: "Lasso (α=1.0)", model: new Lasso({ alpha: 1.0 }) },
+];
+
+// Compare all models
+console.log("\nComparison:");
+console.log("-".repeat(50));
+
+for (const { name, model } of models) {
+  model.fit(X_train_scaled, y_train);
+  const y_pred = model.predict(X_test_scaled);
+
+  const r2 = r2Score(y_test, y_pred);
+  const mseValue = mse(y_test, y_pred);
+
+  console.log(`${name.padEnd(25)} R²: ${r2.toFixed(4)}  MSE: ${mseValue.toFixed(2)}`);
+}
+```
+
+## Ridge Regression (L2 Regularization)
+
+Ridge adds a penalty proportional to the **square** of coefficient magnitudes:
+
+```
+Loss = MSE + α * Σ(coefficients²)
+```
+
+### Characteristics:
+- Shrinks all coefficients smoothly toward zero
+- Never sets coefficients exactly to zero
+- Works well when all features are relevant
+- More stable when features are correlated
+
+### When to Use Ridge:
+- You believe most features contribute to the prediction
+- Features are highly correlated (multicollinearity)
+- You want to reduce model variance without feature selection
+
+## Lasso Regression (L1 Regularization)
+
+Lasso adds a penalty proportional to the **absolute value** of coefficients:
+
+```
+Loss = MSE + α * Σ|coefficients|
+```
+
+### Characteristics:
+- Can shrink coefficients exactly to zero
+- Performs automatic feature selection
+- Produces sparse models (few non-zero coefficients)
+- Less stable with correlated features
+
+### When to Use Lasso:
+- You want automatic feature selection
+- You suspect many features are irrelevant
+- You need an interpretable model with few features
+- The dataset has many more features than samples
+
+## Tuning the Alpha Parameter
+
+The `alpha` (α) parameter controls regularization strength:
+
+- **α = 0**: No regularization (same as Linear Regression)
+- **Small α (0.01-0.1)**: Light regularization
+- **Medium α (1.0)**: Moderate regularization
+- **Large α (10+)**: Strong regularization, may underfit
+
+### Finding the Right Alpha:
+
+1. Start with a range of values (e.g., 0.1, 1.0, 10.0)
+2. Use cross-validation to compare performance
+3. Choose the value that gives the best validation score
+4. Balance between training and test performance
+
+## Key Differences
+
+| Aspect | Ridge (L2) | Lasso (L1) |
+|--------|-----------|------------|
+| Penalty | Squared coefficients | Absolute coefficients |
+| Feature Selection | No | Yes |
+| Coefficient Shrinkage | Smooth | Can be exact zero |
+| Correlated Features | Handles well | Less stable |
+| Interpretability | All features kept | Sparse models |
+
+## Practical Tips
+
+1. **Always scale features** before using regularization
+2. **Try both methods** to see which works better
+3. **Use cross-validation** to tune alpha
+4. **Start with Ridge** if unsure
+5. **Use Lasso** when you need feature selection
+
+## Next Steps
+
+- Explore [Advanced ML Models](/examples/advanced-ml-models) for more algorithms
+- Learn about [Complete ML Pipeline](/examples/complete-pipeline) for production workflows
+- Try [Tree and Ensemble Models](/examples/tree-ensemble-models) for non-linear relationships

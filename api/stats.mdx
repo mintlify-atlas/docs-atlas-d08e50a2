@@ -1,0 +1,789 @@
+---
+title: 'Statistics API'
+description: 'Statistical functions for descriptive statistics, correlations, and hypothesis testing'
+---
+
+## Descriptive Statistics
+
+### mean
+
+```typescript
+function mean(t: Tensor, axis?: AxisLike, keepdims?: boolean): Tensor
+```
+
+Computes the arithmetic mean along specified axes.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute the mean (undefined = all axes)
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default={false}>
+  If true, reduced axes are retained with size 1
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing mean values
+</ResponseField>
+
+---
+
+### median
+
+```typescript
+function median(t: Tensor, axis?: AxisLike, keepdims?: boolean): Tensor
+```
+
+Computes the median (50th percentile) along specified axes. More robust to outliers than mean.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute the median (undefined = all axes)
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default={false}>
+  If true, reduced axes are retained with size 1
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing median values
+</ResponseField>
+
+---
+
+### mode
+
+```typescript
+function mode(t: Tensor, axis?: AxisLike): Tensor
+```
+
+Computes the mode (most frequent value) along specified axis.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute the mode (undefined = all axes)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing mode values
+</ResponseField>
+
+---
+
+### std
+
+```typescript
+function std(t: Tensor, axis?: AxisLike, keepdims?: boolean, ddof?: number): Tensor
+```
+
+Computes the standard deviation along specified axes.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute std (undefined = all axes)
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default={false}>
+  If true, reduced axes are retained with size 1
+</ParamField>
+
+<ParamField path="ddof" type="number" default={0}>
+  Delta degrees of freedom (0 = population, 1 = sample)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing standard deviation values
+</ResponseField>
+
+---
+
+### variance
+
+```typescript
+function variance(t: Tensor, axis?: AxisLike, keepdims?: boolean, ddof?: number): Tensor
+```
+
+Computes the variance along specified axes.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute variance (undefined = all axes)
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default={false}>
+  If true, reduced axes are retained with size 1
+</ParamField>
+
+<ParamField path="ddof" type="number" default={0}>
+  Delta degrees of freedom (0 = population, 1 = sample)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing variance values
+</ResponseField>
+
+---
+
+### skewness
+
+```typescript
+function skewness(t: Tensor, axis?: AxisLike, bias?: boolean): Tensor
+```
+
+Computes the skewness (third standardized moment) along specified axis.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute skewness (undefined = all axes)
+</ParamField>
+
+<ParamField path="bias" type="boolean" default={true}>
+  If false, applies the unbiased Fisher-Pearson correction
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing skewness values
+</ResponseField>
+
+---
+
+### kurtosis
+
+```typescript
+function kurtosis(t: Tensor, axis?: AxisLike, fisher?: boolean, bias?: boolean): Tensor
+```
+
+Computes the kurtosis (fourth standardized moment) along specified axis.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute kurtosis (undefined = all axes)
+</ParamField>
+
+<ParamField path="fisher" type="boolean" default={true}>
+  If true, returns excess kurtosis (subtract 3)
+</ParamField>
+
+<ParamField path="bias" type="boolean" default={true}>
+  If false, applies bias correction
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing kurtosis values
+</ResponseField>
+
+---
+
+### quantile
+
+```typescript
+function quantile(t: Tensor, q: number | number[], axis?: AxisLike): Tensor
+```
+
+Computes quantiles along specified axes.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="q" type="number | number[]" required>
+  Quantile(s) to compute, in range [0, 1] (0.5 = median)
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute quantiles (undefined = all axes)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing quantile values
+</ResponseField>
+
+---
+
+### percentile
+
+```typescript
+function percentile(t: Tensor, q: number | number[], axis?: AxisLike): Tensor
+```
+
+Computes percentiles along specified axes.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="q" type="number | number[]" required>
+  Percentile(s) to compute, in range [0, 100] (50 = median)
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute percentiles (undefined = all axes)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing percentile values
+</ResponseField>
+
+---
+
+### moment
+
+```typescript
+function moment(t: Tensor, n: number, axis?: AxisLike): Tensor
+```
+
+Computes the n-th central moment about the mean.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="n" type="number" required>
+  Order of the moment (must be non-negative integer)
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute moment (undefined = all axes)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing moment values
+</ResponseField>
+
+---
+
+### geometricMean
+
+```typescript
+function geometricMean(t: Tensor, axis?: AxisLike): Tensor
+```
+
+Computes the geometric mean along specified axis.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor (all values must be > 0)
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute geometric mean (undefined = all axes)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing geometric mean values
+</ResponseField>
+
+---
+
+### harmonicMean
+
+```typescript
+function harmonicMean(t: Tensor, axis?: AxisLike): Tensor
+```
+
+Computes the harmonic mean along specified axis.
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor (all values must be > 0)
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute harmonic mean (undefined = all axes)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing harmonic mean values
+</ResponseField>
+
+---
+
+### trimMean
+
+```typescript
+function trimMean(t: Tensor, proportiontocut: number, axis?: AxisLike): Tensor
+```
+
+Computes the trimmed mean (mean after removing outliers from both tails).
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="proportiontocut" type="number" required>
+  Fraction to cut from each tail, in range [0, 0.5)
+</ParamField>
+
+<ParamField path="axis" type="number | number[]">
+  Axis or axes along which to compute trimmed mean (undefined = all axes)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing trimmed mean values
+</ResponseField>
+
+---
+
+## Correlation Functions
+
+### pearsonr
+
+```typescript
+function pearsonr(x: Tensor, y: Tensor): [number, number]
+```
+
+Pearson correlation coefficient. Measures linear correlation between two variables.
+
+<ParamField path="x" type="Tensor" required>
+  First tensor
+</ParamField>
+
+<ParamField path="y" type="Tensor" required>
+  Second tensor (must have same size as x)
+</ParamField>
+
+<ResponseField name="return" type="[number, number]">
+  Tuple of [correlation coefficient in [-1, 1], two-tailed p-value]
+</ResponseField>
+
+---
+
+### spearmanr
+
+```typescript
+function spearmanr(x: Tensor, y: Tensor): [number, number]
+```
+
+Computes Spearman's rank correlation coefficient.
+
+<ParamField path="x" type="Tensor" required>
+  First tensor
+</ParamField>
+
+<ParamField path="y" type="Tensor" required>
+  Second tensor (must have same size as x)
+</ParamField>
+
+<ResponseField name="return" type="[number, number]">
+  Tuple of [correlation coefficient, p-value]
+</ResponseField>
+
+---
+
+### kendalltau
+
+```typescript
+function kendalltau(x: Tensor, y: Tensor): [number, number]
+```
+
+Computes Kendall's tau correlation coefficient.
+
+<ParamField path="x" type="Tensor" required>
+  First tensor
+</ParamField>
+
+<ParamField path="y" type="Tensor" required>
+  Second tensor (must have same size as x)
+</ParamField>
+
+<ResponseField name="return" type="[number, number]">
+  Tuple of [tau coefficient, p-value]
+</ResponseField>
+
+---
+
+### corrcoef
+
+```typescript
+function corrcoef(x: Tensor, y?: Tensor): Tensor
+```
+
+Computes the Pearson correlation coefficient matrix.
+
+<ParamField path="x" type="Tensor" required>
+  Input tensor (1D or 2D)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Optional second tensor (if provided, computes correlation between x and y)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Correlation matrix (symmetric with 1s on diagonal)
+</ResponseField>
+
+---
+
+### cov
+
+```typescript
+function cov(x: Tensor, y?: Tensor, ddof?: number): Tensor
+```
+
+Computes the covariance matrix.
+
+<ParamField path="x" type="Tensor" required>
+  Input tensor (1D or 2D)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Optional second tensor (if provided, computes covariance between x and y)
+</ParamField>
+
+<ParamField path="ddof" type="number" default={1}>
+  Delta degrees of freedom (0 = population, 1 = sample)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Covariance matrix (symmetric)
+</ResponseField>
+
+---
+
+## Hypothesis Tests
+
+### TestResult
+
+```typescript
+type TestResult = {
+  statistic: number;
+  pvalue: number;
+}
+```
+
+---
+
+### ttest_1samp
+
+```typescript
+function ttest_1samp(a: Tensor, popmean: number): TestResult
+```
+
+One-sample t-test. Tests whether mean of sample differs from population mean.
+
+<ParamField path="a" type="Tensor" required>
+  Sample observations
+</ParamField>
+
+<ParamField path="popmean" type="number" required>
+  Expected value in null hypothesis
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### ttest_ind
+
+```typescript
+function ttest_ind(a: Tensor, b: Tensor, equalVar?: boolean): TestResult
+```
+
+Independent two-sample t-test. Tests whether means of two independent samples are equal.
+
+<ParamField path="a" type="Tensor" required>
+  First sample
+</ParamField>
+
+<ParamField path="b" type="Tensor" required>
+  Second sample
+</ParamField>
+
+<ParamField path="equalVar" type="boolean" default={true}>
+  If true, performs standard independent 2-sample test assuming equal population variances
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### ttest_rel
+
+```typescript
+function ttest_rel(a: Tensor, b: Tensor): TestResult
+```
+
+Paired-sample t-test. Tests whether means of two related samples are equal.
+
+<ParamField path="a" type="Tensor" required>
+  First sample
+</ParamField>
+
+<ParamField path="b" type="Tensor" required>
+  Second sample
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### chisquare
+
+```typescript
+function chisquare(f_obs: Tensor, f_exp?: Tensor): TestResult
+```
+
+Chi-square goodness of fit test.
+
+<ParamField path="f_obs" type="Tensor" required>
+  Observed frequencies
+</ParamField>
+
+<ParamField path="f_exp" type="Tensor">
+  Expected frequencies (if not provided, assumes uniform distribution)
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### kstest
+
+```typescript
+function kstest(data: Tensor, cdf: string | ((x: number) => number)): TestResult
+```
+
+Kolmogorov-Smirnov test for goodness of fit.
+
+<ParamField path="data" type="Tensor" required>
+  Sample data
+</ParamField>
+
+<ParamField path="cdf" type="string | ((x: number) => number)" required>
+  CDF to test against (currently supports "norm" or custom function)
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### normaltest
+
+```typescript
+function normaltest(a: Tensor): TestResult
+```
+
+Test for normality using D'Agostino-Pearson's omnibus test.
+
+<ParamField path="a" type="Tensor" required>
+  Sample data
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### shapiro
+
+```typescript
+function shapiro(x: Tensor): TestResult
+```
+
+Shapiro-Wilk test for normality.
+
+<ParamField path="x" type="Tensor" required>
+  Sample data (must have 3-5000 samples)
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### anderson
+
+```typescript
+function anderson(x: Tensor): {
+  statistic: number;
+  critical_values: number[];
+  significance_level: number[];
+}
+```
+
+Anderson-Darling test for normality.
+
+<ParamField path="x" type="Tensor" required>
+  Sample data
+</ParamField>
+
+<ResponseField name="return.statistic" type="number">
+  Test statistic
+</ResponseField>
+
+<ResponseField name="return.critical_values" type="number[]">
+  Critical values for significance levels
+</ResponseField>
+
+<ResponseField name="return.significance_level" type="number[]">
+  Significance levels [0.15, 0.1, 0.05, 0.025, 0.01]
+</ResponseField>
+
+---
+
+### mannwhitneyu
+
+```typescript
+function mannwhitneyu(x: Tensor, y: Tensor): TestResult
+```
+
+Mann-Whitney U test (non-parametric). Tests whether two independent samples come from same distribution.
+
+<ParamField path="x" type="Tensor" required>
+  First sample
+</ParamField>
+
+<ParamField path="y" type="Tensor" required>
+  Second sample
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### wilcoxon
+
+```typescript
+function wilcoxon(x: Tensor, y?: Tensor): TestResult
+```
+
+Wilcoxon signed-rank test (non-parametric paired test).
+
+<ParamField path="x" type="Tensor" required>
+  Sample data or differences
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Optional second sample for paired test
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### kruskal
+
+```typescript
+function kruskal(...samples: Tensor[]): TestResult
+```
+
+Kruskal-Wallis H-test (non-parametric version of ANOVA).
+
+<ParamField path="samples" type="Tensor[]" required>
+  Two or more independent samples
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### friedmanchisquare
+
+```typescript
+function friedmanchisquare(...samples: Tensor[]): TestResult
+```
+
+Friedman test (non-parametric repeated measures ANOVA).
+
+<ParamField path="samples" type="Tensor[]" required>
+  Three or more related samples
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### levene
+
+```typescript
+function levene(center: "mean" | "median" | "trimmed", ...samples: Tensor[]): TestResult
+```
+
+Levene's test for equality of variances.
+
+<ParamField path="center" type="'mean' | 'median' | 'trimmed'" required>
+  Method to use for centering: 'median' (most robust), 'mean' (traditional), or 'trimmed' (10% trimmed mean)
+</ParamField>
+
+<ParamField path="samples" type="Tensor[]" required>
+  Two or more sample tensors to compare
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### bartlett
+
+```typescript
+function bartlett(...samples: Tensor[]): TestResult
+```
+
+Bartlett's test for equality of variances.
+
+<ParamField path="samples" type="Tensor[]" required>
+  Two or more sample tensors to compare
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>
+
+---
+
+### f_oneway
+
+```typescript
+function f_oneway(...samples: Tensor[]): TestResult
+```
+
+One-way ANOVA.
+
+<ParamField path="samples" type="Tensor[]" required>
+  Two or more sample tensors
+</ParamField>
+
+<ResponseField name="return" type="TestResult">
+  Test result with statistic and p-value
+</ResponseField>

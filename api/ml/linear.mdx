@@ -1,0 +1,418 @@
+---
+title: Linear Models
+description: API reference for linear regression and classification models
+---
+
+## LinearRegression
+
+Ordinary Least Squares Linear Regression.
+
+Fits a linear model with coefficients w = (w1, ..., wp) to minimize the residual sum of squares between the observed targets and the targets predicted by the linear approximation.
+
+### Constructor
+
+```typescript
+new LinearRegression(options?: {
+  fitIntercept?: boolean;
+  normalize?: boolean;
+  copyX?: boolean;
+})
+```
+
+<ParamField path="options.fitIntercept" type="boolean" default="true">
+  Whether to calculate the intercept for this model.
+</ParamField>
+
+<ParamField path="options.normalize" type="boolean" default="false">
+  Whether to normalize features before regression. If true, features are normalized before fitting and the coefficients are rescaled back.
+</ParamField>
+
+<ParamField path="options.copyX" type="boolean" default="true">
+  Whether to copy X or overwrite it. If false, X may be overwritten.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit linear model using Ordinary Least Squares.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target values of shape (n_samples,)
+</ParamField>
+
+**Algorithm Complexity**: O(n * p²) where n = samples, p = features
+
+#### predict()
+
+Predict using the linear model.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+<ParamField path="X" type="Tensor">
+  Samples of shape (n_samples, n_features)
+</ParamField>
+
+Returns predicted values of shape (n_samples,)
+
+#### score()
+
+Return the coefficient of determination R² of the prediction.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+<ParamField path="X" type="Tensor">
+  Test samples of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  True values of shape (n_samples,)
+</ParamField>
+
+R² = 1 - (SS_res / SS_tot). Best possible score is 1.0, can be negative.
+
+### Properties
+
+- `coef`: Coefficient tensor of shape (n_features,)
+- `intercept`: Intercept value or tensor
+
+### Example
+
+```typescript
+import { LinearRegression } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 1], [1, 2], [2, 2], [2, 3]]);
+const y = tensor([1, 2, 2, 3]);
+
+const model = new LinearRegression({ fitIntercept: true });
+model.fit(X, y);
+
+const predictions = model.predict(tensor([[3, 5]]));
+const score = model.score(X, y);
+```
+
+---
+
+## LogisticRegression
+
+Logistic Regression for binary and multiclass classification.
+
+Uses the logistic (sigmoid) function to model the probability of class membership. Supports both binary classification and multiclass classification via One-vs-Rest.
+
+### Constructor
+
+```typescript
+new LogisticRegression(options?: {
+  penalty?: "l2" | "none";
+  tol?: number;
+  C?: number;
+  fitIntercept?: boolean;
+  maxIter?: number;
+  learningRate?: number;
+  multiClass?: "ovr" | "auto";
+})
+```
+
+<ParamField path="options.penalty" type="'l2' | 'none'" default="'l2'">
+  Regularization type. Only 'l2' and 'none' are supported.
+</ParamField>
+
+<ParamField path="options.C" type="number" default="1.0">
+  Inverse regularization strength. Must be > 0. Smaller values specify stronger regularization.
+</ParamField>
+
+<ParamField path="options.tol" type="number" default="1e-4">
+  Tolerance for stopping criterion.
+</ParamField>
+
+<ParamField path="options.maxIter" type="number" default="100">
+  Maximum number of iterations for optimization.
+</ParamField>
+
+<ParamField path="options.fitIntercept" type="boolean" default="true">
+  Whether to fit intercept.
+</ParamField>
+
+<ParamField path="options.learningRate" type="number" default="0.1">
+  Learning rate for gradient descent.
+</ParamField>
+
+<ParamField path="options.multiClass" type="'ovr' | 'auto'" default="'auto'">
+  Multiclass strategy: 'ovr' (One-vs-Rest) or 'auto'.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit logistic regression model using gradient descent with L2 regularization.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target labels of shape (n_samples,)
+</ParamField>
+
+#### predict()
+
+Predict class labels for samples.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+#### predictProba()
+
+Predict class probabilities for samples.
+
+```typescript
+predictProba(X: Tensor): Tensor
+```
+
+Returns probabilities of shape (n_samples, n_classes)
+
+#### score()
+
+Return the mean accuracy on the given test data and labels.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Properties
+
+- `coef`: Coefficient tensor
+- `intercept`: Intercept value (scalar for binary, array for multiclass)
+- `classes`: Unique class labels
+
+### Example
+
+```typescript
+import { LogisticRegression } from 'deepbox/ml';
+
+const model = new LogisticRegression({ C: 1.0, maxIter: 100 });
+model.fit(X_train, y_train);
+
+const predictions = model.predict(X_test);
+const probabilities = model.predictProba(X_test);
+```
+
+---
+
+## Ridge
+
+Ridge Regression (L2 Regularized Linear Regression).
+
+Addresses multicollinearity by adding a penalty term (L2 regularization) to the loss function.
+
+### Constructor
+
+```typescript
+new Ridge(options?: {
+  alpha?: number;
+  fitIntercept?: boolean;
+  normalize?: boolean;
+  solver?: "auto" | "svd" | "cholesky" | "lsqr" | "sag";
+  maxIter?: number;
+  tol?: number;
+})
+```
+
+<ParamField path="options.alpha" type="number" default="1.0">
+  Regularization strength. Must be >= 0. Larger values specify stronger regularization.
+</ParamField>
+
+<ParamField path="options.fitIntercept" type="boolean" default="true">
+  Whether to calculate the intercept.
+</ParamField>
+
+<ParamField path="options.normalize" type="boolean" default="false">
+  Whether to normalize features before regression.
+</ParamField>
+
+<ParamField path="options.solver" type="string" default="'auto'">
+  Solver to use: 'auto', 'svd', 'cholesky', 'lsqr', or 'sag'.
+</ParamField>
+
+<ParamField path="options.maxIter" type="number" default="1000">
+  Maximum iterations for iterative solvers.
+</ParamField>
+
+<ParamField path="options.tol" type="number" default="1e-4">
+  Tolerance for stopping criterion.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit Ridge regression model.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+Solves: minimize ||y - Xw||² + α||w||²
+
+**Time Complexity**: O(n²p + p³) where n = samples, p = features
+
+#### predict()
+
+Predict using the Ridge regression model.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+#### score()
+
+Return the R² score.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Properties
+
+- `coef`: Coefficient tensor of shape (n_features,)
+- `intercept`: Intercept value
+- `nIter`: Number of iterations run by solver (undefined for direct solvers)
+
+### Example
+
+```typescript
+import { Ridge } from 'deepbox/ml';
+
+const model = new Ridge({ alpha: 0.5 });
+model.fit(X_train, y_train);
+const predictions = model.predict(X_test);
+```
+
+---
+
+## Lasso
+
+Lasso Regression (L1 Regularized Linear Regression).
+
+Performs both regularization and feature selection by adding an L1 penalty that can drive coefficients exactly to zero.
+
+### Constructor
+
+```typescript
+new Lasso(options?: {
+  alpha?: number;
+  fitIntercept?: boolean;
+  normalize?: boolean;
+  maxIter?: number;
+  tol?: number;
+  warmStart?: boolean;
+  positive?: boolean;
+  selection?: "cyclic" | "random";
+  randomState?: number;
+})
+```
+
+<ParamField path="options.alpha" type="number" default="1.0">
+  Regularization strength. Must be >= 0. Controls sparsity of solution.
+</ParamField>
+
+<ParamField path="options.fitIntercept" type="boolean" default="true">
+  Whether to calculate the intercept.
+</ParamField>
+
+<ParamField path="options.normalize" type="boolean" default="false">
+  Whether to normalize features before regression.
+</ParamField>
+
+<ParamField path="options.maxIter" type="number" default="1000">
+  Maximum iterations for coordinate descent.
+</ParamField>
+
+<ParamField path="options.tol" type="number" default="1e-4">
+  Tolerance for convergence. Smaller = more precise but slower.
+</ParamField>
+
+<ParamField path="options.warmStart" type="boolean" default="false">
+  Whether to reuse previous solution as initialization.
+</ParamField>
+
+<ParamField path="options.positive" type="boolean" default="false">
+  Whether to force coefficients to be positive.
+</ParamField>
+
+<ParamField path="options.selection" type="'cyclic' | 'random'" default="'cyclic'">
+  Coordinate selection strategy.
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Random seed for reproducibility when selection='random'.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit Lasso regression model using Coordinate Descent.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+Solves: minimize (1/(2*n)) ||y - Xw||² + α||w||₁
+
+**Time Complexity**: O(k * n * p) where k = iterations, n = samples, p = features
+
+#### predict()
+
+Predict using the Lasso regression model.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+#### score()
+
+Return the R² score.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Properties
+
+- `coef`: Coefficient tensor (many coefficients will be exactly zero)
+- `intercept`: Intercept value
+- `nIter`: Number of iterations until convergence
+
+### Example
+
+```typescript
+import { Lasso } from 'deepbox/ml';
+
+const model = new Lasso({ alpha: 0.1, maxIter: 1000 });
+model.fit(X_train, y_train);
+
+// Many coefficients will be exactly 0
+console.log(model.coef);
+
+const predictions = model.predict(X_test);
+```

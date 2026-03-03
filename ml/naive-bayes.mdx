@@ -1,0 +1,191 @@
+---
+title: Naive Bayes
+description: Probabilistic classification based on Bayes' theorem
+---
+
+Naive Bayes classifiers apply Bayes' theorem with the "naive" assumption that features are conditionally independent given the class label.
+
+## GaussianNB
+
+Gaussian Naive Bayes classifier. Assumes features follow a Gaussian (normal) distribution within each class.
+
+### Constructor Parameters
+
+<ParamField path="varSmoothing" type="number" default="1e-9">
+  Portion of largest variance added to all variances for stability. Must be >= 0.
+</ParamField>
+
+### Bayes' Theorem
+
+The classifier computes the posterior probability for each class:
+
+```
+P(y|x) = P(x|y) * P(y) / P(x)
+```
+
+Where:
+- `P(y|x)` is the posterior probability of class y given features x
+- `P(x|y)` is the likelihood (modeled as Gaussian)
+- `P(y)` is the prior probability of class y
+- `P(x)` is the evidence (constant for all classes)
+
+### Gaussian Likelihood
+
+For each feature i and class y:
+
+```
+P(xᵢ|y) = (1/√(2πσᵢʸ²)) * exp(-(xᵢ - μᵢʸ)² / (2σᵢʸ²))
+```
+
+Where μᵢʸ and σᵢʸ are the mean and standard deviation of feature i in class y.
+
+### Methods
+
+#### fit(X, y)
+
+Fit Gaussian Naive Bayes classifier from the training set.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+- `y: Tensor` - Target class labels of shape (n_samples,)
+
+**Returns:** `this` - The fitted estimator
+
+**Time Complexity:** O(n * d) where n = samples, d = features
+
+**What it computes:**
+- Per-class priors: P(y) = count(y) / n_samples
+- Per-class, per-feature means: μᵢʸ
+- Per-class, per-feature variances: σᵢʸ²
+
+#### predict(X)
+
+Predict class labels for samples in X.
+
+**Parameters:**
+- `X: Tensor` - Samples of shape (n_samples, n_features)
+
+**Returns:** `Tensor` - Predicted class labels of shape (n_samples,)
+
+**Time Complexity:** O(k * d) per sample where k = classes
+
+#### predictProba(X)
+
+Predict class probabilities for samples in X.
+
+**Returns:** `Tensor` - Class probability matrix of shape (n_samples, n_classes)
+
+Uses Bayes' theorem with Gaussian class-conditional likelihoods. Probabilities are normalized to sum to 1.
+
+#### score(X, y)
+
+Return the mean accuracy on test data.
+
+**Returns:** `number` - Accuracy in range [0, 1]
+
+### Properties
+
+- `classes: Tensor | undefined` - Unique class labels discovered during fitting
+
+### Example
+
+```typescript
+import { GaussianNB } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [2, 3], [3, 4], [4, 5]]);
+const y = tensor([0, 0, 1, 1]);
+
+const nb = new GaussianNB();
+nb.fit(X, y);
+
+const predictions = nb.predict(tensor([[2.5, 3.5]]));
+const probabilities = nb.predictProba(tensor([[2.5, 3.5]]));
+
+console.log('Prediction:', predictions);
+console.log('Class probabilities:', probabilities);
+```
+
+## The "Naive" Assumption
+
+Naive Bayes assumes that features are **conditionally independent** given the class:
+
+```
+P(x₁, x₂, ..., xₙ|y) = P(x₁|y) * P(x₂|y) * ... * P(xₙ|y)
+```
+
+This assumption is often violated in practice (features are correlated), but Naive Bayes still works surprisingly well in many cases.
+
+## Variance Smoothing
+
+The `varSmoothing` parameter prevents numerical issues when variance is very small or zero:
+
+```
+σ² = σ²_calculated + varSmoothing * max(σ²_all_features)
+```
+
+This ensures stable probability calculations, especially with:
+- Constant or near-constant features
+- Small sample sizes
+- Features with very different scales
+
+## Algorithm Details
+
+### Training Phase
+
+1. **Calculate priors**: P(y) for each class
+2. **Calculate statistics**: For each class and feature:
+   - Mean: μᵢʸ = average of feature i in class y
+   - Variance: σᵢʸ² = variance of feature i in class y
+3. **Apply smoothing**: Add varSmoothing to prevent zero variance
+
+### Prediction Phase
+
+1. **Calculate log-likelihoods**: For each class, compute log P(x|y) using Gaussian PDF
+2. **Add log-priors**: log P(y)
+3. **Normalize**: Convert to probabilities using softmax
+4. **Predict**: Choose class with highest probability
+
+### Why Log Space?
+
+Computing in log space prevents numerical underflow:
+- Probabilities can be very small (e.g., 10^-100)
+- Multiplying many small probabilities → underflow
+- Log space: log(a * b) = log(a) + log(b) → stable addition
+
+## When to Use Gaussian Naive Bayes
+
+**Good for:**
+- Text classification (with continuous features)
+- Real-time predictions (very fast)
+- Baseline models
+- When features are roughly Gaussian-distributed
+- Multi-class problems
+
+**Not ideal for:**
+- When feature independence assumption is strongly violated
+- When you need the absolute best accuracy (try ensemble methods)
+- Heavily skewed or multi-modal feature distributions
+
+## Comparison with Other Naive Bayes
+
+### GaussianNB (this implementation)
+- Assumes Gaussian distribution
+- For continuous features
+- Most common for general use
+
+### MultinomialNB (not implemented)
+- For discrete count data
+- Common in text classification (word counts)
+
+### BernoulliNB (not implemented)
+- For binary/boolean features
+- Common in text classification (word presence/absence)
+
+## Tips for Best Results
+
+1. **Scale your features**: While not strictly required, features on similar scales can improve performance
+2. **Handle missing values**: Naive Bayes doesn't handle missing data - impute or remove
+3. **Check Gaussian assumption**: Plot feature distributions per class
+4. **Compare with other models**: Naive Bayes is fast but may not be the most accurate
+5. **Use as baseline**: Great first model to establish a performance baseline

@@ -1,0 +1,308 @@
+---
+title: Data Visualization
+description: Create publication-quality plots with SVG and PNG output in Deepbox
+---
+
+Visualize your data and results with Deepbox's plotting capabilities. Create line plots, scatter plots, bar charts, histograms, and heatmaps.
+
+## Overview
+
+Deepbox supports:
+
+- **Line plots**: Continuous data and functions
+- **Scatter plots**: Relationships and correlations
+- **Bar charts**: Categorical comparisons
+- **Histograms**: Distributions
+- **Heatmaps**: Matrix data
+- **Output formats**: SVG and PNG
+
+## Setup
+
+Import plotting utilities:
+
+```typescript
+import { Figure } from "deepbox/plot";
+import { tensor, linspace, sin, cos } from "deepbox/ndarray";
+import { writeFileSync, mkdirSync } from "node:fs";
+
+// Create output directory
+mkdirSync("output", { recursive: true });
+```
+
+## Line Plot
+
+Visualize continuous functions:
+
+```typescript
+const x = linspace(0, 2 * Math.PI, 100);
+const y1 = sin(x);
+const y2 = cos(x);
+
+const fig = new Figure({ width: 640, height: 480 });
+const ax = fig.addAxes();
+
+ax.plot(x, y1, { color: "#1f77b4", linewidth: 2 });
+ax.plot(x, y2, { color: "#ff7f0e", linewidth: 2 });
+
+ax.setTitle("Sine and Cosine Functions");
+ax.setXLabel("x");
+ax.setYLabel("y");
+
+const svg = fig.renderSVG();
+writeFileSync("output/line-plot.svg", svg.svg);
+```
+
+### Line Plot Options
+
+- `color`: Line color (hex or named)
+- `linewidth`: Line thickness
+- `linestyle`: "solid", "dashed", "dotted"
+- `alpha`: Transparency (0-1)
+
+## Scatter Plot
+
+Show relationships between variables:
+
+```typescript
+const x_scatter = tensor([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+const y_scatter = tensor([2.3, 4.1, 5.9, 7.8, 10.2, 11.8, 14.3, 16.1, 17.9, 20.1]);
+
+const fig = new Figure();
+const ax = fig.addAxes();
+
+ax.scatter(x_scatter, y_scatter, { color: "#2ca02c", size: 8 });
+
+ax.setTitle("Scatter Plot Example");
+ax.setXLabel("X values");
+ax.setYLabel("Y values");
+
+const svg = fig.renderSVG();
+writeFileSync("output/scatter-plot.svg", svg.svg);
+```
+
+### Scatter Plot Options
+
+- `color`: Point color
+- `size`: Point size
+- `alpha`: Transparency
+- `marker`: Point shape
+
+## Bar Chart
+
+Compare categories:
+
+```typescript
+const categories = tensor([0, 1, 2, 3, 4]);
+const values = tensor([23, 45, 56, 78, 32]);
+
+const fig = new Figure();
+const ax = fig.addAxes();
+
+ax.bar(categories, values, { color: "#d62728", edgecolor: "#000000" });
+
+ax.setTitle("Bar Chart Example");
+ax.setXLabel("Categories");
+ax.setYLabel("Values");
+
+const svg = fig.renderSVG();
+writeFileSync("output/bar-chart.svg", svg.svg);
+```
+
+### Bar Chart Options
+
+- `color`: Bar fill color
+- `edgecolor`: Bar border color
+- `width`: Bar width (0-1)
+- `alpha`: Transparency
+
+## Histogram
+
+Visualize distributions:
+
+```typescript
+const data = tensor([1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 9]);
+
+const fig = new Figure();
+const ax = fig.addAxes();
+
+ax.hist(data, 9, { color: "#9467bd" });
+
+ax.setTitle("Histogram Example");
+ax.setXLabel("Value");
+ax.setYLabel("Frequency");
+
+const svg = fig.renderSVG();
+writeFileSync("output/histogram.svg", svg.svg);
+```
+
+### Histogram Options
+
+- First parameter: data
+- Second parameter: number of bins
+- `color`: Bar color
+- `edgecolor`: Bar border
+- `alpha`: Transparency
+
+## Heatmap
+
+Visualize matrix data:
+
+```typescript
+const heatmap_data = tensor([
+  [1, 2, 3, 4],
+  [5, 6, 7, 8],
+  [9, 10, 11, 12],
+]);
+
+const fig = new Figure();
+const ax = fig.addAxes();
+
+ax.heatmap(heatmap_data, { vmin: 1, vmax: 12 });
+
+ax.setTitle("Heatmap Example");
+
+const svg = fig.renderSVG();
+writeFileSync("output/heatmap.svg", svg.svg);
+```
+
+### Heatmap Options
+
+- `vmin`: Minimum value for color scale
+- `vmax`: Maximum value for color scale
+- `cmap`: Color map name
+
+## Practical Examples
+
+### Visualize Model Performance
+
+```typescript
+import { Figure } from "deepbox/plot";
+import { tensor } from "deepbox/ndarray";
+
+// Training history
+const epochs = tensor([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+const train_loss = tensor([0.8, 0.6, 0.5, 0.4, 0.35, 0.3, 0.28, 0.25, 0.23, 0.22]);
+const val_loss = tensor([0.85, 0.65, 0.55, 0.48, 0.42, 0.39, 0.38, 0.37, 0.36, 0.36]);
+
+const fig = new Figure({ width: 800, height: 500 });
+const ax = fig.addAxes();
+
+ax.plot(epochs, train_loss, { color: "#1f77b4", linewidth: 2 });
+ax.plot(epochs, val_loss, { color: "#ff7f0e", linewidth: 2 });
+
+ax.setTitle("Training History");
+ax.setXLabel("Epoch");
+ax.setYLabel("Loss");
+
+const svg = fig.renderSVG();
+writeFileSync("output/training-history.svg", svg.svg);
+```
+
+### Visualize Correlation Matrix
+
+```typescript
+import { corrcoef } from "deepbox/stats";
+import { tensor } from "deepbox/ndarray";
+import { Figure } from "deepbox/plot";
+
+const data = tensor([
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8, 9],
+  [2, 4, 6],
+]);
+
+const corr = corrcoef(data);
+
+const fig = new Figure();
+const ax = fig.addAxes();
+
+ax.heatmap(corr, { vmin: -1, vmax: 1 });
+ax.setTitle("Correlation Matrix");
+
+const svg = fig.renderSVG();
+writeFileSync("output/correlation.svg", svg.svg);
+```
+
+### Visualize Classification Results
+
+```typescript
+import { confusionMatrix } from "deepbox/metrics";
+import { tensor } from "deepbox/ndarray";
+import { Figure } from "deepbox/plot";
+
+const y_true = tensor([0, 0, 1, 1, 0, 1, 0, 1, 1, 0]);
+const y_pred = tensor([0, 0, 1, 0, 0, 1, 0, 1, 1, 1]);
+
+const cm = confusionMatrix(y_true, y_pred);
+
+const fig = new Figure();
+const ax = fig.addAxes();
+
+ax.heatmap(cm);
+ax.setTitle("Confusion Matrix");
+
+const svg = fig.renderSVG();
+writeFileSync("output/confusion-matrix.svg", svg.svg);
+```
+
+## Visualization Tips
+
+**Line Plots**
+- Use for continuous data over time or space
+- Multiple lines for comparisons
+- Good for trends and patterns
+
+**Scatter Plots**
+- Show relationships between variables
+- Identify correlations and outliers
+- Size/color can encode additional dimensions
+
+**Bar Charts**
+- Compare discrete categories
+- Show rankings or distributions
+- Keep number of categories manageable
+
+**Histograms**
+- Understand data distributions
+- Choose bin count carefully (5-20 typically)
+- Compare to theoretical distributions
+
+**Heatmaps**
+- Visualize matrices (correlations, confusion)
+- Show patterns in 2D data
+- Use appropriate color scales
+
+## Output Formats
+
+### SVG (Recommended)
+
+```typescript
+const svg = fig.renderSVG();
+writeFileSync("output/plot.svg", svg.svg);
+```
+
+**Advantages:**
+- Scalable (vector graphics)
+- Small file size
+- Editable in design tools
+- Perfect for web and print
+
+### PNG
+
+For raster output, convert SVG using external tools.
+
+## Best Practices
+
+1. **Always label axes** with units
+2. **Use descriptive titles**
+3. **Choose appropriate colors** (colorblind-friendly)
+4. **Avoid clutter** (limit data series)
+5. **Use consistent styling** across plots
+6. **Save high resolution** for publications
+
+## Next Steps
+
+- Analyze data with [statistics](/examples/statistics)
+- Evaluate models with [metrics](/examples/metrics)
+- Generate synthetic data with [datasets](/examples/datasets)

@@ -1,0 +1,497 @@
+---
+title: Matrix and Vector Norms
+description: Compute L1, L2, Frobenius, nuclear, and infinity norms for vectors and matrices
+---
+
+Norms measure the "size" of vectors and matrices. Deepbox supports all standard vector and matrix norms.
+
+## norm() - Unified Norm Function
+
+Computes various vector and matrix norms with a single interface.
+
+```typescript
+import { norm } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+// Vector norms
+const v = tensor([3, 4]);
+console.log(norm(v));        // 5 (default: L2 norm)
+console.log(norm(v, 1));     // 7 (L1 norm)
+console.log(norm(v, Infinity)); // 4 (max norm)
+
+// Matrix norms
+const A = tensor([[1, 2], [3, 4]]);
+console.log(norm(A, 'fro')); // 5.477 (Frobenius norm)
+console.log(norm(A, 2));     // 5.465 (spectral norm)
+console.log(norm(A, 'nuc')); // 5.600 (nuclear norm)
+```
+
+### Vector Norms
+
+For 1D tensors or along a single axis:
+
+<ResponseField name="ord=2 (default)" type="number">
+  **L2 norm (Euclidean)**
+  
+  $$
+  \|x\|_2 = \sqrt{\sum_i |x_i|^2}
+  $$
+  
+  ```typescript
+  norm(tensor([3, 4]))  // 5.0
+  ```
+</ResponseField>
+
+<ResponseField name="ord=1" type="number">
+  **L1 norm (Manhattan)**
+  
+  $$
+  \|x\|_1 = \sum_i |x_i|
+  $$
+  
+  ```typescript
+  norm(tensor([3, -4]), 1)  // 7.0
+  ```
+</ResponseField>
+
+<ResponseField name="ord=0" type="number">
+  **L0 "norm" (number of non-zero elements)**
+  
+  Not a true norm, but counts non-zero entries.
+  
+  ```typescript
+  norm(tensor([1, 0, 3, 0]), 0)  // 2
+  ```
+</ResponseField>
+
+<ResponseField name="ord=Infinity" type="number">
+  **Max norm (L∞)**
+  
+  $$
+  \|x\|_{\infty} = \max_i |x_i|
+  $$
+  
+  ```typescript
+  norm(tensor([3, -7, 2]), Infinity)  // 7.0
+  ```
+</ResponseField>
+
+<ResponseField name="ord=-Infinity" type="number">
+  **Min norm**
+  
+  $$
+  \|x\|_{-\infty} = \min_i |x_i|
+  $$
+  
+  ```typescript
+  norm(tensor([3, -7, 2]), -Infinity)  // 2.0
+  ```
+</ResponseField>
+
+<ResponseField name="ord=p" type="number">
+  **Lp norm (p > 0)**
+  
+  $$
+  \|x\|_p = \left(\sum_i |x_i|^p\right)^{1/p}
+  $$
+  
+  ```typescript
+  norm(tensor([1, 2, 3]), 3)  // 3.302
+  ```
+</ResponseField>
+
+### Matrix Norms
+
+For 2D tensors or along two axes:
+
+<ResponseField name="ord='fro' (default)" type="string">
+  **Frobenius norm**
+  
+  $$
+  \|A\|_F = \sqrt{\sum_{i,j} |A_{ij}|^2}
+  $$
+  
+  Square root of sum of squared elements (like L2 for matrices).
+  
+  ```typescript
+  norm(tensor([[1, 2], [3, 4]]), 'fro')  // 5.477
+  ```
+</ResponseField>
+
+<ResponseField name="ord='nuc'" type="string">
+  **Nuclear norm (trace norm)**
+  
+  $$
+  \|A\|_{*} = \sum_i \sigma_i
+  $$
+  
+  Sum of singular values. Used in matrix completion and low-rank optimization.
+  
+  ```typescript
+  norm(tensor([[1, 2], [3, 4]]), 'nuc')  // 5.600
+  ```
+  
+  <Warning>
+    Requires full SVD computation - expensive for large matrices.
+  </Warning>
+</ResponseField>
+
+<ResponseField name="ord=1" type="number">
+  **Max column sum**
+  
+  $$
+  \|A\|_1 = \max_j \sum_i |A_{ij}|
+  $$
+  
+  ```typescript
+  norm(tensor([[1, 2], [3, 4]]), 1)  // 6 (max column: [1,3] or [2,4])
+  ```
+</ResponseField>
+
+<ResponseField name="ord=-1" type="number">
+  **Min column sum**
+  
+  $$
+  \|A\|_{-1} = \min_j \sum_i |A_{ij}|
+  $$
+  
+  ```typescript
+  norm(tensor([[1, 2], [3, 4]]), -1)  // 4
+  ```
+</ResponseField>
+
+<ResponseField name="ord=2" type="number">
+  **Spectral norm (largest singular value)**
+  
+  $$
+  \|A\|_2 = \sigma_{\max}(A)
+  $$
+  
+  The operator norm induced by the L2 vector norm.
+  
+  ```typescript
+  norm(tensor([[1, 2], [3, 4]]), 2)  // 5.465
+  ```
+  
+  <Warning>
+    Requires SVD computation.
+  </Warning>
+</ResponseField>
+
+<ResponseField name="ord=-2" type="number">
+  **Smallest singular value**
+  
+  $$
+  \|A\|_{-2} = \sigma_{\min}(A)
+  $$
+  
+  ```typescript
+  norm(tensor([[1, 2], [3, 4]]), -2)  // 0.366
+  ```
+  
+  <Warning>
+    Requires SVD computation.
+  </Warning>
+</ResponseField>
+
+<ResponseField name="ord=Infinity" type="number">
+  **Max row sum**
+  
+  $$
+  \|A\|_{\infty} = \max_i \sum_j |A_{ij}|
+  $$
+  
+  ```typescript
+  norm(tensor([[1, 2], [3, 4]]), Infinity)  // 7 (row [3,4])
+  ```
+</ResponseField>
+
+<ResponseField name="ord=-Infinity" type="number">
+  **Min row sum**
+  
+  $$
+  \|A\|_{-\infty} = \min_i \sum_j |A_{ij}|
+  $$
+  
+  ```typescript
+  norm(tensor([[1, 2], [3, 4]]), -Infinity)  // 3
+  ```
+</ResponseField>
+
+---
+
+## Parameters
+
+<ParamField path="x" type="Tensor">
+  Input vector (1D) or matrix (2D)
+</ParamField>
+
+<ParamField path="ord" type="number | 'fro' | 'nuc'" optional>
+  Order of the norm (see tables above)
+  
+  **Default**:
+  - `2` for vectors
+  - `'fro'` for matrices
+</ParamField>
+
+<ParamField path="axis" type="number | number[]" optional>
+  Axis or axes along which to compute norm
+  
+  - Single axis: Compute vector norm along that dimension
+  - Two axes: Compute matrix norm over those dimensions
+  - Omitted: Compute over entire tensor (flatten)
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default="false">
+  If `true`, reduced axes are kept as dimensions with size 1
+</ParamField>
+
+---
+
+## Axis-wise Norms
+
+Compute norms along specific dimensions:
+
+```typescript
+import { norm } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+// Batch of vectors: shape (3, 4)
+const batch = tensor([
+  [1, 2, 3, 4],
+  [5, 6, 7, 8],
+  [9, 10, 11, 12]
+]);
+
+// Norm of each row (along axis 1)
+const rowNorms = norm(batch, 2, 1);
+console.log(rowNorms.shape);  // [3]
+
+// Norm of each column (along axis 0)
+const colNorms = norm(batch, 2, 0);
+console.log(colNorms.shape);  // [4]
+
+// Matrix norm over both axes
+const matNorm = norm(batch, 'fro', [0, 1]);
+console.log(matNorm);  // scalar
+```
+
+### With keepdims
+
+```typescript
+const batch = tensor([[1, 2], [3, 4]]);
+
+// Without keepdims (default)
+const n1 = norm(batch, 2, 1);
+console.log(n1.shape);  // [2] - reduced axis removed
+
+// With keepdims
+const n2 = norm(batch, 2, 1, true);
+console.log(n2.shape);  // [2, 1] - reduced axis kept
+```
+
+---
+
+## cond() - Condition Number
+
+Measures sensitivity of linear system **Ax = b** to perturbations in **b**.
+
+```typescript
+import { cond } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+const A = tensor([[1, 2], [3, 4]]);
+const k = cond(A);  // ~14.93
+
+// Well-conditioned: κ close to 1
+const I = tensor([[1, 0], [0, 1]]);
+console.log(cond(I));  // 1.0
+
+// Ill-conditioned: κ very large
+const B = tensor([[1, 1], [1, 1.0001]]);
+console.log(cond(B));  // ~40000
+```
+
+### Definition
+
+$$
+\kappa(A) = \|A\| \cdot \|A^{-1}\|
+$$
+
+**Properties**:
+- κ(A) ≥ 1 for all matrices
+- κ(A) = 1 for orthogonal matrices
+- κ(A) = ∞ for singular matrices
+- Large κ → small changes in b cause large changes in x
+
+### Parameters
+
+<ParamField path="a" type="Tensor">
+  Input matrix of shape (M, N)
+</ParamField>
+
+<ParamField path="p" type="2 | 'fro'" optional>
+  Norm order (only 2-norm and Frobenius supported)
+  
+  **Default**: 2-norm (spectral condition number)
+</ParamField>
+
+### Interpretation
+
+<CardGroup cols={2}>
+  <Card title="Well-conditioned" icon="check">
+    **κ ≈ 1 to 10**
+    
+    Numerical solution is reliable
+  </Card>
+  
+  <Card title="Moderately conditioned" icon="circle-exclamation">
+    **κ ≈ 10 to 1000**
+    
+    Some precision loss expected
+  </Card>
+  
+  <Card title="Ill-conditioned" icon="triangle-exclamation">
+    **κ > 1000**
+    
+    High sensitivity to round-off errors
+  </Card>
+  
+  <Card title="Singular" icon="xmark">
+    **κ = ∞**
+    
+    Matrix is not invertible
+  </Card>
+</CardGroup>
+
+---
+
+## Common Use Cases
+
+### Normalization
+
+```typescript
+import { norm } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+// Normalize vector to unit length
+const v = tensor([3, 4]);
+const magnitude = norm(v);  // 5
+const normalized = v.div(magnitude);  // [0.6, 0.8]
+```
+
+### Distance Computation
+
+```typescript
+// Euclidean distance between points
+const p1 = tensor([1, 2, 3]);
+const p2 = tensor([4, 6, 8]);
+const distance = norm(p1.sub(p2));  // L2 distance
+```
+
+### Matrix Analysis
+
+```typescript
+// Check if matrix is close to orthogonal
+const Q = tensor([[0.8, -0.6], [0.6, 0.8]]);
+const QTQ = Q.T().matmul(Q);  // Should be identity
+const I = tensor([[1, 0], [0, 1]]);
+const error = norm(QTQ.sub(I), 'fro');
+console.log(error < 1e-10);  // true if orthogonal
+```
+
+### Low-rank Approximation
+
+```typescript
+import { norm, svd } from 'deepbox/linalg';
+
+// Measure reconstruction error
+const [U, s, Vt] = svd(A);
+// Keep only top-k singular values
+// ...
+const approximationError = norm(A.sub(A_approx), 'fro');
+```
+
+---
+
+## Mathematical Properties
+
+All norms satisfy:
+
+1. **Non-negativity**: ‖x‖ ≥ 0, with ‖x‖ = 0 ⟺ x = 0
+2. **Homogeneity**: ‖αx‖ = |α| ‖x‖
+3. **Triangle inequality**: ‖x + y‖ ≤ ‖x‖ + ‖y‖
+4. **Submultiplicativity** (matrix norms): ‖AB‖ ≤ ‖A‖ ‖B‖
+
+### Norm Equivalence
+
+For vectors in ℝⁿ:
+
+$$
+\|x\|_{\infty} \leq \|x\|_2 \leq \sqrt{n} \|x\|_{\infty}
+$$
+
+$$
+\|x\|_2 \leq \|x\|_1 \leq \sqrt{n} \|x\|_2
+$$
+
+---
+
+## Performance Notes
+
+<AccordionGroup>
+  <Accordion title="Fast norms (O(n))" icon="gauge-high">
+    - L0, L1, L2, L∞, L-∞
+    - Frobenius norm
+    - Column/row sum norms (1, -1, ∞, -∞)
+    
+    **Direct computation** from matrix elements.
+  </Accordion>
+  
+  <Accordion title="Slow norms (requires SVD)" icon="gauge-low">
+    - Spectral norm (ord=2)
+    - Nuclear norm (ord='nuc')
+    - ord=-2
+    
+    **Complexity**: O(min(m,n) · m · n) for SVD.
+    
+    <Tip>
+      Use Frobenius norm as a cheaper approximation when possible.
+    </Tip>
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Error Handling
+
+Both `norm()` and `cond()` throw:
+
+- `DTypeError` - String dtype not supported
+- `DataValidationError` - Input contains NaN or Infinity
+- `InvalidParameterError` - Invalid norm order or axis
+- `ShapeError` - Axis incompatible with input shape
+
+```typescript
+try {
+  const n = norm(tensor([1, 2, NaN]));
+} catch (error) {
+  if (error instanceof DataValidationError) {
+    console.error('Input contains non-finite values');
+  }
+}
+```
+
+---
+
+## Implementation Details
+
+Source code: `/workspace/source/src/linalg/norms.ts`
+
+**Optimizations**:
+- Contiguous arrays use fast path with direct indexing
+- Avoid redundant SVD calls when computing both norm and cond
+- Stride-aware iteration for non-contiguous tensors
+
+**References**:
+- Golub & Van Loan, "Matrix Computations", Section 2.3

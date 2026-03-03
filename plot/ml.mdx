@@ -1,0 +1,367 @@
+---
+title: ML-Specific Plots
+description: Specialized plotting functions for machine learning including confusion matrices, ROC curves, learning curves, and decision boundaries.
+---
+
+Deepbox provides specialized plotting functions for visualizing machine learning model performance and behavior.
+
+## Classification Visualizations
+
+### plotConfusionMatrix
+
+Plot confusion matrix as an annotated heatmap.
+
+```typescript
+import { plotConfusionMatrix, confusionMatrix, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 1, 2, 0, 1, 2]);
+const yPred = tensor([0, 2, 1, 0, 1, 1]);
+const cm = confusionMatrix(yTrue, yPred);
+
+plotConfusionMatrix(cm, ['Class 0', 'Class 1', 'Class 2'], {
+  colormap: 'Blues'
+});
+```
+
+**Signature:**
+```typescript
+plotConfusionMatrix(
+  cm: Tensor,
+  labels?: string[],
+  options?: PlotOptions
+): void
+```
+
+**Features:**
+- Automatic axis labels ("Predicted" and "Actual")
+- Color intensity shows count magnitude
+- Class labels on both axes
+
+---
+
+### plotRocCurve
+
+Plot ROC curve with optional AUC annotation.
+
+```typescript
+import { plotRocCurve, rocCurve, rocAucScore, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 0, 1, 1]);
+const yScore = tensor([0.1, 0.4, 0.35, 0.8]);
+
+const [fpr, tpr, thresholds] = rocCurve(yTrue, yScore);
+const auc = rocAucScore(yTrue, yScore);
+
+plotRocCurve(fpr, tpr, auc, {
+  color: '#1f77b4',
+  label: 'Model'
+});
+```
+
+**Signature:**
+```typescript
+plotRocCurve(
+  fpr: Tensor,
+  tpr: Tensor,
+  auc?: number,
+  options?: PlotOptions
+): void
+```
+
+**Features:**
+- Automatically adds diagonal "chance" line
+- Shows AUC value in title if provided
+- Labeled axes (FPR and TPR)
+
+---
+
+### plotPrecisionRecallCurve
+
+Plot precision-recall curve with optional AP annotation.
+
+```typescript
+import { plotPrecisionRecallCurve, precisionRecallCurve, averagePrecisionScore, tensor } from 'deepbox';
+
+const yTrue = tensor([0, 0, 1, 1]);
+const yScore = tensor([0.1, 0.4, 0.35, 0.8]);
+
+const [precision, recall, thresholds] = precisionRecallCurve(yTrue, yScore);
+const ap = averagePrecisionScore(yTrue, yScore);
+
+plotPrecisionRecallCurve(precision, recall, ap, {
+  color: '#ff7f0e'
+});
+```
+
+**Signature:**
+```typescript
+plotPrecisionRecallCurve(
+  precision: Tensor,
+  recall: Tensor,
+  averagePrecision?: number,
+  options?: PlotOptions
+): void
+```
+
+**Features:**
+- Shows AP value in title if provided
+- Axes labeled "Recall" and "Precision"
+- Useful for imbalanced datasets
+
+---
+
+### plotDecisionBoundary
+
+Visualize classifier decision boundaries in 2D feature space.
+
+```typescript
+import { plotDecisionBoundary, tensor } from 'deepbox';
+
+// 2D training data
+const X = tensor([[1, 2], [2, 3], [3, 1], [6, 5], [7, 7], [8, 6]]);
+const y = tensor([0, 0, 0, 1, 1, 1]);
+
+// Model with predict method
+const model = {
+  predict: (X: Tensor) => {
+    // Your model's prediction logic
+    return predictions;
+  }
+};
+
+plotDecisionBoundary(X, y, model, {
+  colormap: 'coolwarm',
+  colors: ['#1f77b4', '#ff7f0e']
+});
+```
+
+**Signature:**
+```typescript
+plotDecisionBoundary(
+  X: Tensor,
+  y: Tensor,
+  model: { predict: (x: Tensor) => Tensor },
+  options?: PlotOptions
+): void
+```
+
+**Requirements:**
+- X must be shape [n, 2] (2D features only)
+- y must be shape [n] (class labels)
+- model.predict must return class labels or probabilities
+
+**Features:**
+- Colored background shows decision regions
+- Training points overlaid with class colors
+- 100×100 grid resolution
+- 5% margin around data
+
+---
+
+## Training Visualizations
+
+### plotLearningCurve
+
+Plot training and validation scores vs. training set size.
+
+```typescript
+import { plotLearningCurve, tensor } from 'deepbox';
+
+const trainSizes = tensor([10, 50, 100, 200, 500]);
+const trainScores = tensor([0.5, 0.7, 0.8, 0.85, 0.9]);
+const valScores = tensor([0.45, 0.65, 0.75, 0.78, 0.8]);
+
+plotLearningCurve(trainSizes, trainScores, valScores, {
+  colors: ['#1f77b4', '#ff7f0e']
+});
+```
+
+**Signature:**
+```typescript
+plotLearningCurve(
+  trainSizes: Tensor,
+  trainScores: Tensor,
+  valScores: Tensor,
+  options?: PlotOptions
+): void
+```
+
+**Features:**
+- Two lines: training and validation scores
+- Title: "Learning Curve"
+- X-axis: "Training Set Size"
+- Y-axis: "Score"
+- Helps diagnose overfitting/underfitting
+
+**Interpretation:**
+- **High training, low validation**: Overfitting - add more data or regularization
+- **Both low**: Underfitting - increase model complexity
+- **Converging**: Good generalization
+
+---
+
+### plotValidationCurve
+
+Plot training and validation scores vs. hyperparameter value.
+
+```typescript
+import { plotValidationCurve, tensor } from 'deepbox';
+
+const paramValues = tensor([0.001, 0.01, 0.1, 1, 10]);
+const trainScores = tensor([0.6, 0.7, 0.85, 0.9, 0.95]);
+const valScores = tensor([0.55, 0.68, 0.82, 0.83, 0.75]);
+
+plotValidationCurve(paramValues, trainScores, valScores, {
+  colors: ['#1f77b4', '#ff7f0e']
+});
+```
+
+**Signature:**
+```typescript
+plotValidationCurve(
+  paramRange: Tensor,
+  trainScores: Tensor,
+  valScores: Tensor,
+  options?: PlotOptions
+): void
+```
+
+**Features:**
+- Two lines: training and validation scores
+- Title: "Validation Curve"
+- X-axis: "Parameter Value"
+- Y-axis: "Score"
+- Helps tune hyperparameters
+
+**Use Cases:**
+- Finding optimal regularization strength
+- Tuning tree depth
+- Selecting learning rate
+
+---
+
+## Complete Examples
+
+### Binary Classification Analysis
+
+```typescript
+import {
+  figure,
+  subplot,
+  plotConfusionMatrix,
+  plotRocCurve,
+  plotPrecisionRecallCurve,
+  confusionMatrix,
+  rocCurve,
+  rocAucScore,
+  precisionRecallCurve,
+  averagePrecisionScore,
+  show,
+  tensor
+} from 'deepbox';
+
+// Predictions from your model
+const yTrue = tensor([0, 0, 1, 1, 0, 1, 1, 0]);
+const yPred = tensor([0, 1, 1, 1, 0, 0, 1, 0]);
+const yScore = tensor([0.1, 0.6, 0.8, 0.9, 0.2, 0.4, 0.7, 0.15]);
+
+// Create figure with subplots
+figure({ figsize: [15, 5] });
+
+// Confusion Matrix
+subplot(1, 3, 1);
+const cm = confusionMatrix(yTrue, yPred);
+plotConfusionMatrix(cm, ['Negative', 'Positive']);
+
+// ROC Curve
+subplot(1, 3, 2);
+const [fpr, tpr, _] = rocCurve(yTrue, yScore);
+const auc = rocAucScore(yTrue, yScore);
+plotRocCurve(fpr, tpr, auc);
+
+// Precision-Recall Curve
+subplot(1, 3, 3);
+const [prec, rec, __] = precisionRecallCurve(yTrue, yScore);
+const ap = averagePrecisionScore(yTrue, yScore);
+plotPrecisionRecallCurve(prec, rec, ap);
+
+// Render
+const svg = show();
+await saveFig('classification_report.png', { format: 'png' });
+```
+
+---
+
+### Decision Boundary Visualization
+
+```typescript
+import { plotDecisionBoundary, makeCircles, tensor } from 'deepbox';
+
+// Generate non-linear dataset
+const [X, y] = makeCircles({
+  nSamples: 200,
+  noise: 0.1,
+  factor: 0.5,
+  randomState: 42
+});
+
+// Train your model (example)
+const model = {
+  predict: (X: Tensor) => {
+    // Your trained model's prediction logic
+    // Returns class labels or probabilities
+    return predictions;
+  }
+};
+
+// Visualize decision boundary
+plotDecisionBoundary(X, y, model, {
+  colormap: 'coolwarm',
+  colors: ['#1f77b4', '#ff7f0e'],
+  size: 4
+});
+```
+
+---
+
+### Model Training Progress
+
+```typescript
+import { figure, subplot, plotLearningCurve, plotValidationCurve, legend, show, tensor } from 'deepbox';
+
+// Learning curve data
+const trainSizes = tensor([50, 100, 200, 400, 800]);
+const lcTrainScores = tensor([0.6, 0.75, 0.85, 0.9, 0.92]);
+const lcValScores = tensor([0.55, 0.70, 0.82, 0.85, 0.86]);
+
+// Validation curve data (e.g., regularization strength)
+const alphaValues = tensor([0.001, 0.01, 0.1, 1, 10, 100]);
+const vcTrainScores = tensor([0.95, 0.92, 0.88, 0.85, 0.80, 0.75]);
+const vcValScores = tensor([0.70, 0.80, 0.85, 0.86, 0.84, 0.78]);
+
+// Create figure
+figure({ figsize: [12, 5] });
+
+// Learning curve
+subplot(1, 2, 1);
+plotLearningCurve(trainSizes, lcTrainScores, lcValScores);
+legend();
+
+// Validation curve
+subplot(1, 2, 2);
+plotValidationCurve(alphaValues, vcTrainScores, vcValScores);
+legend();
+
+show();
+```
+
+---
+
+## Best Practices
+
+1. **Confusion Matrix**: Always include class labels for clarity
+2. **ROC Curve**: Include AUC score in the plot
+3. **Decision Boundaries**: Only works for 2D features - use PCA/t-SNE for higher dimensions
+4. **Learning Curves**: Plot with sufficient training sizes to see convergence
+5. **Colors**: Use consistent colors across related plots
+6. **Resolution**: Use 100×100 grid for decision boundaries (balance between quality and speed)

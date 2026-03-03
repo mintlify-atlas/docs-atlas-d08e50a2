@@ -1,0 +1,409 @@
+---
+title: Tensor Creation & Basics
+description: Create and manipulate multi-dimensional arrays with Deepbox's Tensor API
+---
+
+# Tensor Creation & Basics
+
+Tensors are the fundamental data structure in Deepbox for numerical computing. They represent multi-dimensional arrays with typed storage, supporting N-dimensional operations with memory-efficient strided views.
+
+## Core Concepts
+
+A `Tensor` provides:
+- **N-dimensional arrays** with any shape
+- **Multiple data types** (float32, float64, int32, int64, uint8, bool, string)
+- **Memory-efficient views** using strides
+- **Device abstraction** (CPU, WebGPU, WASM)
+
+## Creating Tensors
+
+### From Nested Arrays
+
+The primary way to create tensors is using the `tensor()` function:
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+// Scalar (0-D tensor)
+const scalar = tensor(42);
+console.log(scalar.shape);  // []
+
+// Vector (1-D tensor)
+const vector = tensor([1, 2, 3, 4]);
+console.log(vector.shape);  // [4]
+
+// Matrix (2-D tensor)
+const matrix = tensor([[1, 2, 3], [4, 5, 6]]);
+console.log(matrix.shape);  // [2, 3]
+
+// 3-D tensor
+const tensor3d = tensor([
+  [[1, 2], [3, 4]],
+  [[5, 6], [7, 8]]
+]);
+console.log(tensor3d.shape);  // [2, 2, 2]
+```
+
+### Specify Data Type
+
+Control the data type explicitly:
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+// Float32 (default for numeric data)
+const float32 = tensor([1, 2, 3], { dtype: 'float32' });
+
+// Float64 for higher precision
+const float64 = tensor([1.1, 2.2, 3.3], { dtype: 'float64' });
+
+// Integer types
+const int32 = tensor([1, 2, 3], { dtype: 'int32' });
+const int64 = tensor([1, 2, 3], { dtype: 'int64' });
+
+// Boolean
+const bool = tensor([true, false, true], { dtype: 'bool' });
+
+// String tensors
+const strings = tensor(['hello', 'world'], { dtype: 'string' });
+```
+
+### From TypedArray
+
+Create tensors directly from TypedArrays:
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+// From Float32Array
+const data = new Float32Array([1, 2, 3, 4, 5, 6]);
+const t = tensor(data);
+console.log(t.shape);  // [6]
+```
+
+## Initialization Functions
+
+### Zeros and Ones
+
+```typescript
+import { zeros, ones } from 'deepbox/ndarray';
+
+// All zeros
+const z = zeros([2, 3]);
+// [[0, 0, 0],
+//  [0, 0, 0]]
+
+// All ones
+const o = ones([2, 3]);
+// [[1, 1, 1],
+//  [1, 1, 1]]
+
+// With specific dtype
+const z64 = zeros([2, 3], { dtype: 'float64' });
+```
+
+### Fill with Value
+
+```typescript
+import { full, empty } from 'deepbox/ndarray';
+
+// Fill with specific value
+const filled = full([2, 3], 7);
+// [[7, 7, 7],
+//  [7, 7, 7]]
+
+// Empty (uninitialized)
+const e = empty([2, 3]);
+```
+
+### Range Functions
+
+<Tabs>
+  <Tab title="arange">
+    ```typescript
+    import { arange } from 'deepbox/ndarray';
+    
+    // Single argument: arange(stop)
+    const a1 = arange(5);
+    // [0, 1, 2, 3, 4]
+    
+    // Two arguments: arange(start, stop)
+    const a2 = arange(2, 7);
+    // [2, 3, 4, 5, 6]
+    
+    // With step
+    const a3 = arange(0, 10, 2);
+    // [0, 2, 4, 6, 8]
+    
+    // Negative step
+    const a4 = arange(10, 0, -2);
+    // [10, 8, 6, 4, 2]
+    ```
+  </Tab>
+  
+  <Tab title="linspace">
+    ```typescript
+    import { linspace } from 'deepbox/ndarray';
+    
+    // Evenly spaced values
+    const x = linspace(0, 10, 5);
+    // [0, 2.5, 5, 7.5, 10]
+    
+    // Exclude endpoint
+    const y = linspace(0, 10, 5, false);
+    // [0, 2, 4, 6, 8]
+    ```
+  </Tab>
+  
+  <Tab title="logspace">
+    ```typescript
+    import { logspace } from 'deepbox/ndarray';
+    
+    // Logarithmically spaced values
+    // base^start to base^stop
+    const x = logspace(0, 3, 4);
+    // [1, 10, 100, 1000]
+    
+    // Custom base
+    const y = logspace(0, 4, 5, 2);
+    // [1, 2, 4, 8, 16]
+    ```
+  </Tab>
+  
+  <Tab title="geomspace">
+    ```typescript
+    import { geomspace } from 'deepbox/ndarray';
+    
+    // Geometric progression
+    const x = geomspace(1, 1000, 4);
+    // [1, 10, 100, 1000]
+    
+    const y = geomspace(1, 32, 6);
+    // [1, 2, 4, 8, 16, 32]
+    ```
+  </Tab>
+</Tabs>
+
+### Identity and Diagonal Matrices
+
+```typescript
+import { eye } from 'deepbox/ndarray';
+
+// Identity matrix
+const I = eye(3);
+// [[1, 0, 0],
+//  [0, 1, 0],
+//  [0, 0, 1]]
+
+// Non-square
+const rect = eye(3, 5);
+// [[1, 0, 0, 0, 0],
+//  [0, 1, 0, 0, 0],
+//  [0, 0, 1, 0, 0]]
+
+// Offset diagonal
+const offset = eye(3, 4, 1);
+// [[0, 1, 0, 0],
+//  [0, 0, 1, 0],
+//  [0, 0, 0, 1]]
+```
+
+### Random Tensors
+
+```typescript
+import { randn } from 'deepbox/ndarray';
+
+// Standard normal distribution N(0, 1)
+const random = randn([2, 3]);
+// Random values from normal distribution
+```
+
+## Tensor Properties
+
+Access tensor metadata:
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const t = tensor([[1, 2, 3], [4, 5, 6]]);
+
+// Shape
+console.log(t.shape);   // [2, 3]
+
+// Number of dimensions
+console.log(t.ndim);    // 2
+
+// Total elements
+console.log(t.size);    // 6
+
+// Data type
+console.log(t.dtype);   // 'float32'
+
+// Device
+console.log(t.device);  // 'cpu'
+
+// Memory strides
+console.log(t.strides); // [3, 1]
+
+// Data buffer offset
+console.log(t.offset);  // 0
+```
+
+## Accessing Elements
+
+### Single Element Access
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const t = tensor([[1, 2, 3], [4, 5, 6]]);
+
+// Access element at position
+const value = t.at(0, 1);  // 2
+
+// Negative indexing
+const last = t.at(-1, -1);  // 6
+```
+
+### Convert to Array
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const t = tensor([[1, 2], [3, 4]]);
+
+// Convert to nested arrays
+const arr = t.toArray();
+console.log(arr);  // [[1, 2], [3, 4]]
+```
+
+### String Representation
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const t = tensor([1, 2, 3]);
+
+// Pretty print
+console.log(t.toString());
+// tensor([1, 2, 3], dtype=float32)
+
+// Control display size
+const large = tensor(Array.from({ length: 100 }, (_, i) => i));
+console.log(large.toString(10));
+// Shows first and last 5 elements with "..." in between
+```
+
+## Shape Manipulation
+
+### Reshape
+
+Change tensor shape without copying data:
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const t = tensor([1, 2, 3, 4, 5, 6]);
+
+// Reshape to matrix
+const matrix = t.reshape([2, 3]);
+console.log(matrix.shape);  // [2, 3]
+
+// Reshape to 3D
+const tensor3d = t.reshape([2, 1, 3]);
+console.log(tensor3d.shape);  // [2, 1, 3]
+
+// Must preserve total size
+// t.reshape([2, 4]);  // Error: size mismatch
+```
+
+### Flatten
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const matrix = tensor([[1, 2, 3], [4, 5, 6]]);
+const flat = matrix.flatten();
+console.log(flat.shape);  // [6]
+```
+
+### View
+
+Create a view with different shape/strides:
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const t = tensor([1, 2, 3, 4]);
+
+// Create view (shares data)
+const v = t.view([2, 2]);
+console.log(v.shape);  // [2, 2]
+```
+
+## Memory Layout
+
+Deepbox tensors use row-major (C-order) memory layout with strides:
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+// For shape [2, 3, 4], strides are [12, 4, 1]
+const t = tensor(Array(24).fill(0)).reshape([2, 3, 4]);
+console.log(t.strides);  // [12, 4, 1]
+
+// To access element [i, j, k]:
+// offset = i*12 + j*4 + k*1
+```
+
+## Performance Tips
+
+<AccordionGroup>
+  <Accordion title="Use TypedArrays for Large Data">
+    When creating tensors from JavaScript arrays, prefer TypedArrays for better performance:
+    
+    ```typescript
+    // Slower: nested arrays
+    const slow = tensor([[1, 2], [3, 4]]);
+    
+    // Faster: TypedArray + reshape
+    const fast = tensor(new Float32Array([1, 2, 3, 4])).reshape([2, 2]);
+    ```
+  </Accordion>
+  
+  <Accordion title="Reuse Buffers">
+    Views and reshapes share the underlying buffer, avoiding copies:
+    
+    ```typescript
+    const original = tensor([1, 2, 3, 4, 5, 6]);
+    const reshaped = original.reshape([2, 3]);  // No copy!
+    const view = original.view([3, 2]);         // No copy!
+    ```
+  </Accordion>
+  
+  <Accordion title="Choose Appropriate dtype">
+    Use the smallest dtype that meets your precision requirements:
+    
+    - `float32`: Good for most ML workloads (4 bytes/element)
+    - `float64`: High precision (8 bytes/element)
+    - `int32`: Integer math (4 bytes/element)
+    - `bool`: Binary flags (1 byte/element)
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Tensor Operations" icon="calculator" href="/ndarray/operations">
+    Learn about the 90+ operations available for tensors
+  </Card>
+  <Card title="Broadcasting" icon="arrows-maximize" href="/ndarray/broadcasting">
+    Understand how operations work on different shapes
+  </Card>
+  <Card title="Autograd" icon="chart-line" href="/ndarray/autograd">
+    Enable automatic differentiation with GradTensor
+  </Card>
+  <Card title="Sparse Matrices" icon="grid" href="/ndarray/sparse">
+    Work with sparse data using CSR format
+  </Card>
+</CardGroup>

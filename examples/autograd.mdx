@@ -1,0 +1,162 @@
+---
+title: Automatic Differentiation
+description: Compute gradients automatically using reverse-mode differentiation with GradTensors
+---
+
+Deepbox's autograd system tracks operations on GradTensors to build a computation graph, then computes gradients via reverse-mode differentiation.
+
+## Basic Gradients
+
+Compute gradients of simple functions:
+
+```typescript
+import { GradTensor, noGrad, parameter, tensor } from "deepbox/ndarray";
+
+// f(x) = x^2  =>  df/dx = 2x
+const x = parameter([2, 3, 4]);
+const y = x.mul(x).sum();
+y.backward();
+
+console.log("x       :", x.tensor.toString());
+console.log("f(x)=x²  sum:", y.tensor.toString());
+console.log("grad    :", x.grad?.toString() ?? "null");
+```
+
+**Output:**
+```
+x       : [2, 3, 4]
+f(x)=x²  sum: [29]
+grad    : [4, 6, 8]
+```
+
+The gradient is `[4, 6, 8]` because `df/dx = 2x` for each element.
+
+## Multi-Variable Gradients
+
+Compute gradients with respect to multiple variables:
+
+```typescript
+const a = parameter([
+  [1, 2],
+  [3, 4],
+]);
+const w = parameter([[0.5], [0.5]]);
+
+// y = sum(a @ w)
+const z = a.matmul(w).sum();
+z.backward();
+
+console.log("a =", a.tensor.toString());
+console.log("w =", w.tensor.toString());
+console.log("z = sum(a @ w) =", z.tensor.toString());
+console.log("dz/da =", a.grad?.toString() ?? "null");
+console.log("dz/dw =", w.grad?.toString() ?? "null");
+```
+
+**Output:**
+```
+a = [[1, 2],
+     [3, 4]]
+w = [[0.5],
+     [0.5]]
+z = sum(a @ w) = [5]
+dz/da = [[0.5, 0.5],
+         [0.5, 0.5]]
+dz/dw = [[4],
+         [6]]
+```
+
+## Chained Operations
+
+Gradients flow through complex operation chains:
+
+```typescript
+const p = parameter([1, 2, 3, 4]);
+
+// f(p) = sum(relu(p * 2 - 3))
+const scaled = p.mul(GradTensor.fromTensor(tensor([2, 2, 2, 2]), { requiresGrad: false }));
+const shifted = scaled.sub(GradTensor.fromTensor(tensor([3, 3, 3, 3]), { requiresGrad: false }));
+const activated = shifted.relu();
+const loss = activated.sum();
+loss.backward();
+
+console.log("p       :", p.tensor.toString());
+console.log("2p - 3  :", shifted.tensor.toString());
+console.log("relu    :", activated.tensor.toString());
+console.log("grad    :", p.grad?.toString() ?? "null");
+```
+
+**Output:**
+```
+p       : [1, 2, 3, 4]
+2p - 3  : [-1, 1, 3, 5]
+relu    : [0, 1, 3, 5]
+grad    : [0, 2, 2, 2]
+```
+
+The gradient is `[0, 2, 2, 2]` because:
+- For `p[0] = 1`: `2*1 - 3 = -1`, ReLU zeros this out, so gradient is 0
+- For `p[1] = 2`: `2*2 - 3 = 1`, ReLU passes it through, gradient is 2
+- For `p[2]` and `p[3]`: Similarly, gradient is 2
+
+## noGrad for Inference
+
+Disable gradient tracking for inference:
+
+```typescript
+const q = parameter([1, 2, 3]);
+noGrad(() => {
+  // Operations inside noGrad do not track gradients
+  const result = q.mul(q);
+  console.log("noGrad result:", result.tensor.toString());
+  console.log("requiresGrad:", result.requiresGrad);
+});
+```
+
+**Output:**
+```
+noGrad result: [1, 4, 9]
+requiresGrad: false
+```
+
+Use `noGrad` during inference to save memory and computation.
+
+## Gradient Accumulation
+
+Zero gradients between backward passes:
+
+```typescript
+const v = parameter([1, 2, 3]);
+
+// First backward
+const loss1 = v.mul(v).sum();
+loss1.backward();
+console.log("After first backward, grad:", v.grad?.toString() ?? "null");
+
+// Zero gradients before second pass
+v.zeroGrad();
+console.log("After zeroGrad, grad:", v.grad?.toString() ?? "null");
+
+// Second backward with different computation
+const loss2 = v.mul(GradTensor.fromTensor(tensor([3, 3, 3]), { requiresGrad: false })).sum();
+loss2.backward();
+console.log("After second backward, grad:", v.grad?.toString() ?? "null");
+```
+
+**Output:**
+```
+After first backward, grad: [2, 4, 6]
+After zeroGrad, grad: [0, 0, 0]
+After second backward, grad: [3, 3, 3]
+```
+
+Always call `zeroGrad()` before a new backward pass to prevent gradient accumulation.
+
+## Key Concepts
+
+- **parameter()**: Creates a GradTensor that tracks gradients
+- **backward()**: Computes gradients via reverse-mode differentiation
+- **grad**: Stores the computed gradient for each parameter
+- **noGrad()**: Context manager to disable gradient tracking
+- **zeroGrad()**: Resets gradients to zero before a new backward pass
+- **Computation Graph**: Records operations to enable automatic differentiation

@@ -1,0 +1,311 @@
+---
+title: "Correlation Functions"
+description: "Compute correlation coefficients including Pearson, Spearman, and Kendall tau for measuring relationships between variables"
+---
+
+Correlation functions measure the strength and direction of relationships between variables. Deepbox provides both parametric (Pearson) and non-parametric (Spearman, Kendall) correlation methods.
+
+## Pearson Correlation
+
+### pearsonr
+
+Computes the Pearson correlation coefficient measuring linear correlation between two variables.
+
+```ts
+import { pearsonr, tensor } from 'deepbox';
+
+const x = tensor([1, 2, 3, 4, 5]);
+const y = tensor([2, 4, 6, 8, 10]);
+const [r, pValue] = pearsonr(x, y);  // r = 1.0 (perfect linear)
+
+console.log('Correlation:', r);
+console.log('P-value:', pValue);
+```
+
+**Parameters:**
+- `x: Tensor` - First tensor
+- `y: Tensor` - Second tensor (must have same size as x)
+
+**Returns:** `[number, number]` - Tuple of [correlation coefficient, two-tailed p-value]
+
+**Interpretation:**
+- **r = 1**: Perfect positive linear relationship
+- **r = 0**: No linear relationship
+- **r = -1**: Perfect negative linear relationship
+- **p-value < 0.05**: Statistically significant correlation (typically)
+
+**Notes:**
+- Measures only linear relationships
+- Sensitive to outliers
+- Assumes continuous data
+- Uses t-distribution for p-value calculation
+
+## Spearman Correlation
+
+### spearmanr
+
+Computes Spearman's rank correlation coefficient, a non-parametric measure of monotonic relationship.
+
+```ts
+import { spearmanr, tensor } from 'deepbox';
+
+const x = tensor([1, 2, 3, 4, 5]);
+const y = tensor([1, 4, 9, 16, 25]);  // Non-linear but monotonic
+const [rho, pValue] = spearmanr(x, y);
+
+console.log('Spearman rho:', rho);  // 1.0 (perfect monotonic)
+console.log('P-value:', pValue);
+```
+
+**Parameters:**
+- `x: Tensor` - First tensor
+- `y: Tensor` - Second tensor (must have same size as x)
+
+**Returns:** `[number, number]` - Tuple of [correlation coefficient, p-value]
+
+**Interpretation:**
+- **ρ = 1**: Perfect monotonic increasing relationship
+- **ρ = 0**: No monotonic relationship
+- **ρ = -1**: Perfect monotonic decreasing relationship
+
+**Advantages:**
+- More robust to outliers than Pearson
+- Detects non-linear monotonic relationships
+- Doesn't assume normal distribution
+- Works with ordinal data
+
+**Implementation:**
+- Computed as Pearson correlation of rank values
+- Ties are assigned average ranks
+- p-value uses t-distribution approximation
+
+## Kendall's Tau
+
+### kendalltau
+
+Computes Kendall's tau correlation coefficient based on concordant/discordant pairs.
+
+```ts
+import { kendalltau, tensor } from 'deepbox';
+
+const x = tensor([1, 2, 3, 4, 5]);
+const y = tensor([1, 3, 2, 4, 5]);
+const [tau, pValue] = kendalltau(x, y);
+
+console.log('Kendall tau:', tau);
+console.log('P-value:', pValue);
+```
+
+**Parameters:**
+- `x: Tensor` - First tensor
+- `y: Tensor` - Second tensor (must have same size as x)
+
+**Returns:** `[number, number]` - Tuple of [tau coefficient, p-value]
+
+**Interpretation:**
+- **τ = 1**: All pairs concordant (perfect agreement)
+- **τ = 0**: Equal concordant and discordant pairs
+- **τ = -1**: All pairs discordant (perfect disagreement)
+
+**Advantages:**
+- More robust to outliers than Spearman
+- Better for small sample sizes
+- Has a meaningful interpretation (proportion of concordant pairs)
+- Works well with ordinal data
+
+**Implementation:**
+- Uses tau-b variant with tie correction
+- Complexity: O(n²) - suitable for n < 10,000
+- p-value uses normal approximation with tie correction
+
+## Correlation Matrix
+
+### corrcoef
+
+Computes the Pearson correlation coefficient matrix for multiple variables.
+
+```ts
+import { corrcoef, tensor } from 'deepbox';
+
+// Two variables correlation
+const x = tensor([1, 2, 3, 4, 5]);
+const y = tensor([2, 4, 5, 4, 5]);
+const corr = corrcoef(x, y);
+// Returns [[1.0, 0.8], [0.8, 1.0]]
+
+// Multi-variable correlation matrix
+const data = tensor([
+  [1, 2],   // observation 1
+  [3, 4],   // observation 2
+  [5, 6]    // observation 3
+]);
+const matrix = corrcoef(data);  // 2x2 correlation matrix
+```
+
+**Parameters:**
+- `x: Tensor` - Input tensor (1D or 2D)
+- `y?: Tensor` - Optional second tensor
+
+**Returns:** `Tensor` - Correlation matrix (symmetric with 1s on diagonal)
+
+**Notes:**
+- For 2D input, treats each column as a variable
+- Returns symmetric matrix with 1.0 on diagonal
+- Requires at least 2 observations
+
+## Covariance
+
+### cov
+
+Computes the covariance matrix measuring how variables change together.
+
+```ts
+import { cov, tensor } from 'deepbox';
+
+const x = tensor([1, 2, 3, 4, 5]);
+const y = tensor([2, 4, 5, 4, 5]);
+const covMatrix = cov(x, y);  // 2x2 covariance matrix
+
+// Multi-variable covariance
+const data = tensor([[1, 2], [3, 4], [5, 6]]);
+const covMat = cov(data, undefined, 1);  // Sample covariance (ddof=1)
+```
+
+**Parameters:**
+- `x: Tensor` - Input tensor (1D or 2D)
+- `y?: Tensor` - Optional second tensor
+- `ddof?: number` - Delta degrees of freedom (0 = population, 1 = sample, default: 1)
+
+**Returns:** `Tensor` - Covariance matrix (symmetric)
+
+**Notes:**
+- Covariance is not normalized (units are product of input units)
+- Positive covariance: variables increase together
+- Negative covariance: one increases as other decreases
+- Zero covariance: no linear relationship
+
+## Usage Examples
+
+### Comparing Correlation Methods
+
+```ts
+import { pearsonr, spearmanr, kendalltau, tensor } from 'deepbox';
+
+// Data with outlier
+const x = tensor([1, 2, 3, 4, 5, 6]);
+const y = tensor([2, 4, 6, 8, 10, 100]);  // outlier at end
+
+const [rPearson, pPearson] = pearsonr(x, y);
+const [rSpearman, pSpearman] = spearmanr(x, y);
+const [tauKendall, pKendall] = kendalltau(x, y);
+
+console.log('Pearson r:', rPearson);     // Affected by outlier
+console.log('Spearman ρ:', rSpearman);   // More robust
+console.log('Kendall τ:', tauKendall);   // Most robust
+```
+
+### Non-linear Relationships
+
+```ts
+import { pearsonr, spearmanr, tensor } from 'deepbox';
+
+// Quadratic relationship
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = tensor([4, 1, 0, 1, 4]);  // y = x²
+
+const [rPearson] = pearsonr(x, y);
+const [rSpearman] = spearmanr(x, y);
+
+console.log('Pearson r:', rPearson);     // ~0 (no linear correlation)
+console.log('Spearman ρ:', rSpearman);   // ~0 (not monotonic)
+```
+
+### Feature Correlation Analysis
+
+```ts
+import { corrcoef, tensor } from 'deepbox';
+
+// Dataset with 4 features, 100 observations
+const features = tensor([
+  // ... 100 rows x 4 columns
+]);
+
+const correlationMatrix = corrcoef(features);
+
+// Find highly correlated features
+for (let i = 0; i < 4; i++) {
+  for (let j = i + 1; j < 4; j++) {
+    const corr = correlationMatrix.at([i, j]);
+    if (Math.abs(corr) > 0.8) {
+      console.log(`Features ${i} and ${j} are highly correlated: ${corr}`);
+    }
+  }
+}
+```
+
+### Time Series Correlation
+
+```ts
+import { pearsonr, tensor } from 'deepbox';
+
+// Stock prices over time
+const stockA = tensor([100, 102, 98, 103, 105, 107]);
+const stockB = tensor([50, 51, 49, 52, 53, 54]);
+
+const [correlation, pValue] = pearsonr(stockA, stockB);
+
+if (pValue < 0.05) {
+  console.log(`Stocks are significantly correlated: r = ${correlation}`);
+} else {
+  console.log('No significant correlation detected');
+}
+```
+
+## Choosing the Right Method
+
+### Use Pearson when:
+- Variables are continuous
+- Relationship is linear
+- Data is normally distributed
+- No extreme outliers present
+
+### Use Spearman when:
+- Relationship is monotonic but not necessarily linear
+- Data contains outliers
+- Variables are ordinal
+- Distribution is non-normal
+
+### Use Kendall when:
+- Small sample size
+- Need robust measure against outliers
+- Working with ordinal data
+- Want interpretable measure of concordance
+
+## Mathematical Details
+
+### Pearson Correlation
+
+Formula: `r = cov(X,Y) / (σ_X * σ_Y)`
+
+Where:
+- cov(X,Y) is the covariance
+- σ_X and σ_Y are standard deviations
+
+### Spearman Correlation
+
+Formula: Pearson correlation of rank-transformed data
+
+### Kendall's Tau
+
+Formula: `τ = (C - D) / √[(n₀ - n_X)(n₀ - n_Y)]`
+
+Where:
+- C = number of concordant pairs
+- D = number of discordant pairs
+- n₀ = n(n-1)/2 (total pairs)
+- n_X, n_Y = tie corrections
+
+## See Also
+
+- [Descriptive Statistics](/stats/descriptive) - Summary statistics
+- [Hypothesis Tests](/stats/hypothesis-tests) - Test for significant correlations

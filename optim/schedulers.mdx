@@ -1,0 +1,401 @@
+---
+title: Learning Rate Schedulers
+description: Learning rate scheduling strategies including StepLR, MultiStepLR, ExponentialLR, CosineAnnealingLR, LinearLR, ReduceLROnPlateau, WarmupLR, and OneCycleLR
+---
+
+Learning rate schedulers adjust the learning rate during training to improve convergence and model performance. Deepbox provides various scheduling strategies for different training scenarios.
+
+## Overview
+
+Schedulers modify the optimizer's learning rate according to a predefined schedule. Common patterns include:
+
+- **Step-based decay**: Reduce LR at fixed intervals
+- **Exponential decay**: Continuously decrease LR
+- **Cosine annealing**: Smooth LR reduction following cosine curve
+- **Adaptive scheduling**: Adjust based on validation metrics
+- **Warmup**: Gradually increase LR at training start
+- **Cyclic schedules**: Vary LR in cycles for better convergence
+
+## Basic Usage
+
+```typescript
+import { SGD, StepLR } from 'deepbox/optim';
+
+const optimizer = new SGD(model.parameters(), { lr: 0.1 });
+const scheduler = new StepLR(optimizer, { stepSize: 10, gamma: 0.1 });
+
+// Training loop
+for (let epoch = 0; epoch < 100; epoch++) {
+  train(); // Your training code
+  scheduler.step(); // Update learning rate
+}
+```
+
+## Scheduler Timing
+
+Most schedulers should be called once per epoch **after** the optimizer step:
+
+```typescript
+for (let epoch = 0; epoch < numEpochs; epoch++) {
+  for (const [inputs, targets] of dataLoader) {
+    optimizer.zeroGrad();
+    const outputs = model.forward(inputs);
+    const loss = criterion(outputs, targets);
+    loss.backward();
+    optimizer.step();
+  }
+  scheduler.step(); // Called once per epoch
+}
+```
+
+## Common Methods
+
+All schedulers (except `ReduceLROnPlateau`) extend the `LRScheduler` base class:
+
+### `step()`
+
+Update the learning rate for the next epoch:
+
+```typescript
+scheduler.step();
+```
+
+### `getLastLr()`
+
+Get the current learning rates for all parameter groups:
+
+```typescript
+const currentLrs = scheduler.getLastLr();
+console.log(`Current LR: ${currentLrs[0]}`);
+```
+
+### `epoch`
+
+Get the current epoch number:
+
+```typescript
+const currentEpoch = scheduler.epoch;
+```
+
+## Available Schedulers
+
+### StepLR
+
+Decays the learning rate by `gamma` every `stepSize` epochs.
+
+```typescript
+import { StepLR } from 'deepbox/optim';
+
+const scheduler = new StepLR(optimizer, {
+  stepSize: 30,       // Decay every 30 epochs
+  gamma: 0.1,         // Multiply LR by 0.1
+  lastEpoch: -1       // Starting epoch (default: -1)
+});
+```
+
+**Schedule:**
+- Epochs 0-29: `lr = 0.1`
+- Epochs 30-59: `lr = 0.01`
+- Epochs 60-89: `lr = 0.001`
+
+**Parameters:**
+- `stepSize`: Number of epochs between LR decay
+- `gamma`: Multiplicative factor of learning rate decay (default: 0.1)
+- `lastEpoch`: The index of last epoch (default: -1)
+
+**When to use:** Simple baseline scheduler, good for controlled experiments.
+
+### MultiStepLR
+
+Decays the learning rate by `gamma` at specified milestones.
+
+```typescript
+import { MultiStepLR } from 'deepbox/optim';
+
+const scheduler = new MultiStepLR(optimizer, {
+  milestones: [30, 80],  // Decay at epochs 30 and 80
+  gamma: 0.1,            // Multiply LR by 0.1
+  lastEpoch: -1
+});
+```
+
+**Schedule:**
+- Epochs 0-29: `lr = 0.1`
+- Epochs 30-79: `lr = 0.01`
+- Epochs 80+: `lr = 0.001`
+
+**Parameters:**
+- `milestones`: Array of epoch indices for LR decay (must be strictly increasing)
+- `gamma`: Multiplicative factor (default: 0.1)
+- `lastEpoch`: Starting epoch (default: -1)
+
+**When to use:** When you want precise control over when LR changes.
+
+### ExponentialLR
+
+Decays the learning rate exponentially every epoch.
+
+```typescript
+import { ExponentialLR } from 'deepbox/optim';
+
+const scheduler = new ExponentialLR(optimizer, {
+  gamma: 0.95,        // LR *= 0.95 each epoch
+  lastEpoch: -1
+});
+```
+
+**Formula:** `lr = baseLr * gamma^epoch`
+
+**Parameters:**
+- `gamma`: Multiplicative factor (must be > 0)
+- `lastEpoch`: Starting epoch (default: -1)
+
+**When to use:** Smooth, continuous LR decay throughout training.
+
+### CosineAnnealingLR
+
+Sets the learning rate using a cosine annealing schedule.
+
+```typescript
+import { CosineAnnealingLR } from 'deepbox/optim';
+
+const scheduler = new CosineAnnealingLR(optimizer, {
+  T_max: 100,         // Maximum number of iterations
+  etaMin: 0.001,      // Minimum learning rate
+  lastEpoch: -1
+});
+```
+
+**Formula:** `lr = etaMin + (baseLr - etaMin) * (1 + cos(π * epoch / T_max)) / 2`
+
+**Parameters:**
+- `T_max` (or `tMax`): Maximum number of iterations/epochs
+- `etaMin`: Minimum learning rate (default: 0)
+- `lastEpoch`: Starting epoch (default: -1)
+
+**When to use:** Popular for transformers and modern architectures. Provides smooth decay.
+
+### LinearLR
+
+Linearly changes the learning rate between start and end factors.
+
+```typescript
+import { LinearLR } from 'deepbox/optim';
+
+const scheduler = new LinearLR(optimizer, {
+  startFactor: 0.1,   // Start at baseLr * 0.1
+  endFactor: 1.0,     // End at baseLr * 1.0
+  totalIters: 100,    // Over 100 epochs
+  lastEpoch: -1
+});
+```
+
+**Formula:** `lr = baseLr * (startFactor + (endFactor - startFactor) * epoch / totalIters)`
+
+**Parameters:**
+- `startFactor`: Starting multiplicative factor (default: 1/3)
+- `endFactor`: Ending multiplicative factor (default: 1.0)
+- `totalIters`: Number of iterations for interpolation
+- `lastEpoch`: Starting epoch (default: -1)
+
+**When to use:** Linear warmup or cooldown phases.
+
+### ReduceLROnPlateau
+
+Reduces learning rate when a metric stops improving.
+
+```typescript
+import { ReduceLROnPlateau } from 'deepbox/optim';
+
+const scheduler = new ReduceLROnPlateau(optimizer, {
+  mode: 'min',        // Minimize metric (use 'max' for accuracy)
+  factor: 0.1,        // Multiply LR by 0.1
+  patience: 10,       // Wait 10 epochs before reducing
+  threshold: 1e-4,    // Minimum change to qualify as improvement
+  cooldown: 0,        // Epochs to wait after LR reduction
+  minLr: 0            // Minimum learning rate
+});
+
+// In training loop
+for (let epoch = 0; epoch < numEpochs; epoch++) {
+  train();
+  const valLoss = validate();
+  scheduler.step(valLoss); // Pass metric to scheduler
+}
+```
+
+**Parameters:**
+- `mode`: `'min'` for loss, `'max'` for accuracy (default: 'min')
+- `factor`: Factor by which LR is reduced (default: 0.1)
+- `patience`: Number of epochs with no improvement before reducing (default: 10)
+- `threshold`: Threshold for measuring improvement (default: 1e-4)
+- `cooldown`: Epochs to wait after LR reduction (default: 0)
+- `minLr`: Minimum allowed learning rate (default: 0)
+
+**When to use:** When training progress is unpredictable. Very robust.
+
+### WarmupLR
+
+Linearly increases learning rate from 0 to base LR, then optionally delegates to another scheduler.
+
+```typescript
+import { WarmupLR, CosineAnnealingLR } from 'deepbox/optim';
+
+// Warmup followed by cosine annealing
+const baseScheduler = new CosineAnnealingLR(optimizer, { T_max: 95 });
+const scheduler = new WarmupLR(optimizer, baseScheduler, {
+  warmupEpochs: 5,    // 5 epochs of warmup
+  lastEpoch: -1
+});
+
+// Or warmup only (no after scheduler)
+const warmupOnly = new WarmupLR(optimizer, null, {
+  warmupEpochs: 5
+});
+```
+
+**Parameters:**
+- `afterScheduler`: Scheduler to use after warmup (can be null)
+- `warmupEpochs`: Number of warmup epochs
+- `lastEpoch`: Starting epoch (default: -1)
+
+**When to use:** Essential for training large models and transformers. Prevents early instability.
+
+### OneCycleLR
+
+Implements the 1cycle learning rate policy for super-convergence.
+
+```typescript
+import { OneCycleLR } from 'deepbox/optim';
+
+const scheduler = new OneCycleLR(optimizer, {
+  maxLr: 0.1,         // Maximum learning rate
+  totalSteps: 1000,   // Total training steps
+  pctStart: 0.3,      // Percentage of cycle spent increasing LR
+  divFactor: 25,      // Initial LR = maxLr / divFactor
+  finalDivFactor: 1e4, // Final LR = maxLr / finalDivFactor
+  annealStrategy: 'cos', // 'cos' or 'linear'
+  lastEpoch: -1
+});
+```
+
+**Schedule:**
+1. **Increase phase** (0-30% of steps): LR increases from `maxLr/25` to `maxLr`
+2. **Decrease phase** (30-100% of steps): LR decreases to `maxLr/10000`
+
+**Parameters:**
+- `maxLr`: Maximum learning rate
+- `totalSteps`: Total number of training steps
+- `pctStart`: Percentage of cycle for increasing phase (default: 0.3)
+- `divFactor`: Determines initial LR (default: 25)
+- `finalDivFactor`: Determines final LR (default: 1e4)
+- `annealStrategy`: `'cos'` or `'linear'` (default: 'cos')
+- `lastEpoch`: Starting step (default: -1)
+
+**When to use:** Fast training with fewer epochs. Popular for fastai-style training.
+
+## Chaining Schedulers
+
+Some schedulers can be chained using `WarmupLR`:
+
+```typescript
+import { WarmupLR, CosineAnnealingLR } from 'deepbox/optim';
+
+// 5 epochs warmup, then cosine annealing
+const cosineScheduler = new CosineAnnealingLR(optimizer, { T_max: 95 });
+const scheduler = new WarmupLR(optimizer, cosineScheduler, {
+  warmupEpochs: 5
+});
+
+for (let epoch = 0; epoch < 100; epoch++) {
+  train();
+  scheduler.step(); // Handles both warmup and cosine phases
+}
+```
+
+## Monitoring Learning Rates
+
+Track learning rates during training:
+
+```typescript
+for (let epoch = 0; epoch < numEpochs; epoch++) {
+  const currentLr = scheduler.getLastLr()[0];
+  console.log(`Epoch ${epoch}: LR = ${currentLr}`);
+  
+  train();
+  scheduler.step();
+}
+```
+
+## Scheduler Selection Guide
+
+| Scheduler | Best For | Advantages | Notes |
+|-----------|----------|------------|-------|
+| **StepLR** | Simple decay schedules | Easy to understand | Requires knowing decay points |
+| **MultiStepLR** | Precise control | Custom decay schedule | Good for ResNets |
+| **ExponentialLR** | Continuous decay | Smooth reduction | Can decay too fast |
+| **CosineAnnealingLR** | Transformers, modern CNNs | Smooth, no hyperparams to tune | Very popular |
+| **LinearLR** | Warmup phases | Simple linear interpolation | Often used with other schedulers |
+| **ReduceLROnPlateau** | Unpredictable training | Adaptive to metrics | Most robust |
+| **WarmupLR** | Large models, transformers | Prevents early instability | Essential for BERT-style models |
+| **OneCycleLR** | Fast convergence | Super-convergence in fewer epochs | Requires knowing total steps |
+
+## Common Patterns
+
+### Pattern 1: Warmup + Cosine Decay
+
+Popular for transformers:
+
+```typescript
+const cosine = new CosineAnnealingLR(optimizer, { T_max: 95, etaMin: 1e-6 });
+const scheduler = new WarmupLR(optimizer, cosine, { warmupEpochs: 5 });
+```
+
+### Pattern 2: Multi-Step for ResNets
+
+```typescript
+const scheduler = new MultiStepLR(optimizer, {
+  milestones: [30, 60, 90],
+  gamma: 0.1
+});
+```
+
+### Pattern 3: Adaptive with Plateau
+
+```typescript
+const scheduler = new ReduceLROnPlateau(optimizer, {
+  mode: 'min',
+  factor: 0.5,
+  patience: 5
+});
+```
+
+### Pattern 4: One Cycle for Fast Training
+
+```typescript
+const scheduler = new OneCycleLR(optimizer, {
+  maxLr: 0.1,
+  totalSteps: numEpochs * stepsPerEpoch
+});
+```
+
+## Resuming Training
+
+When resuming from a checkpoint, restore the scheduler state using `lastEpoch`:
+
+```typescript
+const checkpoint = loadCheckpoint();
+
+const optimizer = new SGD(model.parameters(), { lr: 0.1 });
+optimizer.loadStateDict(checkpoint.optimizer);
+
+const scheduler = new StepLR(optimizer, {
+  stepSize: 30,
+  gamma: 0.1,
+  lastEpoch: checkpoint.epoch  // Resume from saved epoch
+});
+```
+
+## See Also
+
+- [Optimizers](/optim/optimizers) - Optimization algorithms

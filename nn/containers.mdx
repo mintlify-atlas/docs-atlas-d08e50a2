@@ -1,0 +1,454 @@
+---
+title: "Sequential Container"
+description: "Sequential container for building neural networks by stacking layers in a linear pipeline"
+---
+
+# Sequential Container
+
+The `Sequential` container simplifies model construction by automatically chaining layers together. It's the easiest way to build feedforward neural networks.
+
+## Overview
+
+Sequential executes layers in the order they were added, passing the output of each layer as input to the next. It's perfect for models with a linear flow of data.
+
+## Basic Usage
+
+```ts
+import { Sequential, Linear, ReLU, Dropout } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+// Create a simple feedforward network
+const model = new Sequential(
+  new Linear(784, 256),
+  new ReLU(),
+  new Dropout(0.5),
+  new Linear(256, 10)
+);
+
+// Forward pass
+const input = tensor(new Array(784).fill(0));
+const output = model.forward(input);
+```
+
+## Creating Sequential Models
+
+### Constructor
+
+```ts
+const model = new Sequential(...layers: Module[]);
+```
+
+**Parameters:**
+- `...layers`: Variable number of Module instances to stack
+
+**Throws:**
+- `InvalidParameterError` if no layers provided
+- `DeepboxError` if any layer is undefined
+
+### Example Architectures
+
+**Simple Classifier:**
+
+```ts
+const classifier = new Sequential(
+  new Linear(784, 128),
+  new ReLU(),
+  new Linear(128, 10),
+  new Softmax(-1)
+);
+```
+
+**Deep Network with Dropout:**
+
+```ts
+const deepNet = new Sequential(
+  new Linear(784, 512),
+  new ReLU(),
+  new Dropout(0.5),
+  
+  new Linear(512, 256),
+  new ReLU(),
+  new Dropout(0.5),
+  
+  new Linear(256, 128),
+  new ReLU(),
+  new Dropout(0.3),
+  
+  new Linear(128, 10)
+);
+```
+
+**CNN Feature Extractor:**
+
+```ts
+const cnn = new Sequential(
+  new Conv2d(3, 32, 3, { padding: 1 }),
+  new ReLU(),
+  new MaxPool2d(2),
+  
+  new Conv2d(32, 64, 3, { padding: 1 }),
+  new ReLU(),
+  new MaxPool2d(2),
+  
+  new Conv2d(64, 128, 3, { padding: 1 }),
+  new ReLU(),
+  new MaxPool2d(2)
+);
+```
+
+## Methods
+
+### forward(input: AnyTensor): AnyTensor
+
+Executes the forward pass through all layers sequentially.
+
+```ts
+const input = tensor([[1, 2, 3, 4]]);
+const output = model.forward(input);
+```
+
+**Parameters:**
+- `input`: Input tensor (single tensor required)
+
+**Returns:**
+- Output tensor after passing through all layers
+
+**Throws:**
+- `InvalidParameterError` if not exactly one input provided
+- `InvalidParameterError` if a layer returns multiple tensors
+
+### getLayer(index: number): Module
+
+Access individual layers by index.
+
+```ts
+const model = new Sequential(
+  new Linear(10, 5),
+  new ReLU(),
+  new Linear(5, 2)
+);
+
+const firstLayer = model.getLayer(0); // Linear(10, 5)
+const activation = model.getLayer(1);  // ReLU()
+const lastLayer = model.getLayer(2);   // Linear(5, 2)
+```
+
+**Parameters:**
+- `index`: Zero-based index of layer
+
+**Returns:**
+- The Module at the specified index
+
+**Throws:**
+- `IndexError` if index out of bounds
+
+### length: number
+
+Get the number of layers in the container.
+
+```ts
+const count = model.length; // 3
+```
+
+### Iterator Support
+
+Sequential implements the iterable protocol:
+
+```ts
+// Iterate over all layers
+for (const layer of model) {
+  console.log(layer.toString());
+}
+
+// Convert to array
+const layers = [...model];
+```
+
+## Training Example
+
+```ts
+import { Sequential, Linear, ReLU, Dropout } from 'deepbox/nn';
+import { crossEntropyLoss } from 'deepbox/nn';
+import { Adam } from 'deepbox/optim';
+import { tensor } from 'deepbox/ndarray';
+
+// Create model
+const model = new Sequential(
+  new Linear(784, 256),
+  new ReLU(),
+  new Dropout(0.5),
+  new Linear(256, 128),
+  new ReLU(),
+  new Dropout(0.5),
+  new Linear(128, 10)
+);
+
+// Create optimizer
+const optimizer = new Adam(model.parameters(), { lr: 0.001 });
+
+// Training loop
+model.train();
+for (let epoch = 0; epoch < 50; epoch++) {
+  model.zeroGrad();
+  
+  const predictions = model.forward(xTrain);
+  const loss = crossEntropyLoss(predictions, yTrain);
+  
+  loss.backward();
+  optimizer.step();
+  
+  if (epoch % 10 === 0) {
+    console.log(`Epoch ${epoch}, Loss: ${loss.item()}`);
+  }
+}
+
+// Evaluation
+model.eval();
+const testPredictions = model.forward(xTest);
+const testLoss = crossEntropyLoss(testPredictions, yTest);
+```
+
+## Mixing with Custom Modules
+
+You can combine Sequential with custom Module subclasses:
+
+```ts
+import { Module, Sequential, Linear, ReLU } from 'deepbox/nn';
+
+class CustomBlock extends Module {
+  private block: Sequential;
+
+  constructor(inFeatures: number, outFeatures: number) {
+    super();
+    this.block = new Sequential(
+      new Linear(inFeatures, outFeatures),
+      new ReLU(),
+      new Linear(outFeatures, outFeatures),
+      new ReLU()
+    );
+    this.registerModule('block', this.block);
+  }
+
+  forward(x: Tensor): Tensor {
+    return this.block.forward(x);
+  }
+}
+
+// Use custom block in Sequential
+const model = new Sequential(
+  new CustomBlock(784, 256),
+  new CustomBlock(256, 128),
+  new Linear(128, 10)
+);
+```
+
+## Nested Sequential
+
+You can nest Sequential containers:
+
+```ts
+const encoder = new Sequential(
+  new Linear(784, 512),
+  new ReLU(),
+  new Linear(512, 256)
+);
+
+const decoder = new Sequential(
+  new Linear(256, 512),
+  new ReLU(),
+  new Linear(512, 784)
+);
+
+const autoencoder = new Sequential(
+  encoder,
+  decoder
+);
+```
+
+## Parameter Access
+
+Sequential inherits all Module methods:
+
+```ts
+// Access all parameters
+for (const param of model.parameters()) {
+  console.log(param.shape);
+}
+
+// Named parameters
+for (const [name, param] of model.namedParameters()) {
+  console.log(`${name}: ${param.shape}`);
+}
+// Output:
+// 0.weight: [256, 784]
+// 0.bias: [256]
+// 2.weight: [128, 256]
+// 2.bias: [128]
+// ...
+```
+
+## Model Inspection
+
+```ts
+const model = new Sequential(
+  new Linear(10, 5),
+  new ReLU(),
+  new Linear(5, 2)
+);
+
+// Print model architecture
+console.log(model.toString());
+// Output:
+// Sequential(
+//   (0): Linear(in_features=10, out_features=5, bias=true)
+//   (1): ReLU()
+//   (2): Linear(in_features=5, out_features=2, bias=true)
+// )
+
+// Count parameters
+let totalParams = 0;
+for (const param of model.parameters()) {
+  totalParams += param.size;
+}
+console.log(`Total parameters: ${totalParams}`);
+```
+
+## Saving and Loading
+
+```ts
+// Save model state
+const state = model.stateDict();
+const json = JSON.stringify(state);
+
+// Load model state
+const loadedState = JSON.parse(json);
+model.loadStateDict(loadedState);
+```
+
+## When to Use Sequential
+
+### ✅ Use Sequential when:
+
+- Building feedforward networks
+- Layers form a simple chain
+- No skip connections or branching
+- Quick prototyping
+
+### ❌ Don't use Sequential when:
+
+- You need skip connections (use custom Module)
+- Multiple inputs or outputs
+- Complex branching logic
+- Dynamic computation graphs
+
+## Alternative: Custom Module
+
+For complex architectures, create a custom Module:
+
+```ts
+import { Module, Linear, ReLU } from 'deepbox/nn';
+
+class ResidualBlock extends Module {
+  private conv1: Linear;
+  private conv2: Linear;
+  private relu: ReLU;
+
+  constructor(features: number) {
+    super();
+    this.conv1 = new Linear(features, features);
+    this.conv2 = new Linear(features, features);
+    this.relu = new ReLU();
+    
+    this.registerModule('conv1', this.conv1);
+    this.registerModule('conv2', this.conv2);
+    this.registerModule('relu', this.relu);
+  }
+
+  forward(x: Tensor): Tensor {
+    const identity = x;
+    
+    let out = this.conv1.forward(x);
+    out = this.relu.forward(out);
+    out = this.conv2.forward(out);
+    
+    // Skip connection - not possible with Sequential
+    out = out.add(identity);
+    out = this.relu.forward(out);
+    
+    return out;
+  }
+}
+```
+
+## Complete CNN Example
+
+```ts
+import {
+  Module,
+  Sequential,
+  Conv2d,
+  MaxPool2d,
+  Linear,
+  ReLU,
+  Dropout,
+  Flatten
+} from 'deepbox/nn';
+
+class ImageClassifier extends Module {
+  private features: Sequential;
+  private classifier: Sequential;
+
+  constructor() {
+    super();
+    
+    // Feature extraction layers
+    this.features = new Sequential(
+      new Conv2d(3, 32, 3, { padding: 1 }),
+      new ReLU(),
+      new MaxPool2d(2),
+      
+      new Conv2d(32, 64, 3, { padding: 1 }),
+      new ReLU(),
+      new MaxPool2d(2),
+      
+      new Conv2d(64, 128, 3, { padding: 1 }),
+      new ReLU(),
+      new MaxPool2d(2)
+    );
+    
+    // Classification layers
+    this.classifier = new Sequential(
+      new Linear(128 * 4 * 4, 256),
+      new ReLU(),
+      new Dropout(0.5),
+      new Linear(256, 10)
+    );
+    
+    this.registerModule('features', this.features);
+    this.registerModule('classifier', this.classifier);
+  }
+
+  forward(x: Tensor): Tensor {
+    let out = this.features.forward(x);
+    out = out.reshape([out.shape[0], -1]); // Flatten
+    out = this.classifier.forward(out);
+    return out;
+  }
+}
+```
+
+## Best Practices
+
+1. **Use descriptive variable names** for complex models
+2. **Organize layers logically** (e.g., encoder/decoder)
+3. **Add activation functions** after linear/conv layers
+4. **Include regularization** (Dropout, BatchNorm)
+5. **Document your architecture** with comments
+6. **Test forward pass** with dummy data
+
+## See Also
+
+- [Module Base Class](/nn/module) - Building custom modules
+- [Neural Network Layers](/nn/layers) - Available layer types
+- [Activation Functions](/nn/activations) - Non-linear transformations
+- [Loss Functions](/nn/losses) - Training objectives

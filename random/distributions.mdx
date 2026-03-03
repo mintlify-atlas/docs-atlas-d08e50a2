@@ -1,0 +1,381 @@
+---
+title: Probability Distributions
+description: Random sampling from various probability distributions including uniform, normal, binomial, gamma, beta, and more.
+---
+
+Deepbox provides functions for sampling from common probability distributions. All functions support seeded random number generation for reproducibility.
+
+## Setting Random Seed
+
+Set a global seed for deterministic randomness across all random operations.
+
+```typescript
+import { setSeed, clearSeed } from 'deepbox/random';
+
+// Set seed for reproducibility
+setSeed(42);
+
+// Clear seed to use cryptographic randomness
+clearSeed();
+```
+
+## Continuous Distributions
+
+### uniform
+
+Sample from a uniform distribution over [low, high).
+
+```typescript
+import { uniform, setSeed } from 'deepbox/random';
+
+setSeed(42);
+const sample = uniform(0, 1); // Random value in [0, 1)
+const samples = uniform(0, 10, [100]); // 100 samples in [0, 10)
+```
+
+**Signature:**
+```typescript
+uniform(low?: number, high?: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `low`: Lower bound (inclusive), default: 0
+- `high`: Upper bound (exclusive), default: 1
+- `shape`: Output shape; returns scalar if omitted
+
+---
+
+### normal
+
+Sample from a normal (Gaussian) distribution.
+
+```typescript
+import { normal, setSeed } from 'deepbox/random';
+
+setSeed(42);
+const sample = normal(0, 1); // Standard normal
+const samples = normal(5, 2, [100]); // 100 samples, mean=5, std=2
+```
+
+**Signature:**
+```typescript
+normal(mean?: number, std?: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `mean`: Mean of the distribution, default: 0
+- `std`: Standard deviation, default: 1
+- `shape`: Output shape; returns scalar if omitted
+
+**Method:** Box-Muller transform
+
+---
+
+### exponential
+
+Sample from an exponential distribution.
+
+```typescript
+import { exponential } from 'deepbox/random';
+
+const sample = exponential(1.5); // Rate parameter λ=1.5
+const samples = exponential(1.0, [1000]); // 1000 samples
+```
+
+**Signature:**
+```typescript
+exponential(rate?: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `rate`: Rate parameter λ > 0, default: 1
+- `shape`: Output shape
+
+**Formula:** f(x; λ) = λe^(-λx) for x ≥ 0
+
+---
+
+### gamma
+
+Sample from a gamma distribution.
+
+```typescript
+import { gamma } from 'deepbox/random';
+
+const sample = gamma(2.0, 2.0); // shape=2, scale=2
+const samples = gamma(1.5, 1.0, [100]); // 100 samples
+```
+
+**Signature:**
+```typescript
+gamma(shape: number, scale?: number, outputShape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `shape`: Shape parameter α > 0 (also called k)
+- `scale`: Scale parameter θ > 0, default: 1
+- `outputShape`: Output shape
+
+**Method:** Marsaglia-Tsang for shape > 1/3
+
+---
+
+### beta
+
+Sample from a beta distribution.
+
+```typescript
+import { beta } from 'deepbox/random';
+
+const sample = beta(2.0, 5.0); // α=2, β=5
+const samples = beta(0.5, 0.5, [100]); // 100 samples
+```
+
+**Signature:**
+```typescript
+beta(alpha: number, betaParam: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `alpha`: Shape parameter α > 0
+- `betaParam`: Shape parameter β > 0
+- `shape`: Output shape
+
+**Range:** [0, 1]
+
+**Method:** Ratio of two gamma variates
+
+---
+
+### lognormal
+
+Sample from a log-normal distribution.
+
+```typescript
+import { lognormal } from 'deepbox/random';
+
+const sample = lognormal(0, 1); // μ=0, σ=1
+const samples = lognormal(2, 0.5, [100]); // 100 samples
+```
+
+**Signature:**
+```typescript
+lognormal(mean?: number, std?: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `mean`: Mean of underlying normal, default: 0
+- `std`: Standard deviation of underlying normal, default: 1
+- `shape`: Output shape
+
+---
+
+### cauchy
+
+Sample from a Cauchy distribution.
+
+```typescript
+import { cauchy } from 'deepbox/random';
+
+const sample = cauchy(0, 1); // location=0, scale=1
+const samples = cauchy(5, 2, [100]); // 100 samples
+```
+
+**Signature:**
+```typescript
+cauchy(location?: number, scale?: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `location`: Location parameter x₀, default: 0
+- `scale`: Scale parameter γ > 0, default: 1
+- `shape`: Output shape
+
+---
+
+### laplace
+
+Sample from a Laplace (double exponential) distribution.
+
+```typescript
+import { laplace } from 'deepbox/random';
+
+const sample = laplace(0, 1); // location=0, scale=1
+const samples = laplace(5, 2, [100]); // 100 samples
+```
+
+**Signature:**
+```typescript
+laplace(location?: number, scale?: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `location`: Location parameter μ, default: 0
+- `scale`: Scale parameter b > 0, default: 1
+- `shape`: Output shape
+
+---
+
+### weibull
+
+Sample from a Weibull distribution.
+
+```typescript
+import { weibull } from 'deepbox/random';
+
+const sample = weibull(1.5, 1.0); // shape=1.5, scale=1
+const samples = weibull(2, 3, [100]); // 100 samples
+```
+
+**Signature:**
+```typescript
+weibull(shape: number, scale?: number, outputShape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `shape`: Shape parameter k > 0
+- `scale`: Scale parameter λ > 0, default: 1
+- `outputShape`: Output shape
+
+---
+
+## Discrete Distributions
+
+### binomial
+
+Sample from a binomial distribution.
+
+```typescript
+import { binomial } from 'deepbox/random';
+
+const sample = binomial(10, 0.5); // n=10 trials, p=0.5
+const samples = binomial(20, 0.3, [100]); // 100 samples
+```
+
+**Signature:**
+```typescript
+binomial(n: number, p: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `n`: Number of trials (positive integer)
+- `p`: Probability of success in [0, 1]
+- `shape`: Output shape
+
+**Range:** `{0, 1, 2, ..., n}`
+
+---
+
+### poisson
+
+Sample from a Poisson distribution.
+
+```typescript
+import { poisson } from 'deepbox/random';
+
+const sample = poisson(5.0); // λ=5
+const samples = poisson(2.5, [100]); // 100 samples
+```
+
+**Signature:**
+```typescript
+poisson(lambda: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `lambda`: Rate parameter λ > 0
+- `shape`: Output shape
+
+**Range:** `{0, 1, 2, ...}`
+
+---
+
+### geometric
+
+Sample from a geometric distribution (number of trials until first success).
+
+```typescript
+import { geometric } from 'deepbox/random';
+
+const sample = geometric(0.3); // p=0.3
+const samples = geometric(0.5, [100]); // 100 samples
+```
+
+**Signature:**
+```typescript
+geometric(p: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `p`: Probability of success in (0, 1]
+- `shape`: Output shape
+
+**Range:** `{1, 2, 3, ...}`
+
+---
+
+### negativeBinomial
+
+Sample from a negative binomial distribution.
+
+```typescript
+import { negativeBinomial } from 'deepbox/random';
+
+const sample = negativeBinomial(5, 0.5); // r=5, p=0.5
+const samples = negativeBinomial(3, 0.3, [100]);
+```
+
+**Signature:**
+```typescript
+negativeBinomial(r: number, p: number, shape?: number[]): number | Tensor
+```
+
+**Parameters:**
+- `r`: Number of successes (positive)
+- `p`: Probability of success in (0, 1)
+- `shape`: Output shape
+
+---
+
+## Multivariate Distributions
+
+### multivariateNormal
+
+Sample from a multivariate normal distribution.
+
+```typescript
+import { multivariateNormal, tensor } from 'deepbox';
+
+const mean = tensor([0, 0]);
+const cov = tensor([[1, 0.5], [0.5, 1]]);
+const sample = multivariateNormal(mean, cov); // Single 2D sample
+const samples = multivariateNormal(mean, cov, 100); // 100 samples
+```
+
+**Signature:**
+```typescript
+multivariateNormal(mean: Tensor, cov: Tensor, size?: number): Tensor
+```
+
+**Parameters:**
+- `mean`: Mean vector of shape [d]
+- `cov`: Covariance matrix of shape [d, d]
+- `size`: Number of samples (optional)
+
+**Returns:**
+- Single sample: shape [d]
+- Multiple samples: shape [size, d]
+
+---
+
+## Distribution Properties
+
+| Distribution | Support | Mean | Variance |
+|-------------|---------|------|----------|
+| Uniform(a,b) | [a, b) | (a+b)/2 | (b-a)²/12 |
+| Normal(μ,σ) | (-∞, ∞) | μ | σ² |
+| Exponential(λ) | [0, ∞) | 1/λ | 1/λ² |
+| Gamma(α,θ) | [0, ∞) | αθ | αθ² |
+| Beta(α,β) | [0, 1] | α/(α+β) | αβ/((α+β)²(α+β+1)) |
+| Binomial(n,p) | `{0,...,n}` | np | np(1-p) |
+| Poisson(λ) | `{0,1,2,...}` | λ | λ |

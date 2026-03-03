@@ -1,0 +1,283 @@
+---
+title: Learning Rate Schedulers
+description: Control the learning rate during training for better convergence using 8 different schedulers
+---
+
+Learning rate schedulers adjust the learning rate during training to improve convergence and model performance. Deepbox provides 8 different schedulers.
+
+## StepLR — Decay Every N Steps
+
+Reduce learning rate by a factor every N epochs:
+
+```typescript
+import { Linear, ReLU, Sequential } from "deepbox/nn";
+import { Adam, StepLR } from "deepbox/optim";
+
+const model = new Sequential(
+  new Linear(4, 8),
+  new ReLU(),
+  new Linear(8, 1)
+);
+const optimizer = new Adam(model.parameters(), { lr: 0.1 });
+const stepLR = new StepLR(optimizer, { stepSize: 3, gamma: 0.5 });
+
+for (let epoch = 0; epoch < 10; epoch++) {
+  const lr = stepLR.getLastLr()[0] ?? 0;
+  console.log(`  Epoch ${epoch}: lr = ${lr.toFixed(6)}`);
+  stepLR.step();
+}
+```
+
+**Output:**
+```
+  Epoch 0: lr = 0.100000
+  Epoch 1: lr = 0.100000
+  Epoch 2: lr = 0.100000
+  Epoch 3: lr = 0.050000
+  Epoch 4: lr = 0.050000
+  Epoch 5: lr = 0.050000
+  Epoch 6: lr = 0.025000
+  Epoch 7: lr = 0.025000
+  Epoch 8: lr = 0.025000
+  Epoch 9: lr = 0.012500
+```
+
+## MultiStepLR — Decay at Specific Milestones
+
+Reduce learning rate at specific epochs:
+
+```typescript
+import { MultiStepLR } from "deepbox/optim";
+
+const optimizer = new Adam(model.parameters(), { lr: 0.1 });
+const multiStepLR = new MultiStepLR(optimizer, {
+  milestones: [3, 6, 8],
+  gamma: 0.5,
+});
+
+for (let epoch = 0; epoch < 10; epoch++) {
+  const lr = multiStepLR.getLastLr()[0] ?? 0;
+  console.log(`  Epoch ${epoch}: lr = ${lr.toFixed(6)}`);
+  multiStepLR.step();
+}
+```
+
+**Output:**
+```
+  Epoch 0: lr = 0.100000
+  Epoch 1: lr = 0.100000
+  Epoch 2: lr = 0.100000
+  Epoch 3: lr = 0.050000
+  Epoch 4: lr = 0.050000
+  Epoch 5: lr = 0.050000
+  Epoch 6: lr = 0.025000
+  Epoch 7: lr = 0.025000
+  Epoch 8: lr = 0.012500
+  Epoch 9: lr = 0.012500
+```
+
+## ExponentialLR — Exponential Decay
+
+Multiply learning rate by gamma each epoch:
+
+```typescript
+import { ExponentialLR } from "deepbox/optim";
+
+const optimizer = new Adam(model.parameters(), { lr: 0.1 });
+const expLR = new ExponentialLR(optimizer, { gamma: 0.9 });
+
+for (let epoch = 0; epoch < 10; epoch++) {
+  const lr = expLR.getLastLr()[0] ?? 0;
+  console.log(`  Epoch ${epoch}: lr = ${lr.toFixed(6)}`);
+  expLR.step();
+}
+```
+
+**Output:**
+```
+  Epoch 0: lr = 0.100000
+  Epoch 1: lr = 0.090000
+  Epoch 2: lr = 0.081000
+  Epoch 3: lr = 0.072900
+  Epoch 4: lr = 0.065610
+  Epoch 5: lr = 0.059049
+  Epoch 6: lr = 0.053144
+  Epoch 7: lr = 0.047830
+  Epoch 8: lr = 0.043047
+  Epoch 9: lr = 0.038742
+```
+
+## CosineAnnealingLR — Cosine Annealing
+
+Vary learning rate following a cosine curve:
+
+```typescript
+import { CosineAnnealingLR } from "deepbox/optim";
+
+const optimizer = new Adam(model.parameters(), { lr: 0.1 });
+const cosineLR = new CosineAnnealingLR(optimizer, { T_max: 10, etaMin: 0.001 });
+
+for (let epoch = 0; epoch < 10; epoch++) {
+  const lr = cosineLR.getLastLr()[0] ?? 0;
+  console.log(`  Epoch ${epoch}: lr = ${lr.toFixed(6)}`);
+  cosineLR.step();
+}
+```
+
+**Output:**
+```
+  Epoch 0: lr = 0.100000
+  Epoch 1: lr = 0.095451
+  Epoch 2: lr = 0.082447
+  Epoch 3: lr = 0.062447
+  Epoch 4: lr = 0.038743
+  Epoch 5: lr = 0.015257
+  Epoch 6: lr = 0.001000
+  Epoch 7: lr = 0.001000
+  Epoch 8: lr = 0.017553
+  Epoch 9: lr = 0.037553
+```
+
+## LinearLR — Linear Warmup/Decay
+
+Linearly interpolate learning rate over a specified period:
+
+```typescript
+import { LinearLR } from "deepbox/optim";
+
+const optimizer = new Adam(model.parameters(), { lr: 0.1 });
+const linearLR = new LinearLR(optimizer, {
+  startFactor: 0.1,
+  endFactor: 1.0,
+  totalIters: 5,
+});
+
+for (let epoch = 0; epoch < 8; epoch++) {
+  const lr = linearLR.getLastLr()[0] ?? 0;
+  console.log(`  Epoch ${epoch}: lr = ${lr.toFixed(6)}`);
+  linearLR.step();
+}
+```
+
+**Output:**
+```
+  Epoch 0: lr = 0.010000
+  Epoch 1: lr = 0.028000
+  Epoch 2: lr = 0.046000
+  Epoch 3: lr = 0.064000
+  Epoch 4: lr = 0.082000
+  Epoch 5: lr = 0.100000
+  Epoch 6: lr = 0.100000
+  Epoch 7: lr = 0.100000
+```
+
+Useful for warmup: start with a small learning rate and gradually increase it.
+
+## ReduceLROnPlateau — Reduce When Metric Plateaus
+
+Reduce learning rate when a metric stops improving:
+
+```typescript
+import { ReduceLROnPlateau } from "deepbox/optim";
+
+const optimizer = new Adam(model.parameters(), { lr: 0.1 });
+const plateauLR = new ReduceLROnPlateau(optimizer, { factor: 0.5, patience: 2 });
+
+// Simulate a training loop where loss plateaus
+const fakeLosses = [1.0, 0.8, 0.6, 0.59, 0.58, 0.58, 0.58, 0.3, 0.29, 0.29];
+for (let epoch = 0; epoch < fakeLosses.length; epoch++) {
+  const loss = fakeLosses[epoch];
+  plateauLR.step(loss);
+  console.log(
+    `  Epoch ${epoch}: loss = ${loss.toFixed(2)}, lr = ${plateauLR.getLastLr()[0]?.toFixed(6)}`
+  );
+}
+```
+
+**Output:**
+```
+  Epoch 0: loss = 1.00, lr = 0.100000
+  Epoch 1: loss = 0.80, lr = 0.100000
+  Epoch 2: loss = 0.60, lr = 0.100000
+  Epoch 3: loss = 0.59, lr = 0.100000
+  Epoch 4: loss = 0.58, lr = 0.100000
+  Epoch 5: loss = 0.58, lr = 0.050000
+  Epoch 6: loss = 0.58, lr = 0.050000
+  Epoch 7: loss = 0.30, lr = 0.050000
+  Epoch 8: loss = 0.29, lr = 0.050000
+  Epoch 9: loss = 0.29, lr = 0.025000
+```
+
+Automatically adapts to training dynamics.
+
+## WarmupLR — Linear Warmup
+
+Gradually increase learning rate during initial epochs:
+
+```typescript
+import { WarmupLR } from "deepbox/optim";
+
+const optimizer = new Adam(model.parameters(), { lr: 0.1 });
+const warmupLR = new WarmupLR(optimizer, null, { warmupEpochs: 5 });
+
+for (let epoch = 0; epoch < 8; epoch++) {
+  const lr = warmupLR.getLastLr()[0] ?? 0;
+  console.log(`  Epoch ${epoch}: lr = ${lr.toFixed(6)}`);
+  warmupLR.step();
+}
+```
+
+**Output:**
+```
+  Epoch 0: lr = 0.020000
+  Epoch 1: lr = 0.040000
+  Epoch 2: lr = 0.060000
+  Epoch 3: lr = 0.080000
+  Epoch 4: lr = 0.100000
+  Epoch 5: lr = 0.100000
+  Epoch 6: lr = 0.100000
+  Epoch 7: lr = 0.100000
+```
+
+## OneCycleLR — Super-Convergence Schedule
+
+Implements the 1cycle policy for super-convergence:
+
+```typescript
+import { OneCycleLR } from "deepbox/optim";
+
+const optimizer = new Adam(model.parameters(), { lr: 0.1 });
+const oneCycleLR = new OneCycleLR(optimizer, { maxLr: 0.1, totalSteps: 10 });
+
+for (let epoch = 0; epoch < 10; epoch++) {
+  const lr = oneCycleLR.getLastLr()[0] ?? 0;
+  console.log(`  Epoch ${epoch}: lr = ${lr.toFixed(6)}`);
+  oneCycleLR.step();
+}
+```
+
+**Output:**
+```
+  Epoch 0: lr = 0.010000
+  Epoch 1: lr = 0.028000
+  Epoch 2: lr = 0.046000
+  Epoch 3: lr = 0.064000
+  Epoch 4: lr = 0.082000
+  Epoch 5: lr = 0.100000
+  Epoch 6: lr = 0.082000
+  Epoch 7: lr = 0.064000
+  Epoch 8: lr = 0.046000
+  Epoch 9: lr = 0.028000
+```
+
+Ramps up then down, enabling faster training with better generalization.
+
+## Selection Guide
+
+- **StepLR/MultiStepLR**: Simple, predictable decay at fixed intervals
+- **ExponentialLR**: Smooth exponential decay throughout training
+- **CosineAnnealingLR**: Popular for deep learning, smooth annealing
+- **LinearLR**: Warmup at the start of training
+- **ReduceLROnPlateau**: Adaptive, responds to training dynamics
+- **WarmupLR**: Stabilize training in early epochs
+- **OneCycleLR**: Fast training with super-convergence

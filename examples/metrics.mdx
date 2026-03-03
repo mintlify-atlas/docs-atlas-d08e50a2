@@ -1,0 +1,280 @@
+---
+title: Model Evaluation Metrics
+description: Learn to evaluate models using classification, regression, and clustering metrics
+---
+
+Different tasks require different evaluation metrics. Learn which metrics to use and how to interpret them.
+
+## Overview
+
+Deepbox provides metrics for:
+
+- **Classification**: accuracy, precision, recall, F1-score, confusion matrix
+- **Regression**: R², MSE, RMSE, MAE, MAPE
+- **Clustering**: silhouette score
+
+## Classification Metrics
+
+### Accuracy, Precision, Recall, F1-Score
+
+```typescript
+import { accuracy, precision, recall, f1Score, confusionMatrix } from "deepbox/metrics";
+import { tensor } from "deepbox/ndarray";
+
+const y_true = tensor([1, 0, 1, 1, 0, 1, 0, 0, 1, 1]);
+const y_pred = tensor([1, 0, 1, 0, 0, 1, 0, 1, 1, 1]);
+
+console.log("True labels:", y_true.toString());
+console.log("Predictions:", y_pred.toString());
+
+const acc = accuracy(y_true, y_pred);
+const prec = precision(y_true, y_pred);
+const rec = recall(y_true, y_pred);
+const f1 = f1Score(y_true, y_pred);
+
+console.log(`Accuracy:  ${(Number(acc) * 100).toFixed(2)}%`);
+console.log(`Precision: ${(Number(prec) * 100).toFixed(2)}%`);
+console.log(`Recall:    ${(Number(rec) * 100).toFixed(2)}%`);
+console.log(`F1-Score:  ${(Number(f1) * 100).toFixed(2)}%`);
+```
+
+### Understanding the Metrics
+
+**Accuracy**: Proportion of correct predictions
+```
+Accuracy = (TP + TN) / (TP + TN + FP + FN)
+```
+
+**Precision**: Of predicted positives, how many are actually positive?
+```
+Precision = TP / (TP + FP)
+```
+
+**Recall**: Of actual positives, how many did we catch?
+```
+Recall = TP / (TP + FN)
+```
+
+**F1-Score**: Harmonic mean of precision and recall
+```
+F1 = 2 × (Precision × Recall) / (Precision + Recall)
+```
+
+### Confusion Matrix
+
+Visualize true vs predicted labels:
+
+```typescript
+const cm = confusionMatrix(y_true, y_pred);
+console.log("Confusion Matrix:");
+console.log(cm.toString());
+```
+
+Format:
+```
+[[TN, FP],
+ [FN, TP]]
+```
+
+Where:
+- **TN** (True Negatives): Correctly predicted negative
+- **FP** (False Positives): Incorrectly predicted positive
+- **FN** (False Negatives): Incorrectly predicted negative
+- **TP** (True Positives): Correctly predicted positive
+
+### When to Use Each Metric
+
+**Accuracy**: Balanced datasets where all errors are equally important
+
+**Precision**: When false positives are costly
+- Email spam detection (don't mark important emails as spam)
+- Medical diagnosis (don't falsely diagnose healthy patients)
+
+**Recall**: When false negatives are costly
+- Cancer screening (don't miss sick patients)
+- Fraud detection (don't miss fraudulent transactions)
+
+**F1-Score**: Imbalanced datasets or when you need balance between precision and recall
+
+## Regression Metrics
+
+### R², MSE, RMSE, MAE, MAPE
+
+```typescript
+import { r2Score, mse, rmse, mae, mape } from "deepbox/metrics";
+import { tensor } from "deepbox/ndarray";
+
+const y_true = tensor([3.0, -0.5, 2.0, 7.0, 4.2]);
+const y_pred = tensor([2.5, 0.0, 2.1, 7.8, 4.0]);
+
+console.log("True values:", y_true.toString());
+console.log("Predictions:", y_pred.toString());
+
+const r2 = r2Score(y_true, y_pred);
+const mseVal = mse(y_true, y_pred);
+const rmseVal = rmse(y_true, y_pred);
+const maeVal = mae(y_true, y_pred);
+const mapeVal = mape(y_true, y_pred);
+
+console.log(`R² Score: ${r2.toFixed(4)}`);
+console.log(`MSE:      ${mseVal.toFixed(4)}`);
+console.log(`RMSE:     ${rmseVal.toFixed(4)}`);
+console.log(`MAE:      ${maeVal.toFixed(4)}`);
+console.log(`MAPE:     ${(mapeVal * 100).toFixed(2)}%`);
+```
+
+### Understanding Regression Metrics
+
+**R² Score**: Proportion of variance explained (0-1, higher is better)
+- **1.0**: Perfect predictions
+- **0.5**: Model explains 50% of variance
+- **0.0**: Model as good as predicting mean
+- **Negative**: Model worse than predicting mean
+
+**MSE** (Mean Squared Error): Average of squared errors
+```
+MSE = (1/n) Σ(y_true - y_pred)²
+```
+- Penalizes large errors heavily
+- Not in original units (squared)
+
+**RMSE** (Root Mean Squared Error): Square root of MSE
+```
+RMSE = √MSE
+```
+- In same units as target variable
+- More interpretable than MSE
+
+**MAE** (Mean Absolute Error): Average of absolute errors
+```
+MAE = (1/n) Σ|y_true - y_pred|
+```
+- More robust to outliers than MSE
+- In same units as target
+
+**MAPE** (Mean Absolute Percentage Error): Average of percentage errors
+```
+MAPE = (100/n) Σ|y_true - y_pred| / |y_true|
+```
+- Scale-independent
+- Expressed as percentage
+
+### When to Use Each Metric
+
+**R²**: Understanding model fit and variance explained
+
+**MSE/RMSE**: When large errors should be penalized heavily
+- House price prediction (large errors are very costly)
+- Scientific measurements
+
+**MAE**: When all errors should be weighted equally
+- Robust to outliers
+- More interpretable
+
+**MAPE**: Comparing models across different scales
+- Retail forecasting
+- Financial predictions
+
+## Clustering Metrics
+
+### Silhouette Score
+
+Measure cluster quality:
+
+```typescript
+import { silhouetteScore } from "deepbox/metrics";
+import { tensor } from "deepbox/ndarray";
+
+const X_cluster = tensor([
+  [1, 2],
+  [1.5, 1.8],
+  [5, 8],
+  [8, 8],
+  [1, 0.6],
+  [9, 11],
+]);
+const labels = tensor([0, 0, 1, 1, 0, 1]);
+
+const silhouette = silhouetteScore(X_cluster, labels);
+console.log(`Silhouette Score: ${silhouette.toFixed(4)}`);
+console.log("Range: [-1, 1], higher is better");
+```
+
+### Understanding Silhouette Score
+
+- **+1**: Perfect clustering (points very close to own cluster, far from others)
+- **0**: Overlapping clusters (points on decision boundary)
+- **-1**: Wrong clustering (points closer to other clusters)
+
+**Use when**: Evaluating clustering algorithms (k-means, DBSCAN, etc.)
+
+## Practical Example: Complete Evaluation
+
+```typescript
+import { tensor } from "deepbox/ndarray";
+import { accuracy, precision, recall, f1Score, confusionMatrix } from "deepbox/metrics";
+
+// Binary classification example: spam detection
+const y_true = tensor([0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1]);
+const y_pred = tensor([0, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1]);
+
+// Calculate all metrics
+const acc = accuracy(y_true, y_pred);
+const prec = precision(y_true, y_pred);
+const rec = recall(y_true, y_pred);
+const f1 = f1Score(y_true, y_pred);
+const cm = confusionMatrix(y_true, y_pred);
+
+// Display results
+console.log("=== Spam Detection Model Evaluation ===");
+console.log(`Accuracy:  ${(Number(acc) * 100).toFixed(2)}%`);
+console.log(`Precision: ${(Number(prec) * 100).toFixed(2)}% (of predicted spam, how many are actually spam)`);
+console.log(`Recall:    ${(Number(rec) * 100).toFixed(2)}% (of actual spam, how many did we catch)`);
+console.log(`F1-Score:  ${(Number(f1) * 100).toFixed(2)}%`);
+console.log("\nConfusion Matrix:");
+console.log(cm.toString());
+
+// Interpretation
+if (Number(rec) < 0.8) {
+  console.log("\n⚠️  Low recall: Missing too much spam!");
+}
+if (Number(prec) < 0.8) {
+  console.log("\n⚠️  Low precision: Marking too many legitimate emails as spam!");
+}
+```
+
+## Metric Selection Guide
+
+### Classification
+
+| Scenario | Recommended Metric |
+|----------|-------------------|
+| Balanced classes | Accuracy |
+| Imbalanced classes | F1-Score |
+| False positives costly | Precision |
+| False negatives costly | Recall |
+| Need full picture | Confusion Matrix |
+
+### Regression
+
+| Scenario | Recommended Metric |
+|----------|-------------------|
+| Variance explained | R² |
+| Penalize large errors | RMSE |
+| Robust to outliers | MAE |
+| Compare different scales | MAPE |
+| Interpretability | MAE or RMSE |
+
+## Best Practices
+
+1. **Use multiple metrics** for comprehensive evaluation
+2. **Consider the business context** when choosing metrics
+3. **Report confidence intervals** for metrics (via cross-validation)
+4. **Visualize** confusion matrices and error distributions
+5. **Compare to baselines** (random classifier, mean predictor)
+
+## Next Steps
+
+- Use [cross-validation](/examples/cross-validation) for robust metric estimation
+- Visualize results with [plotting](/examples/plotting)
+- Analyze errors with [statistics](/examples/statistics)

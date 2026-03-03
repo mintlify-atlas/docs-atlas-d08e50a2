@@ -1,0 +1,109 @@
+---
+title: Naive Bayes
+description: API reference for Naive Bayes classifiers
+---
+
+## GaussianNB
+
+Gaussian Naive Bayes classifier.
+
+Implements the Gaussian Naive Bayes algorithm for classification. Assumes features follow a Gaussian (normal) distribution.
+
+### Algorithm
+
+1. Calculate mean and variance for each feature per class
+2. For prediction, calculate likelihood using Gaussian PDF
+3. Apply Bayes' theorem to get posterior probabilities
+4. Predict class with highest posterior probability
+
+**Time Complexity**:
+- Training: O(n * d) where n=samples, d=features
+- Prediction: O(k * d) per sample where k=classes
+
+### Constructor
+
+```typescript
+new GaussianNB(options?: {
+  varSmoothing?: number;
+})
+```
+
+<ParamField path="options.varSmoothing" type="number" default="1e-9">
+  Portion of largest variance added to variances for numerical stability. Must be finite and >= 0.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit Gaussian Naive Bayes classifier from the training set.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target class labels of shape (n_samples,)
+</ParamField>
+
+Computes per-class mean, variance, and prior probabilities.
+
+#### predict()
+
+Predict class labels for samples.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+Returns predicted class labels of shape (n_samples,)
+
+#### predictProba()
+
+Predict class probabilities for samples.
+
+```typescript
+predictProba(X: Tensor): Tensor
+```
+
+Uses Bayes' theorem with Gaussian class-conditional likelihoods.
+
+Returns class probability matrix of shape (n_samples, n_classes)
+
+#### score()
+
+Return the mean accuracy on test data.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Properties
+
+- `classes`: Unique class labels discovered during fitting
+
+### Example
+
+```typescript
+import { GaussianNB } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [2, 3], [3, 4], [4, 5]]);
+const y = tensor([0, 0, 1, 1]);
+
+const nb = new GaussianNB();
+nb.fit(X, y);
+
+const predictions = nb.predict(tensor([[2.5, 3.5]]));
+const probabilities = nb.predictProba(tensor([[2.5, 3.5]]));
+```
+
+### Notes
+
+- If `varSmoothing=0` and a feature has zero variance in a class, a `DataValidationError` will be thrown
+- The Gaussian assumption may not hold for all datasets
+- Works best when features are continuous and approximately normally distributed

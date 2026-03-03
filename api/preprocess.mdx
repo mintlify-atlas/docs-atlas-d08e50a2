@@ -1,0 +1,726 @@
+---
+title: 'Preprocessing API'
+description: 'Data preprocessing classes for scaling, encoding, and splitting'
+---
+
+## Scalers
+
+### StandardScaler
+
+```typescript
+class StandardScaler
+```
+
+Standardize features by removing mean and scaling to unit variance.
+
+**Formula**: z = (x - μ) / σ
+
+#### Constructor
+
+```typescript
+new StandardScaler(options?: {
+  withMean?: boolean;
+  withStd?: boolean;
+  copy?: boolean;
+})
+```
+
+<ParamField path="options.withMean" type="boolean" default={true}>
+  Center data before scaling
+</ParamField>
+
+<ParamField path="options.withStd" type="boolean" default={true}>
+  Scale data to unit variance
+</ParamField>
+
+<ParamField path="options.copy" type="boolean" default={true}>
+  Accepted for API parity; transforms are always out-of-place
+</ParamField>
+
+#### Methods
+
+**fit(X: Tensor): this**
+
+Fit the scaler to training data.
+
+**transform(X: Tensor): Tensor**
+
+Transform data using fitted parameters.
+
+**fitTransform(X: Tensor): Tensor**
+
+Fit and transform in one step.
+
+**inverseTransform(X: Tensor): Tensor**
+
+Reverse the transformation.
+
+#### Attributes
+
+- `mean_`: Mean of each feature (if `withMean=true`)
+- `scale_`: Standard deviation of each feature (if `withStd=true`)
+
+---
+
+### MinMaxScaler
+
+```typescript
+class MinMaxScaler
+```
+
+Scale features to a range [min, max].
+
+**Formula**: X_scaled = (X - X.min) / (X.max - X.min) * (max - min) + min
+
+#### Constructor
+
+```typescript
+new MinMaxScaler(options?: {
+  featureRange?: [number, number];
+  clip?: boolean;
+  copy?: boolean;
+})
+```
+
+<ParamField path="options.featureRange" type="[number, number]" default="[0, 1]">
+  Desired feature range [min, max]
+</ParamField>
+
+<ParamField path="options.clip" type="boolean" default={false}>
+  Clip transformed values to featureRange
+</ParamField>
+
+<ParamField path="options.copy" type="boolean" default={true}>
+  Accepted for API parity; transforms are always out-of-place
+</ParamField>
+
+#### Methods
+
+**fit(X: Tensor): this**
+
+**transform(X: Tensor): Tensor**
+
+**fitTransform(X: Tensor): Tensor**
+
+**inverseTransform(X: Tensor): Tensor**
+
+---
+
+### MaxAbsScaler
+
+```typescript
+class MaxAbsScaler
+```
+
+Scale features by maximum absolute value. Scales to range [-1, 1]. Suitable for data that is already centered at zero.
+
+#### Constructor
+
+```typescript
+new MaxAbsScaler(options?: {
+  copy?: boolean;
+})
+```
+
+#### Methods
+
+**fit(X: Tensor): this**
+
+**transform(X: Tensor): Tensor**
+
+**fitTransform(X: Tensor): Tensor**
+
+**inverseTransform(X: Tensor): Tensor**
+
+---
+
+### RobustScaler
+
+```typescript
+class RobustScaler
+```
+
+Robust scaler using median and IQR. Robust to outliers.
+
+#### Constructor
+
+```typescript
+new RobustScaler(options?: {
+  withCentering?: boolean;
+  withScaling?: boolean;
+  quantileRange?: [number, number];
+  unitVariance?: boolean;
+  copy?: boolean;
+})
+```
+
+<ParamField path="options.withCentering" type="boolean" default={true}>
+  Center data using median
+</ParamField>
+
+<ParamField path="options.withScaling" type="boolean" default={true}>
+  Scale data using IQR
+</ParamField>
+
+<ParamField path="options.quantileRange" type="[number, number]" default="[25, 75]">
+  Quantile range for IQR as percentiles
+</ParamField>
+
+<ParamField path="options.unitVariance" type="boolean" default={false}>
+  Scale so that features have unit variance under normality
+</ParamField>
+
+<ParamField path="options.copy" type="boolean" default={true}>
+  Accepted for API parity; transforms are always out-of-place
+</ParamField>
+
+#### Methods
+
+**fit(X: Tensor): this**
+
+**transform(X: Tensor): Tensor**
+
+**fitTransform(X: Tensor): Tensor**
+
+**inverseTransform(X: Tensor): Tensor**
+
+---
+
+### Normalizer
+
+```typescript
+class Normalizer
+```
+
+Normalize samples to unit norm. Scales each sample (row) to have unit norm.
+
+#### Constructor
+
+```typescript
+new Normalizer(options?: {
+  norm?: "l1" | "l2" | "max";
+  copy?: boolean;
+})
+```
+
+<ParamField path="options.norm" type="'l1' | 'l2' | 'max'" default="l2">
+  Norm to use
+</ParamField>
+
+<ParamField path="options.copy" type="boolean" default={true}>
+  Accepted for API parity; transforms are always out-of-place
+</ParamField>
+
+#### Methods
+
+**fit(X: Tensor): this**
+
+**transform(X: Tensor): Tensor**
+
+**fitTransform(X: Tensor): Tensor**
+
+---
+
+### QuantileTransformer
+
+```typescript
+class QuantileTransformer
+```
+
+Transform features using quantiles. Maps to uniform or normal distribution.
+
+#### Constructor
+
+```typescript
+new QuantileTransformer(options?: {
+  nQuantiles?: number;
+  outputDistribution?: "uniform" | "normal";
+  subsample?: number;
+  randomState?: number;
+  copy?: boolean;
+})
+```
+
+<ParamField path="options.nQuantiles" type="number" default={1000}>
+  Number of quantiles to use
+</ParamField>
+
+<ParamField path="options.outputDistribution" type="'uniform' | 'normal'" default="uniform">
+  Output distribution
+</ParamField>
+
+<ParamField path="options.subsample" type="number">
+  Subsample size for quantile estimation (default: use all samples)
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Seed for subsampling reproducibility
+</ParamField>
+
+<ParamField path="options.copy" type="boolean" default={true}>
+  Accepted for API parity; transforms are always out-of-place
+</ParamField>
+
+#### Methods
+
+**fit(X: Tensor): this**
+
+**transform(X: Tensor): Tensor**
+
+**fitTransform(X: Tensor): Tensor**
+
+**inverseTransform(X: Tensor): Tensor**
+
+---
+
+### PowerTransformer
+
+```typescript
+class PowerTransformer
+```
+
+Apply power transform to make data more Gaussian-like. Supports Box-Cox and Yeo-Johnson transforms.
+
+#### Constructor
+
+```typescript
+new PowerTransformer(options?: {
+  method?: "box-cox" | "yeo-johnson";
+  standardize?: boolean;
+  copy?: boolean;
+})
+```
+
+<ParamField path="options.method" type="'box-cox' | 'yeo-johnson'" default="yeo-johnson">
+  Transformation method
+</ParamField>
+
+<ParamField path="options.standardize" type="boolean" default={false}>
+  Whether to standardize transformed features
+</ParamField>
+
+<ParamField path="options.copy" type="boolean" default={true}>
+  Accepted for API parity; transforms are always out-of-place
+</ParamField>
+
+#### Methods
+
+**fit(X: Tensor): this**
+
+**transform(X: Tensor): Tensor**
+
+**fitTransform(X: Tensor): Tensor**
+
+**inverseTransform(X: Tensor): Tensor**
+
+---
+
+## Encoders
+
+### LabelEncoder
+
+```typescript
+class LabelEncoder
+```
+
+Encode target labels with value between 0 and n_classes-1.
+
+#### Methods
+
+**fit(y: Tensor | Array): this**
+
+Fit label encoder to a set of labels.
+
+**transform(y: Tensor | Array): Tensor**
+
+Transform labels to normalized encoding.
+
+**fitTransform(y: Tensor | Array): Tensor**
+
+Fit and transform in one step.
+
+**inverseTransform(y: Tensor | Array): Tensor**
+
+Transform integer labels back to original encoding.
+
+---
+
+### OneHotEncoder
+
+```typescript
+class OneHotEncoder
+```
+
+Encode categorical features as one-hot numeric array.
+
+#### Constructor
+
+```typescript
+new OneHotEncoder(options?: {
+  sparse?: boolean;
+  sparseOutput?: boolean;
+  handleUnknown?: "error" | "ignore";
+  drop?: "first" | "if_binary" | null;
+  categories?: "auto" | Category[][];
+})
+```
+
+<ParamField path="options.sparse" type="boolean" default={false}>
+  If true, returns CSRMatrix; if false, returns dense Tensor
+</ParamField>
+
+<ParamField path="options.sparseOutput" type="boolean" default={false}>
+  Alias for sparse
+</ParamField>
+
+<ParamField path="options.handleUnknown" type="'error' | 'ignore'" default="error">
+  How to handle unknown categories
+</ParamField>
+
+<ParamField path="options.drop" type="'first' | 'if_binary' | null" default={null}>
+  If set, drops the first or binary category per feature
+</ParamField>
+
+<ParamField path="options.categories" type="'auto' | Category[][]" default="auto">
+  "auto" or explicit category list per feature
+</ParamField>
+
+#### Methods
+
+**fit(X: Tensor | Array[][]): this**
+
+**transform(X: Tensor | Array[][]): Tensor | CSRMatrix**
+
+**fitTransform(X: Tensor | Array[][]): Tensor | CSRMatrix**
+
+**inverseTransform(X: Tensor | CSRMatrix): Tensor**
+
+---
+
+### OrdinalEncoder
+
+```typescript
+class OrdinalEncoder
+```
+
+Encode categorical features as integer array.
+
+#### Constructor
+
+```typescript
+new OrdinalEncoder(options?: {
+  handleUnknown?: "error" | "useEncodedValue";
+  unknownValue?: number;
+  categories?: "auto" | Category[][];
+})
+```
+
+<ParamField path="options.handleUnknown" type="'error' | 'useEncodedValue'" default="error">
+  How to handle unknown categories
+</ParamField>
+
+<ParamField path="options.unknownValue" type="number" default={-1}>
+  Encoded value for unknown categories when handleUnknown="useEncodedValue"
+</ParamField>
+
+<ParamField path="options.categories" type="'auto' | Category[][]" default="auto">
+  "auto" or explicit categories per feature
+</ParamField>
+
+#### Methods
+
+**fit(X: Tensor | Array[][]): this**
+
+**transform(X: Tensor | Array[][]): Tensor**
+
+**fitTransform(X: Tensor | Array[][]): Tensor**
+
+**inverseTransform(X: Tensor | Array[][]): Tensor**
+
+---
+
+### LabelBinarizer
+
+```typescript
+class LabelBinarizer
+```
+
+Binarize labels in a one-vs-all fashion.
+
+#### Constructor
+
+```typescript
+new LabelBinarizer(options?: {
+  posLabel?: number;
+  negLabel?: number;
+  sparse?: boolean;
+  sparseOutput?: boolean;
+})
+```
+
+<ParamField path="options.posLabel" type="number" default={1}>
+  Value for positive class
+</ParamField>
+
+<ParamField path="options.negLabel" type="number" default={0}>
+  Value for negative class
+</ParamField>
+
+<ParamField path="options.sparse" type="boolean" default={false}>
+  If true, returns CSRMatrix
+</ParamField>
+
+<ParamField path="options.sparseOutput" type="boolean" default={false}>
+  Alias for sparse
+</ParamField>
+
+#### Methods
+
+**fit(y: Tensor | Array): this**
+
+**transform(y: Tensor | Array): Tensor | CSRMatrix**
+
+**fitTransform(y: Tensor | Array): Tensor | CSRMatrix**
+
+**inverseTransform(y: Tensor | Array): Tensor**
+
+---
+
+### MultiLabelBinarizer
+
+```typescript
+class MultiLabelBinarizer
+```
+
+Transform between iterable of iterables and multilabel format.
+
+#### Constructor
+
+```typescript
+new MultiLabelBinarizer(options?: {
+  classes?: Category[];
+  sparse?: boolean;
+  sparseOutput?: boolean;
+})
+```
+
+<ParamField path="options.classes" type="Category[]">
+  Explicit list of classes (optional)
+</ParamField>
+
+<ParamField path="options.sparse" type="boolean" default={false}>
+  If true, returns CSRMatrix
+</ParamField>
+
+<ParamField path="options.sparseOutput" type="boolean" default={false}>
+  Alias for sparse
+</ParamField>
+
+#### Methods
+
+**fit(y: Category[][]): this**
+
+**transform(y: Category[][]): Tensor | CSRMatrix**
+
+**fitTransform(y: Category[][]): Tensor | CSRMatrix**
+
+**inverseTransform(y: Tensor | CSRMatrix): Category[][]**
+
+---
+
+## Data Splitting
+
+### trainTestSplit
+
+```typescript
+function trainTestSplit(
+  X: Tensor,
+  y?: Tensor,
+  options?: {
+    testSize?: number;
+    trainSize?: number;
+    randomState?: number;
+    shuffle?: boolean;
+    stratify?: Tensor;
+  }
+): Tensor[]
+```
+
+Split arrays into random train and test subsets.
+
+<ParamField path="X" type="Tensor" required>
+  Feature matrix (2D tensor)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Optional target labels (1D tensor)
+</ParamField>
+
+<ParamField path="options.testSize" type="number">
+  Proportion or absolute number of test samples
+</ParamField>
+
+<ParamField path="options.trainSize" type="number">
+  Proportion or absolute number of train samples
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Random seed
+</ParamField>
+
+<ParamField path="options.shuffle" type="boolean" default={true}>
+  Whether to shuffle data before splitting
+</ParamField>
+
+<ParamField path="options.stratify" type="Tensor">
+  If not undefined, data is split in stratified fashion using this as class labels
+</ParamField>
+
+<ResponseField name="return" type="Tensor[]">
+  Array of [X_train, X_test] or [X_train, X_test, y_train, y_test] if y is provided
+</ResponseField>
+
+---
+
+### SplitResult
+
+```typescript
+type SplitResult = {
+  readonly trainIndex: number[];
+  readonly testIndex: number[];
+}
+```
+
+---
+
+### KFold
+
+```typescript
+class KFold
+```
+
+K-Folds cross-validator.
+
+#### Constructor
+
+```typescript
+new KFold(options?: {
+  nSplits?: number;
+  shuffle?: boolean;
+  randomState?: number;
+})
+```
+
+<ParamField path="options.nSplits" type="number" default={5}>
+  Number of folds
+</ParamField>
+
+<ParamField path="options.shuffle" type="boolean" default={false}>
+  Whether to shuffle data before splitting
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Random seed
+</ParamField>
+
+#### Methods
+
+**split(X: Tensor): SplitResult[]**
+
+Generate train/test indices.
+
+**getNSplits(): number**
+
+Returns the number of splits.
+
+---
+
+### StratifiedKFold
+
+```typescript
+class StratifiedKFold
+```
+
+Stratified K-Folds cross-validator. Preserves class distribution.
+
+#### Constructor
+
+```typescript
+new StratifiedKFold(options?: {
+  nSplits?: number;
+  shuffle?: boolean;
+  randomState?: number;
+})
+```
+
+#### Methods
+
+**split(X: Tensor, y: Tensor): SplitResult[]**
+
+**getNSplits(): number**
+
+---
+
+### GroupKFold
+
+```typescript
+class GroupKFold
+```
+
+Group K-Fold cross-validator. Ensures same group is not in both train and test.
+
+#### Constructor
+
+```typescript
+new GroupKFold(options?: {
+  nSplits?: number;
+})
+```
+
+#### Methods
+
+**split(X: Tensor, y: Tensor | undefined, groups: Tensor): SplitResult[]**
+
+**getNSplits(): number**
+
+---
+
+### LeaveOneOut
+
+```typescript
+class LeaveOneOut
+```
+
+Leave-One-Out cross-validator.
+
+#### Methods
+
+**split(X: Tensor): SplitResult[]**
+
+**getNSplits(X: Tensor): number**
+
+---
+
+### LeavePOut
+
+```typescript
+class LeavePOut
+```
+
+Leave-P-Out cross-validator.
+
+#### Constructor
+
+```typescript
+new LeavePOut(p: number)
+```
+
+<ParamField path="p" type="number" required>
+  Number of samples to leave out in each test set
+</ParamField>
+
+#### Methods
+
+**split(X: Tensor): SplitResult[]**
+
+**getNSplits(X: Tensor): number**

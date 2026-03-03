@@ -1,0 +1,780 @@
+---
+title: DataFrame API
+description: Complete API reference for Deepbox DataFrame and Series classes
+---
+
+Two-dimensional tabular data structures with labeled columns and rows.
+
+## DataFrame
+
+Two-dimensional, size-mutable, potentially heterogeneous tabular data.
+
+### Constructor
+
+```typescript
+new DataFrame(data: DataFrameData, options?: DataFrameOptions)
+```
+
+<ParamField path="data" type="DataFrameData">
+  Object mapping column names to arrays of values. All arrays must have the same length.
+</ParamField>
+
+<ParamField path="options" type="DataFrameOptions">
+  Configuration options:
+  - `columns`: Custom column order (defaults to Object.keys(data))
+  - `index`: Custom row labels (defaults to 0, 1, 2, ...)
+  - `copy`: Whether to copy data (default: true)
+</ParamField>
+
+### Properties
+
+#### shape
+
+```typescript
+get shape(): [number, number]
+```
+
+Get the dimensions of the DataFrame.
+
+<ResponseField name="return" type="[number, number]">
+  Tuple of [rows, columns]
+</ResponseField>
+
+#### columns
+
+```typescript
+get columns(): string[]
+```
+
+Get the column names.
+
+<ResponseField name="return" type="string[]">
+  Array of column names (copy)
+</ResponseField>
+
+#### index
+
+```typescript
+get index(): (string | number)[]
+```
+
+Get the row index labels.
+
+<ResponseField name="return" type="(string | number)[]">
+  Array of index labels (copy)
+</ResponseField>
+
+### Selection Methods
+
+#### get
+
+```typescript
+get(column: string): Series<unknown>
+get<T>(column: string, guard: (value: unknown) => value is T): Series<T>
+```
+
+Get a column as a Series.
+
+<ParamField path="column" type="string">
+  Column name to retrieve
+</ParamField>
+
+<ParamField path="guard" type="(value: unknown) => value is T">
+  Optional type guard for validation
+</ParamField>
+
+<ResponseField name="return" type="Series<unknown> | Series<T>">
+  Series containing the column data
+</ResponseField>
+
+#### loc
+
+```typescript
+loc(row: string | number): Record<string, unknown>
+```
+
+Access a row by label (label-based indexing).
+
+<ParamField path="row" type="string | number">
+  The index label of the row
+</ParamField>
+
+<ResponseField name="return" type="Record<string, unknown>">
+  Object mapping column names to values for that row
+</ResponseField>
+
+#### iloc
+
+```typescript
+iloc(position: number): Record<string, unknown>
+```
+
+Access a row by integer position (position-based indexing).
+
+<ParamField path="position" type="number">
+  The integer position (0-based)
+</ParamField>
+
+<ResponseField name="return" type="Record<string, unknown>">
+  Object mapping column names to values for that row
+</ResponseField>
+
+#### head
+
+```typescript
+head(n?: number): DataFrame
+```
+
+Return the first n rows.
+
+<ParamField path="n" type="number" default="5">
+  Number of rows to return
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame with first n rows
+</ResponseField>
+
+#### tail
+
+```typescript
+tail(n?: number): DataFrame
+```
+
+Return the last n rows.
+
+<ParamField path="n" type="number" default="5">
+  Number of rows to return
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame with last n rows
+</ResponseField>
+
+### Filtering and Selection
+
+#### filter
+
+```typescript
+filter(predicate: (row: Record<string, any>) => boolean): DataFrame
+```
+
+Filter rows based on a boolean predicate function.
+
+<ParamField path="predicate" type="(row: Record<string, any>) => boolean">
+  Function that returns true for rows to keep
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame with filtered rows
+</ResponseField>
+
+#### select
+
+```typescript
+select(columns: string[]): DataFrame
+```
+
+Select a subset of columns.
+
+<ParamField path="columns" type="string[]">
+  Array of column names to select
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame with only specified columns
+</ResponseField>
+
+#### drop
+
+```typescript
+drop(columns: string[]): DataFrame
+```
+
+Drop (remove) specified columns.
+
+<ParamField path="columns" type="string[]">
+  Array of column names to drop
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame without the dropped columns
+</ResponseField>
+
+### Sorting and Grouping
+
+#### sort
+
+```typescript
+sort(by: string | string[], ascending?: boolean): DataFrame
+```
+
+Sort DataFrame by one or more columns.
+
+<ParamField path="by" type="string | string[]">
+  Column name or array of column names to sort by
+</ParamField>
+
+<ParamField path="ascending" type="boolean" default="true">
+  Sort in ascending order
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New sorted DataFrame
+</ResponseField>
+
+#### groupBy
+
+```typescript
+groupBy(by: string | string[]): DataFrameGroupBy
+```
+
+Group DataFrame by one or more columns.
+
+<ParamField path="by" type="string | string[]">
+  Column name or array of column names to group by
+</ParamField>
+
+<ResponseField name="return" type="DataFrameGroupBy">
+  DataFrameGroupBy object for aggregation operations
+</ResponseField>
+
+### Joining and Merging
+
+#### join
+
+```typescript
+join(
+  other: DataFrame,
+  on: string,
+  how?: 'inner' | 'left' | 'right' | 'outer'
+): DataFrame
+```
+
+Join with another DataFrame using SQL-style join.
+
+<ParamField path="other" type="DataFrame">
+  DataFrame to join with
+</ParamField>
+
+<ParamField path="on" type="string">
+  Column name to join on (must exist in both DataFrames)
+</ParamField>
+
+<ParamField path="how" type="'inner' | 'left' | 'right' | 'outer'" default="'inner'">
+  Type of join operation:
+  - `'inner'`: Only rows with matching keys in both DataFrames
+  - `'left'`: All rows from left, matched rows from right
+  - `'right'`: All rows from right, matched rows from left
+  - `'outer'`: All rows from both DataFrames
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame with joined data
+</ResponseField>
+
+#### merge
+
+```typescript
+merge(
+  other: DataFrame,
+  options?: {
+    readonly on?: string;
+    readonly left_on?: string;
+    readonly right_on?: string;
+    readonly how?: 'inner' | 'left' | 'right' | 'outer';
+    readonly suffixes?: readonly [string, string];
+  }
+): DataFrame
+```
+
+Merge with another DataFrame. More flexible than `join()` - supports different column names for join keys.
+
+<ParamField path="other" type="DataFrame">
+  DataFrame to merge with
+</ParamField>
+
+<ParamField path="options" type="object">
+  Merge configuration:
+  - `on`: Column name to join on (must exist in both DataFrames)
+  - `left_on`: Column name in left DataFrame
+  - `right_on`: Column name in right DataFrame
+  - `how`: Join type ('inner', 'left', 'right', 'outer')
+  - `suffixes`: Suffix for duplicate column names (default: ['_x', '_y'])
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame with merged data
+</ResponseField>
+
+#### concat
+
+```typescript
+concat(other: DataFrame, axis?: Axis): DataFrame
+```
+
+Concatenate with another DataFrame.
+
+<ParamField path="other" type="DataFrame">
+  DataFrame to concatenate
+</ParamField>
+
+<ParamField path="axis" type="Axis" default="0">
+  Axis to concatenate along:
+  - `0`, `"rows"`, or `"index"`: Stack vertically (append rows)
+  - `1` or `"columns"`: Stack horizontally (append columns)
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  Concatenated DataFrame
+</ResponseField>
+
+### Missing Data
+
+#### fillna
+
+```typescript
+fillna(value: unknown): DataFrame
+```
+
+Fill missing values (null or undefined) with a specified value.
+
+<ParamField path="value" type="unknown">
+  Value to use for filling missing values
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame with missing values filled
+</ResponseField>
+
+#### dropna
+
+```typescript
+dropna(): DataFrame
+```
+
+Drop rows that contain any missing values (null or undefined).
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame with rows containing missing values removed
+</ResponseField>
+
+### Statistics
+
+#### describe
+
+```typescript
+describe(): DataFrame
+```
+
+Generate descriptive statistics. Computes count, mean, std, min, 25%, 50%, 75%, max for numeric columns.
+
+<ResponseField name="return" type="DataFrame">
+  DataFrame with statistics
+</ResponseField>
+
+#### corr
+
+```typescript
+corr(): DataFrame
+```
+
+Compute correlation matrix. Uses pairwise complete observations.
+
+<ResponseField name="return" type="DataFrame">
+  DataFrame containing pairwise correlations
+</ResponseField>
+
+#### cov
+
+```typescript
+cov(): DataFrame
+```
+
+Compute covariance matrix. Uses pairwise complete observations.
+
+<ResponseField name="return" type="DataFrame">
+  DataFrame containing pairwise covariances
+</ResponseField>
+
+### Transformation
+
+#### apply
+
+```typescript
+apply<U = unknown>(
+  fn: (series: Series<unknown>) => Series<U>,
+  axis?: Axis
+): DataFrame
+```
+
+Apply a function along an axis of the DataFrame.
+
+<ParamField path="fn" type="(series: Series<unknown>) => Series<U>">
+  Function to apply to each Series
+</ParamField>
+
+<ParamField path="axis" type="Axis" default="0">
+  Axis to apply along (0=columns, 1=rows)
+</ParamField>
+
+<ResponseField name="return" type="DataFrame">
+  New DataFrame with function applied
+</ResponseField>
+
+## Series
+
+One-dimensional labeled array capable of holding any data type.
+
+### Constructor
+
+```typescript
+new Series<T>(data: T[], options?: SeriesOptions)
+```
+
+<ParamField path="data" type="T[]">
+  Array of values to store in the Series
+</ParamField>
+
+<ParamField path="options" type="SeriesOptions">
+  Configuration options:
+  - `index`: Custom index labels (defaults to 0, 1, 2, ...)
+  - `name`: Optional name for the Series
+  - `copy`: Whether to copy data (default: true)
+</ParamField>
+
+### Properties
+
+#### data
+
+```typescript
+get data(): readonly T[]
+```
+
+Get the underlying data array.
+
+<ResponseField name="return" type="readonly T[]">
+  Read-only view of the data array
+</ResponseField>
+
+#### index
+
+```typescript
+get index(): readonly (string | number)[]
+```
+
+Get the index labels.
+
+<ResponseField name="return" type="readonly (string | number)[]">
+  Read-only view of the index array
+</ResponseField>
+
+#### name
+
+```typescript
+get name(): string | undefined
+```
+
+Get the Series name.
+
+<ResponseField name="return" type="string | undefined">
+  The name of this Series, or undefined if not set
+</ResponseField>
+
+#### length
+
+```typescript
+get length(): number
+```
+
+Get the number of elements in the Series.
+
+<ResponseField name="return" type="number">
+  Length of the Series
+</ResponseField>
+
+### Selection Methods
+
+#### get
+
+```typescript
+get(label: number | string): T | undefined
+```
+
+Get a value by label.
+
+<ParamField path="label" type="number | string">
+  The index label to look up
+</ParamField>
+
+<ResponseField name="return" type="T | undefined">
+  The value at that label, or undefined if not found
+</ResponseField>
+
+#### loc
+
+```typescript
+loc(label: string | number): T | undefined
+```
+
+Access a value by label (label-based indexing).
+
+<ParamField path="label" type="string | number">
+  The index label to look up
+</ParamField>
+
+<ResponseField name="return" type="T | undefined">
+  The value at that label, or undefined if not found
+</ResponseField>
+
+#### iloc
+
+```typescript
+iloc(position: number): T | undefined
+```
+
+Access a value by integer position (position-based indexing).
+
+<ParamField path="position" type="number">
+  The integer position (0-based)
+</ParamField>
+
+<ResponseField name="return" type="T | undefined">
+  The value at that position, or undefined if out of bounds
+</ResponseField>
+
+#### head
+
+```typescript
+head(n?: number): Series<T>
+```
+
+Return the first n elements.
+
+<ParamField path="n" type="number" default="5">
+  Number of elements to return
+</ParamField>
+
+<ResponseField name="return" type="Series<T>">
+  New Series with the first n elements
+</ResponseField>
+
+#### tail
+
+```typescript
+tail(n?: number): Series<T>
+```
+
+Return the last n elements.
+
+<ParamField path="n" type="number" default="5">
+  Number of elements to return
+</ParamField>
+
+<ResponseField name="return" type="Series<T>">
+  New Series with the last n elements
+</ResponseField>
+
+### Filtering and Transformation
+
+#### filter
+
+```typescript
+filter(predicate: (value: T, index: number) => boolean): Series<T>
+```
+
+Filter Series by a boolean predicate function.
+
+<ParamField path="predicate" type="(value: T, index: number) => boolean">
+  Function that returns true for elements to keep
+</ParamField>
+
+<ResponseField name="return" type="Series<T>">
+  New Series with only elements that passed the predicate
+</ResponseField>
+
+#### map
+
+```typescript
+map<U>(fn: (value: T, index: number) => U): Series<U>
+```
+
+Transform each element using a mapping function.
+
+<ParamField path="fn" type="(value: T, index: number) => U">
+  Function to apply to each element
+</ParamField>
+
+<ResponseField name="return" type="Series<U>">
+  New Series with transformed values
+</ResponseField>
+
+#### sort
+
+```typescript
+sort(ascending?: boolean): Series<T>
+```
+
+Sort the Series values.
+
+<ParamField path="ascending" type="boolean" default="true">
+  Sort in ascending order
+</ParamField>
+
+<ResponseField name="return" type="Series<T>">
+  New sorted Series with index reordered to match
+</ResponseField>
+
+### Analysis Methods
+
+#### unique
+
+```typescript
+unique(): T[]
+```
+
+Get unique values in the Series.
+
+<ResponseField name="return" type="T[]">
+  Array of unique values (order preserved)
+</ResponseField>
+
+#### valueCounts
+
+```typescript
+valueCounts(): Series<number>
+```
+
+Count occurrences of unique values.
+
+<ResponseField name="return" type="Series<number>">
+  Series where index is the unique values and data is their counts
+</ResponseField>
+
+### Statistical Methods
+
+#### sum
+
+```typescript
+sum(): number
+```
+
+Calculate the sum of all values. Skips null, undefined, and NaN values.
+
+<ResponseField name="return" type="number">
+  Sum of all numeric values
+</ResponseField>
+
+#### mean
+
+```typescript
+mean(): number
+```
+
+Calculate the arithmetic mean (average) of all values.
+
+<ResponseField name="return" type="number">
+  Mean of all numeric values
+</ResponseField>
+
+#### median
+
+```typescript
+median(): number
+```
+
+Calculate the median (middle value) of all values.
+
+<ResponseField name="return" type="number">
+  Median value
+</ResponseField>
+
+#### std
+
+```typescript
+std(): number
+```
+
+Calculate the standard deviation of all values. Uses sample standard deviation (divides by n-1).
+
+<ResponseField name="return" type="number">
+  Standard deviation
+</ResponseField>
+
+#### var
+
+```typescript
+var(): number
+```
+
+Calculate the variance of all values. Uses sample variance (divides by n-1).
+
+<ResponseField name="return" type="number">
+  Variance
+</ResponseField>
+
+#### min
+
+```typescript
+min(): number
+```
+
+Find the minimum value in the Series.
+
+<ResponseField name="return" type="number">
+  Minimum value
+</ResponseField>
+
+#### max
+
+```typescript
+max(): number
+```
+
+Find the maximum value in the Series.
+
+<ResponseField name="return" type="number">
+  Maximum value
+</ResponseField>
+
+### Conversion Methods
+
+#### toArray
+
+```typescript
+toArray(): T[]
+```
+
+Convert the Series to a plain JavaScript array.
+
+<ResponseField name="return" type="T[]">
+  Array copy of the data
+</ResponseField>
+
+#### toTensor
+
+```typescript
+toTensor(): Tensor
+```
+
+Convert the Series to an ndarray Tensor.
+
+<ResponseField name="return" type="Tensor">
+  Tensor containing the Series data
+</ResponseField>
+
+#### toString
+
+```typescript
+toString(maxRows?: number): string
+```
+
+Return a human-readable string representation of this Series.
+
+<ParamField path="maxRows" type="number" default="20">
+  Maximum rows to display before summarizing
+</ParamField>
+
+<ResponseField name="return" type="string">
+  Formatted string representation
+</ResponseField>

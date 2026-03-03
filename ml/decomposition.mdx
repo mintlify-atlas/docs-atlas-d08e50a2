@@ -1,0 +1,343 @@
+---
+title: Dimensionality Reduction
+description: Techniques for reducing the number of features while preserving information
+---
+
+Dimensionality reduction transforms high-dimensional data into a lower-dimensional space while preserving important structure and relationships.
+
+## PCA
+
+Principal Component Analysis (PCA) is a linear dimensionality reduction technique using Singular Value Decomposition (SVD).
+
+### Constructor Parameters
+
+<ParamField path="nComponents" type="number">
+  Number of components to keep. Default: min(n_samples, n_features). Must be >= 1.
+</ParamField>
+
+<ParamField path="whiten" type="boolean" default="false">
+  Whether to whiten the data (scale components to unit variance)
+</ParamField>
+
+### Algorithm
+
+1. **Center the data**: Subtract the mean from each feature
+2. **Compute SVD**: X = U * Σ * V^T
+3. **Extract components**: Principal components are columns of V
+4. **Transform**: Project data onto principal components
+
+**Time Complexity:** O(min(n*d², d*n²)) where n = samples, d = features
+
+### Methods
+
+#### fit(X, y?)
+
+Fit PCA on training data.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+- `y: Tensor` - Ignored (for API compatibility)
+
+**Returns:** `this` - The fitted estimator
+
+#### transform(X)
+
+Transform data to principal component space.
+
+**Parameters:**
+- `X: Tensor` - Data of shape (n_samples, n_features)
+
+**Returns:** `Tensor` - Transformed data of shape (n_samples, n_components)
+
+#### fitTransform(X, y?)
+
+Fit and transform in one step.
+
+**Returns:** `Tensor` - Transformed training data
+
+#### inverseTransform(X)
+
+Transform data back to original space.
+
+**Parameters:**
+- `X: Tensor` - Transformed data of shape (n_samples, n_components)
+
+**Returns:** `Tensor` - Reconstructed data of shape (n_samples, n_features)
+
+### Properties
+
+- `components: Tensor` - Principal components of shape (n_components, n_features)
+- `explainedVariance: Tensor` - Variance explained by each component
+- `explainedVarianceRatio: Tensor` - Percentage of variance explained by each component
+
+### Example
+
+```typescript
+import { PCA } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([
+  [2.5, 2.4],
+  [0.5, 0.7],
+  [2.2, 2.9],
+  [1.9, 2.2],
+  [3.1, 3.0]
+]);
+
+const pca = new PCA({ nComponents: 1 });
+pca.fit(X);
+
+const XTransformed = pca.transform(X);
+console.log('Transformed shape:', XTransformed.shape); // [5, 1]
+
+console.log('Components:', pca.components);
+console.log('Explained variance:', pca.explainedVariance);
+console.log('Variance ratio:', pca.explainedVarianceRatio);
+
+// Reconstruct original data
+const XReconstructed = pca.inverseTransform(XTransformed);
+```
+
+### Understanding PCA
+
+#### What are Principal Components?
+
+Principal components are orthogonal directions that:
+1. **First component**: Direction of maximum variance
+2. **Second component**: Direction of maximum remaining variance (orthogonal to first)
+3. **Third component**: And so on...
+
+Each component is a linear combination of original features.
+
+#### Explained Variance
+
+Shows how much information each component captures:
+
+```typescript
+const ratios = pca.explainedVarianceRatio;
+console.log('PC1 explains', ratios.data[0] * 100, '% of variance');
+console.log('PC2 explains', ratios.data[1] * 100, '% of variance');
+```
+
+#### Choosing Number of Components
+
+Use the **scree plot** or **cumulative variance** method:
+
+```typescript
+// Fit with all components first
+const pca = new PCA();
+pca.fit(X);
+
+// Check cumulative variance
+const ratios = pca.explainedVarianceRatio;
+let cumsum = 0;
+for (let i = 0; i < ratios.size; i++) {
+  cumsum += ratios.data[i];
+  console.log(`${i + 1} components: ${(cumsum * 100).toFixed(1)}%`);
+}
+
+// Choose n_components that explains 95% variance
+```
+
+### Whitening
+
+When `whiten: true`, PCA scales each component to unit variance:
+
+```typescript
+const pca = new PCA({ nComponents: 2, whiten: true });
+pca.fit(X);
+const XWhitened = pca.transform(X);
+
+// Each component now has variance = 1
+```
+
+Useful for:
+- Preprocessing for some algorithms (e.g., ICA)
+- Equalizing feature importance
+- Numerical stability
+
+## t-SNE
+
+t-Distributed Stochastic Neighbor Embedding (t-SNE) is a nonlinear dimensionality reduction technique for visualization.
+
+### Constructor Parameters
+
+<ParamField path="nComponents" type="number" default="2">
+  Number of dimensions in embedding (typically 2 or 3). Must be > 0.
+</ParamField>
+
+<ParamField path="perplexity" type="number" default="30">
+  Related to number of nearest neighbors. Must be > 0 and < n_samples.
+</ParamField>
+
+<ParamField path="learningRate" type="number" default="200">
+  Learning rate for gradient descent. Must be > 0.
+</ParamField>
+
+<ParamField path="nIter" type="number" default="1000">
+  Number of iterations. Must be > 0.
+</ParamField>
+
+<ParamField path="earlyExaggeration" type="number" default="12">
+  Controls tightness of clusters in early iterations. Must be > 0.
+</ParamField>
+
+<ParamField path="method" type="string" default="exact">
+  'exact' uses O(n²) computation, 'approximate' uses sampling for large datasets
+</ParamField>
+
+<ParamField path="randomState" type="number">
+  Random seed for reproducibility
+</ParamField>
+
+### Algorithm
+
+1. **High-dimensional affinities**: Compute pairwise similarities using Gaussian kernel
+2. **Low-dimensional affinities**: Compute pairwise similarities using Student-t distribution
+3. **Optimization**: Minimize KL divergence between high and low-dimensional distributions
+4. **Gradient descent**: Iteratively update low-dimensional positions
+
+**Time Complexity:** O(n²) for exact method
+
+### Methods
+
+#### fit(X)
+
+Fit t-SNE model (same as fitTransform for t-SNE).
+
+#### fitTransform(X)
+
+Fit t-SNE and return the embedding.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+
+**Returns:** `Tensor` - Low-dimensional embedding of shape (n_samples, n_components)
+
+#### transform(X?)
+
+Return the fitted embedding (t-SNE is non-parametric).
+
+**Note:** X is ignored. t-SNE cannot transform new data - it's a transductive method.
+
+### Properties
+
+- `embeddingResult: Tensor` - The final embedding
+
+### Example
+
+```typescript
+import { TSNE } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([
+  [1, 2, 3, 4],
+  [2, 3, 4, 5],
+  [10, 11, 12, 13],
+  [11, 12, 13, 14]
+]);
+
+const tsne = new TSNE({ 
+  nComponents: 2, 
+  perplexity: 2,
+  nIter: 1000
+});
+
+const embedding = tsne.fitTransform(X);
+console.log('Embedding shape:', embedding.shape); // [4, 2]
+
+// Plot embedding.data for visualization
+```
+
+### Choosing Parameters
+
+#### Perplexity
+
+Controls the balance between local and global structure:
+- **Low perplexity (5-10)**: Focus on very local structure
+- **Medium perplexity (30-50)**: Balanced (recommended)
+- **High perplexity (50-100)**: Focus on global structure
+
+Rule of thumb: perplexity should be between 5 and 50, often 30 works well.
+
+#### Learning Rate
+
+- Too low: Slow convergence, gets stuck
+- Too high: Unstable, poor results
+- Typical range: 10 to 1000
+- Default 200 usually works well
+
+#### Number of Iterations
+
+- Minimum: 250 (with early exaggeration)
+- Recommended: 1000-5000
+- More iterations = better quality but slower
+
+### Exact vs Approximate
+
+#### Exact Method (default)
+
+```typescript
+const tsne = new TSNE({ method: 'exact' });
+```
+
+- Full pairwise interactions
+- Best quality
+- Limited to ~2000 samples (O(n²) complexity)
+
+#### Approximate Method
+
+```typescript
+const tsne = new TSNE({ 
+  method: 'approximate',
+  approximateNeighbors: 90,
+  negativeSamples: 60
+});
+```
+
+- Uses sampling for large datasets
+- Faster, uses less memory
+- Slightly lower quality
+- Can handle larger datasets
+
+### Important Notes
+
+1. **Non-parametric**: Cannot transform new data
+2. **Stochastic**: Different runs give different results (use randomState for reproducibility)
+3. **Visualization only**: Don't use for feature extraction in ML pipelines
+4. **Distances not preserved**: Only local structure is meaningful
+5. **Cluster sizes meaningless**: Focus on cluster separation, not size
+
+## PCA vs t-SNE
+
+### Use PCA when:
+
+- Need to transform new data
+- Want interpretable components
+- Need fast computation
+- Want to preserve global structure
+- Using for preprocessing/feature extraction
+
+### Use t-SNE when:
+
+- Visualizing high-dimensional data
+- Want to reveal clusters
+- Local structure matters
+- Have relatively small dataset (&lt;10k samples)
+- Don't need to transform new data
+
+### Combined Approach
+
+Often effective to use both:
+
+```typescript
+// 1. Use PCA to reduce to ~50 dimensions
+const pca = new PCA({ nComponents: 50 });
+const XPca = pca.fitTransform(X);
+
+// 2. Use t-SNE on PCA result for visualization
+const tsne = new TSNE({ nComponents: 2 });
+const embedding = tsne.fitTransform(XPca);
+```
+
+This is faster and often gives better results than t-SNE directly on high-dimensional data.

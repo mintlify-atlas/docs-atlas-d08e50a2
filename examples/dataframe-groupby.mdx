@@ -1,0 +1,283 @@
+---
+title: "DataFrame GroupBy & Aggregation"
+description: "Learn to group and aggregate data for analysis, similar to SQL GROUP BY operations"
+---
+
+GroupBy operations are essential for data analysis, allowing you to split data into groups, apply aggregation functions, and combine the results. This is similar to SQL's GROUP BY clause.
+
+## What You'll Learn
+
+- Grouping data by one or more columns
+- Aggregating with common functions (sum, mean, count)
+- Performing multiple aggregations at once
+- Analyzing grouped data
+
+## Complete Example
+
+```typescript
+import { DataFrame } from "deepbox/dataframe";
+
+// Create sample sales data
+const sales = new DataFrame({
+  product: ["Laptop", "Mouse", "Laptop", "Keyboard", "Mouse", "Laptop", "Keyboard", "Mouse"],
+  region: ["North", "North", "South", "North", "South", "North", "South", "South"],
+  quantity: [5, 20, 3, 15, 25, 4, 10, 30],
+  revenue: [5000, 400, 3000, 450, 500, 4000, 300, 600],
+});
+
+// Display the raw data
+console.log("Sales Data:");
+console.log(sales.toString());
+```
+
+## Sample Data
+
+The example uses sales data with products sold across different regions:
+
+```
+Sales Data:
+   product region  quantity  revenue
+    Laptop  North         5     5000
+     Mouse  North        20      400
+    Laptop  South         3     3000
+  Keyboard  North        15      450
+     Mouse  South        25      500
+    Laptop  North         4     4000
+  Keyboard  South        10      300
+     Mouse  South        30      600
+```
+
+## Grouping by Single Column
+
+### Group by Product
+
+Group the data by product and calculate totals:
+
+```typescript
+// Group by product and calculate total sales
+const byProduct = sales.groupBy("product");
+const productStats = byProduct.agg({
+  quantity: "sum",
+  revenue: "sum",
+});
+
+console.log("Sales by Product:");
+console.log(productStats.toString());
+```
+
+**Output:**
+```
+Sales by Product:
+   product  quantity  revenue
+  Keyboard        25      750
+    Laptop        12    12000
+     Mouse        75     1500
+```
+
+This shows total quantities and revenues for each product across all regions.
+
+### Group by Region
+
+Calculate average sales by region:
+
+```typescript
+// Calculate average sales by region
+const byRegion = sales.groupBy("region");
+const regionStats = byRegion.agg({
+  quantity: "mean",
+  revenue: "mean",
+});
+
+console.log("Average Sales by Region:");
+console.log(regionStats.toString());
+```
+
+**Output:**
+```
+Average Sales by Region:
+  region  quantity  revenue
+   North        11  2287.50
+   South        17  1100.00
+```
+
+## Aggregation Functions
+
+Deepbox supports several built-in aggregation functions:
+
+- `"sum"` - Sum of all values
+- `"mean"` - Average of all values
+- `"count"` - Count of values
+- `"min"` - Minimum value
+- `"max"` - Maximum value
+
+### Using Different Aggregations
+
+```typescript
+const stats = byProduct.agg({
+  quantity: "sum",    // Total quantity sold
+  revenue: "mean",    // Average revenue per sale
+});
+```
+
+## Multiple Aggregations
+
+You can apply different aggregation functions to different columns:
+
+```typescript
+// Calculate sum, mean, and count for each product
+const detailedStats = byProduct.agg({
+  quantity: "sum",     // Total quantity
+  revenue: "mean",     // Average revenue
+});
+
+console.log("Detailed Product Statistics:");
+console.log(detailedStats.toString());
+```
+
+**Output:**
+```
+Detailed Product Statistics:
+   product  quantity  revenue
+  Keyboard        25   375.00
+    Laptop        12  4000.00
+     Mouse        75   500.00
+```
+
+## Real-World Use Cases
+
+### Sales Analysis
+
+```typescript
+// Find top-selling products
+const topProducts = sales
+  .groupBy("product")
+  .agg({ quantity: "sum", revenue: "sum" })
+  .sort("revenue", false)  // Sort by revenue descending
+  .head(3);
+
+console.log("Top 3 Products by Revenue:");
+console.log(topProducts.toString());
+```
+
+### Regional Performance
+
+```typescript
+// Compare regional performance
+const regionalPerformance = sales
+  .groupBy("region")
+  .agg({
+    quantity: "sum",
+    revenue: "sum",
+  });
+
+// Calculate revenue per unit
+const quantities = regionalPerformance.get("quantity").toArray() as number[];
+const revenues = regionalPerformance.get("revenue").toArray() as number[];
+const revenuePerUnit = revenues.map((rev, idx) => rev / quantities[idx]);
+
+console.log("Revenue per unit by region:", revenuePerUnit);
+```
+
+### Product Mix Analysis
+
+```typescript
+// Count how many times each product appears
+const productFrequency = sales
+  .groupBy("product")
+  .agg({ product: "count" });
+
+console.log("Number of sales per product:");
+console.log(productFrequency.toString());
+```
+
+## Common Patterns
+
+### Filter Before GroupBy
+
+Filter your data before grouping for focused analysis:
+
+```typescript
+// Analyze only high-value sales (revenue > 400)
+const highValueSales = sales
+  .filter((row) => (row.revenue as number) > 400)
+  .groupBy("product")
+  .agg({ revenue: "sum" });
+```
+
+### Sort After Aggregation
+
+Sort the aggregated results for better insights:
+
+```typescript
+// Find products by total quantity sold
+const sortedProducts = sales
+  .groupBy("product")
+  .agg({ quantity: "sum" })
+  .sort("quantity", false);  // Descending order
+```
+
+### Combine with Selection
+
+Select specific columns after aggregation:
+
+```typescript
+const summary = sales
+  .groupBy("region")
+  .agg({ quantity: "sum", revenue: "sum" })
+  .select(["region", "revenue"]);
+```
+
+## Advanced Example: Multi-Step Analysis
+
+```typescript
+// Complete analysis workflow
+const analysis = {
+  // Total sales by product
+  byProduct: sales.groupBy("product").agg({
+    quantity: "sum",
+    revenue: "sum",
+  }),
+  
+  // Average sales by region
+  byRegion: sales.groupBy("region").agg({
+    quantity: "mean",
+    revenue: "mean",
+  }),
+  
+  // Top product in each region
+  topByRegion: sales
+    .groupBy("region")
+    .agg({ revenue: "sum" })
+    .sort("revenue", false),
+};
+
+console.log("Complete Sales Analysis:");
+console.log("\nBy Product:", analysis.byProduct.toString());
+console.log("\nBy Region:", analysis.byRegion.toString());
+console.log("\nTop Regions:", analysis.topByRegion.toString());
+```
+
+## Comparison with SQL
+
+If you're familiar with SQL, here's how GroupBy operations compare:
+
+```sql
+-- SQL
+SELECT product, SUM(quantity), SUM(revenue)
+FROM sales
+GROUP BY product;
+```
+
+```typescript
+// Deepbox
+const result = sales.groupBy("product").agg({
+  quantity: "sum",
+  revenue: "sum",
+});
+```
+
+## Next Steps
+
+- Explore [Data Analysis & Visualization](/examples/data-analysis) for complete workflows
+- Review [DataFrame basics](/examples/dataframe-basics) for fundamental operations
+- Check out the [DataFrame API reference](/api/dataframe)

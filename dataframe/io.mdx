@@ -1,0 +1,380 @@
+---
+title: CSV I/O Operations
+description: Read and write CSV files with comprehensive parsing and serialization
+---
+
+## Reading CSV Files
+
+### Basic CSV Reading
+
+```ts
+import { DataFrame } from 'deepbox/dataframe';
+
+// Read from file (Node.js)
+const df = await DataFrame.readCsv('data.csv');
+
+// Read from URL (Browser)
+const df = await DataFrame.readCsv('https://example.com/data.csv');
+```
+
+### CSV Options
+
+```ts
+const df = await DataFrame.readCsv('data.csv', {
+  delimiter: ',',      // Column delimiter (default: ',')
+  quoteChar: '"',      // Quote character (default: '"')
+  hasHeader: true,     // First row is header (default: true)
+  skipRows: 0          // Number of rows to skip (default: 0)
+});
+```
+
+### Custom Delimiters
+
+```ts
+// Tab-separated values (TSV)
+const df = await DataFrame.readCsv('data.tsv', {
+  delimiter: '\t'
+});
+
+// Semicolon-separated
+const df = await DataFrame.readCsv('data.csv', {
+  delimiter: ';'
+});
+
+// Pipe-separated
+const df = await DataFrame.readCsv('data.csv', {
+  delimiter: '|'
+});
+```
+
+### Files Without Headers
+
+```ts
+const df = await DataFrame.readCsv('data.csv', {
+  hasHeader: false
+});
+// Columns will be named: col0, col1, col2, ...
+```
+
+### Skipping Rows
+
+```ts
+// Skip first 2 rows (e.g., metadata or comments)
+const df = await DataFrame.readCsv('data.csv', {
+  skipRows: 2
+});
+```
+
+## Reading from Strings
+
+Parse CSV data from a string:
+
+```ts
+const csvString = `
+name,age,score
+Alice,25,85.5
+Bob,30,92.0
+Charlie,35,78.5
+`;
+
+const df = DataFrame.fromCsvString(csvString);
+```
+
+This is useful for:
+- Testing with inline data
+- Processing CSV from API responses
+- Handling CSV from clipboard or user input
+
+## Type Inference
+
+The CSV parser automatically infers data types:
+
+```ts
+const csvString = `
+name,age,active,score
+Alice,25,true,85.5
+Bob,30,false,92.0
+`;
+
+const df = DataFrame.fromCsvString(csvString);
+// Types inferred:
+// name: string
+// age: number
+// active: boolean
+// score: number
+```
+
+### Type Inference Rules
+
+1. **Numbers**: Values that parse as valid numbers (not starting with 0 unless 0.x)
+2. **Booleans**: Literal 'true' or 'false'
+3. **Null**: Empty strings, 'null', or 'undefined'
+4. **Strings**: Everything else
+
+## Handling Quoted Fields
+
+The parser handles quoted fields correctly:
+
+```ts
+const csvString = `
+name,description
+"Alice","Software Engineer"
+"Bob","Data Scientist, ML Expert"
+"Charlie","Product Manager
+(Remote)"
+`;
+
+const df = DataFrame.fromCsvString(csvString);
+// Correctly handles:
+// - Quoted fields
+// - Commas inside quotes
+// - Newlines inside quotes
+```
+
+### Escaped Quotes
+
+Double quotes are escaped by doubling them:
+
+```ts
+const csvString = `
+name,quote
+Alice,"She said ""Hello"""
+`;
+// Results in: She said "Hello"
+```
+
+## Writing CSV Files
+
+### Basic CSV Writing
+
+```ts
+const df = new DataFrame({
+  name: ['Alice', 'Bob', 'Charlie'],
+  age: [25, 30, 35],
+  score: [85.5, 92.0, 78.5]
+});
+
+// Write to file (Node.js)
+await df.toCsv('output.csv');
+
+// Download in browser
+await df.toCsv('data.csv');
+// Triggers browser download
+```
+
+### CSV Write Options
+
+```ts
+await df.toCsv('output.csv', {
+  delimiter: ',',       // Column delimiter (default: ',')
+  quoteChar: '"',       // Quote character (default: '"')
+  includeIndex: false,  // Include row index (default: false)
+  header: true          // Include header row (default: true)
+});
+```
+
+### Including the Index
+
+```ts
+const df = new DataFrame(
+  { value: [10, 20, 30] },
+  { index: ['a', 'b', 'c'] }
+);
+
+await df.toCsv('output.csv', {
+  includeIndex: true
+});
+// Output:
+// index,value
+// a,10
+// b,20
+// c,30
+```
+
+### Without Headers
+
+```ts
+await df.toCsv('output.csv', {
+  header: false
+});
+// Output contains only data rows, no header
+```
+
+## Converting to CSV String
+
+Get CSV data as a string instead of writing to a file:
+
+```ts
+const csvString = df.toCsvString();
+console.log(csvString);
+// name,age,score
+// Alice,25,85.5
+// Bob,30,92.0
+// Charlie,35,78.5
+```
+
+This is useful for:
+- Sending CSV data to APIs
+- Copying to clipboard
+- Displaying in UI
+- Testing
+
+## Automatic Quoting and Escaping
+
+The CSV writer automatically quotes fields that need it:
+
+```ts
+const df = new DataFrame({
+  name: ['Alice', 'Bob, Jr.', 'Charlie'],
+  description: ['Engineer', 'Data\nScientist', 'PM']
+});
+
+const csv = df.toCsvString();
+// name,description
+// Alice,Engineer
+// "Bob, Jr.",Data\nScientist
+// Charlie,PM
+
+// Fields are quoted if they contain:
+// - Delimiters (,)
+// - Quote characters (")
+// - Newlines (\n or \r)
+```
+
+## Environment Detection
+
+The CSV I/O methods work in multiple environments:
+
+### Node.js
+
+```ts
+// Uses fs.promises under the hood
+const df = await DataFrame.readCsv('./data/sales.csv');
+await df.toCsv('./output/results.csv');
+```
+
+### Browser
+
+```ts
+// Uses fetch for reading
+const df = await DataFrame.readCsv('https://api.example.com/data.csv');
+
+// Uses Blob + download trigger for writing
+await df.toCsv('download.csv');
+// Triggers browser download dialog
+```
+
+## Complete Examples
+
+### Loading and Processing Sales Data
+
+```ts
+import { DataFrame } from 'deepbox/dataframe';
+
+// Load sales data
+const sales = await DataFrame.readCsv('sales.csv');
+
+// Filter and aggregate
+const highValue = sales.filter(row => row.amount > 1000);
+const byRegion = highValue.groupBy('region').agg({
+  amount: ['sum', 'mean', 'count']
+});
+
+// Export results
+await byRegion.toCsv('sales_summary.csv', {
+  includeIndex: true
+});
+```
+
+### Merging Multiple CSV Files
+
+```ts
+const df1 = await DataFrame.readCsv('customers.csv');
+const df2 = await DataFrame.readCsv('orders.csv');
+
+// Merge on customer ID
+const merged = df1.merge(df2, {
+  left_on: 'customer_id',
+  right_on: 'cust_id',
+  how: 'left'
+});
+
+// Export combined data
+await merged.toCsv('customer_orders.csv');
+```
+
+### Data Cleaning Pipeline
+
+```ts
+// Load raw data
+const raw = await DataFrame.readCsv('raw_data.csv');
+
+// Clean and transform
+const cleaned = raw
+  .dropna()                    // Remove rows with missing values
+  .drop_duplicates()           // Remove duplicates
+  .filter(row => row.age > 0)  // Filter invalid ages
+  .sort('date');               // Sort by date
+
+// Export cleaned data
+await cleaned.toCsv('cleaned_data.csv');
+```
+
+### Working with Large Files
+
+```ts
+// Skip metadata rows
+const df = await DataFrame.readCsv('large_file.csv', {
+  skipRows: 5  // Skip first 5 rows of metadata
+});
+
+// Process in chunks by filtering
+const recent = df.filter(row => row.year >= 2020);
+
+// Export subset
+await recent.toCsv('recent_data.csv');
+```
+
+## Error Handling
+
+```ts
+try {
+  const df = await DataFrame.readCsv('data.csv');
+} catch (error) {
+  if (error instanceof Error) {
+    console.error('Failed to read CSV:', error.message);
+    // Handle specific errors:
+    // - File not found
+    // - Invalid CSV format
+    // - Unmatched quotes
+    // - Network errors (when fetching URLs)
+  }
+}
+```
+
+## Performance
+
+### Parsing
+
+- **Time Complexity**: O(n) where n is the number of characters
+- **Character-by-character parsing**: Handles complex cases efficiently
+- **Single-pass**: No backtracking or multiple scans
+
+### Serialization
+
+- **Time Complexity**: O(n × m) where n is rows, m is columns
+- **Efficient quoting**: Only quotes fields when necessary
+- **Memory**: Builds string incrementally
+
+### Best Practices
+
+```ts
+// For large files, consider filtering/selecting early
+const df = await DataFrame.readCsv('large.csv');
+const subset = df
+  .select(['id', 'value'])  // Reduce columns
+  .filter(row => row.year === 2024)  // Reduce rows
+  .head(1000);  // Limit size
+
+await subset.toCsv('subset.csv');
+```

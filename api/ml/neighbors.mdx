@@ -1,0 +1,189 @@
+---
+title: Nearest Neighbors
+description: API reference for K-Nearest Neighbors models
+---
+
+## KNeighborsClassifier
+
+K-Nearest Neighbors Classifier.
+
+Classification based on k nearest neighbors. Predicts class by majority vote of k nearest training samples.
+
+### Algorithm
+
+**Instance-based learning**:
+1. Store all training data
+2. For each test sample, find k nearest training samples
+3. Predict class by majority vote (or weighted vote)
+
+**Time Complexity**:
+- Training: O(1) (just stores data)
+- Prediction: O(n * d) per sample where n=training samples, d=features
+
+### Constructor
+
+```typescript
+new KNeighborsClassifier(options?: {
+  nNeighbors?: number;
+  weights?: "uniform" | "distance";
+  metric?: "euclidean" | "manhattan";
+})
+```
+
+<ParamField path="options.nNeighbors" type="number" default="5">
+  Number of neighbors to use. Must be an integer >= 1.
+</ParamField>
+
+<ParamField path="options.weights" type="'uniform' | 'distance'" default="'uniform'">
+  Weight function used in prediction. 'uniform' gives all neighbors equal weight, 'distance' weights by inverse of distance.
+</ParamField>
+
+<ParamField path="options.metric" type="'euclidean' | 'manhattan'" default="'euclidean'">
+  Distance metric to use.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit the k-nearest neighbors classifier.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target class labels of shape (n_samples,)
+</ParamField>
+
+<Note>nNeighbors must be less than or equal to n_samples.</Note>
+
+#### predict()
+
+Predict class labels for samples.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+Returns predicted class labels of shape (n_samples,)
+
+#### predictProba()
+
+Predict class probabilities for samples.
+
+```typescript
+predictProba(X: Tensor): Tensor
+```
+
+Returns class probability matrix of shape (n_samples, n_classes)
+
+#### score()
+
+Return the mean accuracy on test data.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+### Example
+
+```typescript
+import { KNeighborsClassifier } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[0, 0], [1, 1], [2, 2], [3, 3]]);
+const y = tensor([0, 0, 1, 1]);
+
+const knn = new KNeighborsClassifier({ nNeighbors: 3 });
+knn.fit(X, y);
+
+const predictions = knn.predict(tensor([[1.5, 1.5]]));
+```
+
+---
+
+## KNeighborsRegressor
+
+K-Nearest Neighbors Regressor.
+
+Regression based on k nearest neighbors. Predicts value as mean (or weighted mean) of k nearest training samples.
+
+### Constructor
+
+```typescript
+new KNeighborsRegressor(options?: {
+  nNeighbors?: number;
+  weights?: "uniform" | "distance";
+  metric?: "euclidean" | "manhattan";
+})
+```
+
+<ParamField path="options.nNeighbors" type="number" default="5">
+  Number of neighbors to use.
+</ParamField>
+
+<ParamField path="options.weights" type="'uniform' | 'distance'" default="'uniform'">
+  Weight function used in prediction.
+</ParamField>
+
+<ParamField path="options.metric" type="'euclidean' | 'manhattan'" default="'euclidean'">
+  Distance metric to use.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit the k-nearest neighbors regressor.
+
+```typescript
+fit(X: Tensor, y: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features)
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Target values of shape (n_samples,)
+</ParamField>
+
+#### predict()
+
+Predict target values for samples.
+
+```typescript
+predict(X: Tensor): Tensor
+```
+
+Returns predicted values of shape (n_samples,)
+
+#### score()
+
+Return the R² score.
+
+```typescript
+score(X: Tensor, y: Tensor): number
+```
+
+R² = 1 - SS_res / SS_tot. Best possible score is 1.0.
+
+### Example
+
+```typescript
+import { KNeighborsRegressor } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[0], [1], [2], [3]]);
+const y = tensor([0, 1, 4, 9]);
+
+const knn = new KNeighborsRegressor({ nNeighbors: 2 });
+knn.fit(X, y);
+
+const predictions = knn.predict(tensor([[1.5]]));
+```

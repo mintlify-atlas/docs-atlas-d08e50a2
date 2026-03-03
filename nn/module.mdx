@@ -1,0 +1,330 @@
+---
+title: "Module Base Class"
+description: "Base class for all neural network modules with parameter management and training utilities"
+---
+
+# Module Base Class
+
+The `Module` class is the base class for all neural network modules in Deepbox. All models should subclass this class to leverage automatic parameter tracking, gradient management, and hierarchical composition.
+
+## Overview
+
+Modules can contain other modules, allowing you to nest them in a tree structure. This enables building complex neural networks from simple, reusable components.
+
+## Creating a Custom Module
+
+```ts
+import { Module, Linear, ReLU } from 'deepbox/nn';
+import type { Tensor } from 'deepbox/ndarray';
+
+class MyModel extends Module {
+  private fc1: Linear;
+  private relu: ReLU;
+  private fc2: Linear;
+
+  constructor() {
+    super();
+    this.fc1 = new Linear(10, 5);
+    this.relu = new ReLU();
+    this.fc2 = new Linear(5, 2);
+    
+    // Register child modules for parameter tracking
+    this.registerModule('fc1', this.fc1);
+    this.registerModule('relu', this.relu);
+    this.registerModule('fc2', this.fc2);
+  }
+
+  forward(x: Tensor): Tensor {
+    let out = this.fc1.forward(x);
+    out = this.relu.forward(out);
+    out = this.fc2.forward(out);
+    return out;
+  }
+}
+```
+
+## Key Concepts
+
+### Parameters
+
+Parameters are trainable tensors (weights and biases) wrapped as `GradTensor` instances. The Module class automatically tracks all parameters for optimization.
+
+```ts
+// Access all model parameters
+for (const param of model.parameters()) {
+  console.log(param.shape);
+}
+
+// Pass parameters to optimizer
+const optimizer = new Adam(model.parameters());
+```
+
+### Buffers
+
+Buffers are non-trainable tensors used for storing running statistics (e.g., in BatchNorm). They are saved with the model but not updated by optimizers.
+
+### Training vs Evaluation Mode
+
+Some layers behave differently during training and evaluation:
+
+```ts
+// Set model to training mode
+model.train();
+const trainOutput = model.forward(input);
+
+// Set model to evaluation mode
+model.eval();
+const evalOutput = model.forward(input);
+```
+
+## Core Methods
+
+### forward(...inputs: AnyTensor[]): AnyTensor
+
+The forward pass of the module. Must be implemented by all subclasses.
+
+```ts
+abstract forward(...inputs: AnyTensor[]): AnyTensor;
+```
+
+### call(...inputs: AnyTensor[]): AnyTensor
+
+Makes the module callable. Automatically applies forward hooks.
+
+```ts
+const output = model.call(input);
+// Equivalent to:
+const output = model.forward(input);
+```
+
+### parameters(recurse = true): Generator&lt;GradTensor&gt;
+
+Returns an iterator over all trainable parameters.
+
+```ts
+for (const param of model.parameters()) {
+  console.log(param.shape);
+}
+```
+
+### namedParameters(prefix = "", recurse = true): Generator&lt;[string, GradTensor]&gt;
+
+Returns an iterator over parameter names and values.
+
+```ts
+for (const [name, param] of model.namedParameters()) {
+  console.log(`${name}: ${param.shape}`);
+}
+// Output:
+// fc1.weight: [5, 10]
+// fc1.bias: [5]
+// fc2.weight: [2, 5]
+// fc2.bias: [2]
+```
+
+### zeroGrad(): void
+
+Zeros out gradients of all parameters. Call this before each backward pass.
+
+```ts
+model.zeroGrad();
+const output = model.forward(input);
+const loss = mseLoss(output, target);
+loss.backward();
+optimizer.step();
+```
+
+### train(mode = true): this
+
+Sets the module in training mode.
+
+```ts
+model.train();
+// Now Dropout and BatchNorm behave as expected during training
+```
+
+### eval(): this
+
+Sets the module in evaluation mode.
+
+```ts
+model.eval();
+// Now Dropout is disabled and BatchNorm uses running stats
+```
+
+### to(device: Device): this
+
+Moves all parameters and buffers to the specified device.
+
+<Warning>
+Currently this only updates device metadata. Actual device data transfer is not yet implemented.
+</Warning>
+
+```ts
+model.to('webgpu');
+```
+
+## Parameter Management
+
+### Freezing Parameters
+
+Freeze specific parameters to prevent them from being updated during training:
+
+```ts
+// Freeze specific parameters by name
+model.freezeParameters(['fc1.weight', 'fc1.bias']);
+
+// Freeze all parameters
+model.freezeParameters();
+
+// Recreate optimizer after freezing
+const optimizer = new Adam(model.parameters());
+```
+
+### Unfreezing Parameters
+
+```ts
+// Unfreeze specific parameters
+model.unfreezeParameters(['fc2.weight']);
+
+// Unfreeze all parameters
+model.unfreezeParameters();
+```
+
+<Warning>
+Freezing/unfreezing creates new GradTensor instances. Always recreate your optimizer after calling these methods.
+</Warning>
+
+## State Management
+
+### Saving Model State
+
+```ts
+const state = model.stateDict();
+// Returns: { parameters: {...}, buffers: {...} }
+
+// Save to storage
+const json = JSON.stringify(state);
+```
+
+### Loading Model State
+
+```ts
+const state = JSON.parse(savedJson);
+model.loadStateDict(state);
+```
+
+## Forward Hooks
+
+Register hooks to inspect or modify inputs/outputs during forward pass:
+
+```ts
+// Pre-hook: modify inputs before forward
+const removePreHook = model.registerForwardPreHook((module, inputs) => {
+  console.log('Input shape:', inputs[0].shape);
+  return inputs; // Return modified inputs or undefined
+});
+
+// Post-hook: modify output after forward
+const removePostHook = model.registerForwardHook((module, inputs, output) => {
+  console.log('Output shape:', output.shape);
+  return output; // Return modified output or undefined
+});
+
+// Remove hooks when done
+removePreHook();
+removePostHook();
+```
+
+## Protected Methods
+
+These methods are used when implementing custom modules:
+
+### registerModule(name: string, module: Module): void
+
+Register a child module for hierarchical tracking.
+
+```ts
+this.registerModule('encoder', this.encoder);
+```
+
+### registerParameter(name: string, param: GradTensor): void
+
+Register a trainable parameter.
+
+```ts
+const weight = parameter(randn([10, 5]));
+this.registerParameter('weight', weight);
+```
+
+### registerBuffer(name: string, buffer: Tensor): void
+
+Register a non-trainable buffer.
+
+```ts
+const runningMean = zeros([10]);
+this.registerBuffer('running_mean', runningMean);
+```
+
+## Training Loop Example
+
+```ts
+import { Module, Linear, ReLU, Sequential } from 'deepbox/nn';
+import { mseLoss } from 'deepbox/nn/losses';
+import { Adam } from 'deepbox/optim';
+import { tensor } from 'deepbox/ndarray';
+
+// Create model
+const model = new Sequential(
+  new Linear(10, 64),
+  new ReLU(),
+  new Linear(64, 32),
+  new ReLU(),
+  new Linear(32, 1)
+);
+
+// Create optimizer
+const optimizer = new Adam(model.parameters(), { lr: 0.001 });
+
+// Training loop
+model.train();
+for (let epoch = 0; epoch < 100; epoch++) {
+  // Zero gradients
+  model.zeroGrad();
+  
+  // Forward pass
+  const predictions = model.forward(xTrain);
+  
+  // Compute loss
+  const loss = mseLoss(predictions, yTrain);
+  
+  // Backward pass
+  loss.backward();
+  
+  // Update weights
+  optimizer.step();
+  
+  if (epoch % 10 === 0) {
+    console.log(`Epoch ${epoch}, Loss: ${loss.item()}`);
+  }
+}
+
+// Evaluation
+model.eval();
+const testPredictions = model.forward(xTest);
+```
+
+## Best Practices
+
+1. **Always call `super()` first** in your constructor
+2. **Register all child modules** using `registerModule()`
+3. **Zero gradients** before each backward pass with `zeroGrad()`
+4. **Switch modes appropriately** using `train()` and `eval()`
+5. **Recreate optimizers** after freezing/unfreezing parameters
+
+## See Also
+
+- [Sequential Container](/nn/containers) - Build models by stacking layers
+- [Neural Network Layers](/nn/layers) - Available layer types
+- [Loss Functions](/nn/losses) - Training objectives
+- [Optimizers](/optim/optimizers) - Parameter update strategies

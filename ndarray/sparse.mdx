@@ -1,0 +1,477 @@
+---
+title: Sparse Matrices
+description: Efficient sparse matrix representation and operations using CSR format in Deepbox
+---
+
+# Sparse Matrices
+
+Deepbox provides sparse matrix support through the Compressed Sparse Row (CSR) format, enabling efficient storage and operations on matrices with many zero values.
+
+## What are Sparse Matrices?
+
+Sparse matrices are matrices where most elements are zero. Instead of storing all values (including zeros), sparse formats store only non-zero elements and their positions, dramatically reducing memory usage.
+
+### When to Use Sparse Matrices
+
+- **Text processing**: Document-term matrices, TF-IDF features
+- **Graph algorithms**: Adjacency matrices with few edges
+- **Recommendation systems**: User-item interaction matrices
+- **Scientific computing**: Finite element methods, discretized PDEs
+
+A matrix is typically considered sparse when fewer than 10-20% of elements are non-zero.
+
+## CSR Format
+
+The Compressed Sparse Row (CSR) format represents a sparse matrix using three arrays:
+
+- **data**: Non-zero values in row-major order
+- **indices**: Column indices of non-zero values
+- **indptr**: Row pointers (indptr[i] to indptr[i+1] gives the range for row i)
+
+### Example
+
+Consider this sparse matrix:
+```
+[[1, 0, 0, 2],
+ [0, 3, 0, 0],
+ [4, 0, 5, 0]]
+```
+
+CSR representation:
+- **data**: `[1, 2, 3, 4, 5]`
+- **indices**: `[0, 3, 1, 0, 2]`
+- **indptr**: `[0, 2, 3, 5]`
+
+<Accordion title="How indptr works">
+  - Row 0: indices 0 to 2 → data[0:2] = [1, 2] at columns [0, 3]
+  - Row 1: indices 2 to 3 → data[2:3] = [3] at column [1]
+  - Row 2: indices 3 to 5 → data[3:5] = [4, 5] at columns [0, 2]
+</Accordion>
+
+## Creating Sparse Matrices
+
+### From COO Format
+
+The easiest way is to use COO (coordinate) format:
+
+```typescript
+import { CSRMatrix } from 'deepbox/ndarray';
+
+// Create from row/column indices and values
+const sparse = CSRMatrix.fromCOO({
+  rows: 3,
+  cols: 4,
+  rowIndices: new Int32Array([0, 0, 1, 2, 2]),
+  colIndices: new Int32Array([0, 3, 1, 0, 2]),
+  values: new Float64Array([1, 2, 3, 4, 5])
+});
+
+console.log(sparse.shape);  // [3, 4]
+console.log(sparse.nnz);    // 5 (number of non-zeros)
+```
+
+### Directly from CSR Arrays
+
+If you already have CSR data:
+
+```typescript
+import { CSRMatrix } from 'deepbox/ndarray';
+
+const sparse = new CSRMatrix({
+  data: new Float64Array([1, 2, 3, 4, 5]),
+  indices: new Int32Array([0, 3, 1, 0, 2]),
+  indptr: new Int32Array([0, 2, 3, 5]),
+  shape: [3, 4]
+});
+```
+
+### From Dense Matrix
+
+```typescript
+import { CSRMatrix, tensor } from 'deepbox/ndarray';
+
+// Dense matrix
+const dense = tensor([
+  [1, 0, 0, 2],
+  [0, 3, 0, 0],
+  [4, 0, 5, 0]
+]);
+
+// Convert to sparse
+const sparse = CSRMatrix.fromDense(dense);
+```
+
+## Converting to Dense
+
+Convert sparse matrix back to dense for operations:
+
+```typescript
+import { CSRMatrix } from 'deepbox/ndarray';
+
+const sparse = CSRMatrix.fromCOO({
+  rows: 3,
+  cols: 3,
+  rowIndices: new Int32Array([0, 1, 2]),
+  colIndices: new Int32Array([0, 1, 2]),
+  values: new Float64Array([1, 2, 3])
+});
+
+// Convert to dense tensor
+const dense = sparse.toDense();
+console.log(dense.toArray());
+// [[1, 0, 0],
+//  [0, 2, 0],
+//  [0, 0, 3]]
+```
+
+## Matrix Properties
+
+```typescript
+import { CSRMatrix } from 'deepbox/ndarray';
+
+const sparse = CSRMatrix.fromCOO({
+  rows: 100,
+  cols: 50,
+  rowIndices: new Int32Array([0, 10, 20]),
+  colIndices: new Int32Array([5, 15, 25]),
+  values: new Float64Array([1.5, 2.5, 3.5])
+});
+
+// Shape
+console.log(sparse.shape);  // [100, 50]
+
+// Dimensions
+console.log(sparse.rows);   // 100
+console.log(sparse.cols);   // 50
+
+// Number of non-zeros
+console.log(sparse.nnz);    // 3
+
+// Sparsity
+const sparsity = 1 - (sparse.nnz / (sparse.rows * sparse.cols));
+console.log(sparsity);      // 0.9994 (99.94% sparse)
+```
+
+## Accessing Elements
+
+### Get Element
+
+```typescript
+import { CSRMatrix } from 'deepbox/ndarray';
+
+const sparse = CSRMatrix.fromCOO({
+  rows: 3,
+  cols: 3,
+  rowIndices: new Int32Array([0, 1, 2]),
+  colIndices: new Int32Array([0, 1, 2]),
+  values: new Float64Array([10, 20, 30])
+});
+
+// Get element at (1, 1)
+const value = sparse.get(1, 1);
+console.log(value);  // 20
+
+// Zero element
+const zero = sparse.get(0, 1);
+console.log(zero);   // 0
+```
+
+### Iterate Non-Zeros
+
+```typescript
+import { CSRMatrix } from 'deepbox/ndarray';
+
+const sparse = CSRMatrix.fromCOO({
+  rows: 3,
+  cols: 3,
+  rowIndices: new Int32Array([0, 1, 2]),
+  colIndices: new Int32Array([0, 1, 2]),
+  values: new Float64Array([1, 2, 3])
+});
+
+// Iterate over non-zero elements
+for (let row = 0; row < sparse.rows; row++) {
+  const start = sparse.indptr[row];
+  const end = sparse.indptr[row + 1];
+  
+  for (let p = start; p < end; p++) {
+    const col = sparse.indices[p];
+    const value = sparse.data[p];
+    console.log(`(${row}, ${col}): ${value}`);
+  }
+}
+```
+
+## Sparse Operations
+
+### Matrix-Vector Multiplication
+
+Sparse matrix-vector products are very efficient:
+
+```typescript
+import { CSRMatrix, tensor } from 'deepbox/ndarray';
+
+// Sparse matrix [3, 4]
+const A = CSRMatrix.fromCOO({
+  rows: 3,
+  cols: 4,
+  rowIndices: new Int32Array([0, 1, 2]),
+  colIndices: new Int32Array([0, 2, 3]),
+  values: new Float64Array([1, 2, 3])
+});
+
+// Dense vector [4]
+const x = tensor([1, 2, 3, 4]);
+
+// y = A @ x
+const y = A.matvec(x);
+console.log(y.toArray());  // [1, 6, 12]
+```
+
+### Matrix-Matrix Multiplication
+
+```typescript
+import { CSRMatrix, tensor } from 'deepbox/ndarray';
+
+const A = CSRMatrix.fromCOO({
+  rows: 2,
+  cols: 3,
+  rowIndices: new Int32Array([0, 1]),
+  colIndices: new Int32Array([0, 2]),
+  values: new Float64Array([1, 2])
+});
+
+const B = tensor([
+  [1, 2],
+  [3, 4],
+  [5, 6]
+]);
+
+// C = A @ B
+const C = A.matmul(B);
+console.log(C.toArray());
+// [[1, 2],
+//  [10, 12]]
+```
+
+### Transpose
+
+```typescript
+import { CSRMatrix } from 'deepbox/ndarray';
+
+const A = CSRMatrix.fromCOO({
+  rows: 2,
+  cols: 3,
+  rowIndices: new Int32Array([0, 0, 1]),
+  colIndices: new Int32Array([0, 2, 1]),
+  values: new Float64Array([1, 2, 3])
+});
+
+// Transpose
+const AT = A.transpose();
+console.log(AT.shape);  // [3, 2]
+```
+
+## Memory Efficiency
+
+### Space Comparison
+
+```typescript
+import { CSRMatrix, tensor } from 'deepbox/ndarray';
+
+// Dense matrix 1000x1000 with 0.1% non-zeros
+const n = 1000;
+const nnz = 1000;  // 0.1% of 1M elements
+
+// Dense storage: 1M × 8 bytes = 8 MB
+const dense = tensor(Array(n * n).fill(0)).reshape([n, n]);
+const denseBytes = n * n * 8;
+console.log(`Dense: ${denseBytes / 1024 / 1024} MB`);
+
+// Sparse storage:
+// - data: 1000 × 8 bytes = 8 KB
+// - indices: 1000 × 4 bytes = 4 KB
+// - indptr: 1001 × 4 bytes = 4 KB
+// Total: ~16 KB
+const sparseBytes = nnz * 8 + nnz * 4 + (n + 1) * 4;
+console.log(`Sparse: ${sparseBytes / 1024} KB`);
+
+// Compression ratio
+const ratio = denseBytes / sparseBytes;
+console.log(`Compression: ${ratio.toFixed(0)}x`);
+```
+
+## Use Cases
+
+### Text Processing
+
+```typescript
+import { CSRMatrix } from 'deepbox/ndarray';
+
+// Document-term matrix
+// 1000 documents, 10000 vocabulary
+// Each document has ~50 unique words
+
+const documents = 1000;
+const vocabulary = 10000;
+const avgWords = 50;
+
+// Build sparse TF-IDF matrix
+const rows: number[] = [];
+const cols: number[] = [];
+const values: number[] = [];
+
+for (let doc = 0; doc < documents; doc++) {
+  // Simulate document with random words
+  for (let i = 0; i < avgWords; i++) {
+    const word = Math.floor(Math.random() * vocabulary);
+    const tfidf = Math.random();
+    
+    rows.push(doc);
+    cols.push(word);
+    values.push(tfidf);
+  }
+}
+
+const tfidf = CSRMatrix.fromCOO({
+  rows: documents,
+  cols: vocabulary,
+  rowIndices: new Int32Array(rows),
+  colIndices: new Int32Array(cols),
+  values: new Float64Array(values)
+});
+
+console.log(`Shape: ${tfidf.shape}`);
+console.log(`Non-zeros: ${tfidf.nnz}`);
+console.log(`Sparsity: ${(1 - tfidf.nnz / (documents * vocabulary)) * 100}%`);
+```
+
+### Graph Adjacency Matrix
+
+```typescript
+import { CSRMatrix } from 'deepbox/ndarray';
+
+// Sparse graph with 1000 nodes, ~5 edges per node
+const nodes = 1000;
+const edges: [number, number, number][] = [];
+
+for (let i = 0; i < nodes; i++) {
+  const numEdges = Math.floor(Math.random() * 5) + 1;
+  for (let j = 0; j < numEdges; j++) {
+    const target = Math.floor(Math.random() * nodes);
+    const weight = Math.random();
+    edges.push([i, target, weight]);
+  }
+}
+
+const adjacency = CSRMatrix.fromCOO({
+  rows: nodes,
+  cols: nodes,
+  rowIndices: new Int32Array(edges.map(e => e[0])),
+  colIndices: new Int32Array(edges.map(e => e[1])),
+  values: new Float64Array(edges.map(e => e[2]))
+});
+
+console.log(`Graph: ${nodes} nodes, ${adjacency.nnz} edges`);
+```
+
+## Performance Tips
+
+<AccordionGroup>
+  <Accordion title="Choose the Right Format">
+    Use CSR for:
+    - Row slicing
+    - Matrix-vector products
+    - When rows are accessed frequently
+    
+    Consider CSC (Compressed Sparse Column) for:
+    - Column slicing
+    - When columns are accessed frequently
+    
+    ```typescript
+    // CSR is efficient for row operations
+    const sparse = CSRMatrix.fromCOO({...});
+    
+    // Get all non-zeros in row 5 (fast)
+    const start = sparse.indptr[5];
+    const end = sparse.indptr[6];
+    const rowValues = sparse.data.slice(start, end);
+    ```
+  </Accordion>
+  
+  <Accordion title="Avoid Dense Conversions">
+    Work with sparse format as long as possible:
+    
+    ```typescript
+    // Bad: Convert to dense for every operation
+    const A = sparse1.toDense();
+    const B = sparse2.toDense();
+    const C = add(A, B);
+    
+    // Good: Use sparse operations
+    const C = sparse1.add(sparse2);  // If available
+    ```
+  </Accordion>
+  
+  <Accordion title="Preallocate for Construction">
+    When building sparse matrices, preallocate arrays:
+    
+    ```typescript
+    // Good: Preallocate
+    const nnz = 1000;
+    const rows = new Int32Array(nnz);
+    const cols = new Int32Array(nnz);
+    const vals = new Float64Array(nnz);
+    
+    for (let i = 0; i < nnz; i++) {
+      rows[i] = /* ... */;
+      cols[i] = /* ... */;
+      vals[i] = /* ... */;
+    }
+    
+    // Bad: Push to arrays (slower)
+    const rows = [];
+    for (let i = 0; i < nnz; i++) {
+      rows.push(/* ... */);
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Sparsity Threshold">
+    Only use sparse format when sparsity > 80-90%:
+    
+    ```typescript
+    const sparsity = 1 - (nnz / (rows * cols));
+    
+    if (sparsity > 0.8) {
+      // Use sparse format
+      const sparse = CSRMatrix.fromCOO({...});
+    } else {
+      // Use dense format
+      const dense = tensor([...]);
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Limitations
+
+<Warning>
+  **CSR Format Constraints**
+  
+  - Efficient for row access, slower for column access
+  - Modifying structure (adding/removing non-zeros) is expensive
+  - Element updates are fast only if indices are known
+  - Not ideal for matrices that change structure frequently
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Tensor Operations" icon="calculator" href="/ndarray/operations">
+    Learn about dense tensor operations
+  </Card>
+  <Card title="Linear Algebra" icon="matrix" href="/ndarray/linalg">
+    Explore matrix operations and decompositions
+  </Card>
+</CardGroup>

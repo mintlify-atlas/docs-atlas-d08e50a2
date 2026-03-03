@@ -1,0 +1,209 @@
+---
+title: Advanced ML Models
+description: Explore KMeans clustering, K-Nearest Neighbors, PCA dimensionality reduction, and Gaussian Naive Bayes
+---
+
+This example demonstrates advanced machine learning models beyond linear regression and logistic regression.
+
+## Overview
+
+Learn how to:
+- Perform unsupervised clustering with KMeans
+- Classify and regress with K-Nearest Neighbors
+- Reduce dimensionality with PCA
+- Apply probabilistic classification with Naive Bayes
+- Use the scikit-learn-style fit/predict API
+
+## KMeans Clustering
+
+Unsupervised learning algorithm that groups similar data points into clusters.
+
+```typescript
+import { KMeans } from "deepbox/ml";
+import { tensor } from "deepbox/ndarray";
+
+const clusterData = tensor([
+  [1, 2],
+  [1.5, 1.8],
+  [5, 8],
+  [8, 8],
+  [1, 0.6],
+  [9, 11],
+  [8, 2],
+  [10, 2],
+  [9, 3],
+]);
+
+const kmeans = new KMeans({ nClusters: 3, randomState: 42 });
+kmeans.fit(clusterData);
+
+const clusterLabels = kmeans.predict(clusterData);
+console.log("Cluster labels:", clusterLabels.toString());
+console.log("Cluster centers shape:", kmeans.clusterCenters.shape);
+console.log("Inertia:", kmeans.inertia.toFixed(4));
+console.log("Number of iterations:", kmeans.nIter);
+```
+
+### Key Properties:
+- `clusterCenters`: Coordinates of cluster centers
+- `inertia`: Sum of squared distances to nearest cluster center (lower is better)
+- `nIter`: Number of iterations until convergence
+
+## K-Nearest Neighbors Classification
+
+Instance-based learning that classifies based on majority vote of k nearest neighbors.
+
+```typescript
+import { accuracy } from "deepbox/metrics";
+import { KNeighborsClassifier } from "deepbox/ml";
+import { trainTestSplit } from "deepbox/preprocess";
+
+const XClass = tensor([
+  [0, 0],
+  [1, 1],
+  [2, 2],
+  [3, 3],
+  [4, 4],
+  [5, 5],
+  [6, 6],
+  [7, 7],
+]);
+const yClass = tensor([0, 0, 0, 0, 1, 1, 1, 1]);
+
+const [XTrainKNN, XTestKNN, yTrainKNN, yTestKNN] = trainTestSplit(XClass, yClass, {
+  testSize: 0.25,
+  randomState: 42,
+});
+
+const knnClassifier = new KNeighborsClassifier({ nNeighbors: 3 });
+knnClassifier.fit(XTrainKNN, yTrainKNN);
+
+const yPredKNN = knnClassifier.predict(XTestKNN);
+const knnAccuracy = accuracy(yTestKNN, yPredKNN);
+
+console.log("KNN Classifier trained with k=3");
+console.log("Test accuracy:", `${(Number(knnAccuracy) * 100).toFixed(2)}%`);
+
+// Get prediction probabilities
+const probabilities = knnClassifier.predictProba(XTestKNN);
+console.log("Prediction probabilities shape:", probabilities.shape);
+```
+
+## K-Nearest Neighbors Regression
+
+Predict continuous values by averaging the k nearest neighbors.
+
+```typescript
+import { KNeighborsRegressor } from "deepbox/ml";
+
+const XReg = tensor([[0], [1], [2], [3], [4], [5]]);
+const yReg = tensor([0, 1, 4, 9, 16, 25]);
+
+const knnRegressor = new KNeighborsRegressor({ nNeighbors: 2 });
+knnRegressor.fit(XReg, yReg);
+
+const yPredReg = knnRegressor.predict(tensor([[2.5], [3.5]]));
+console.log("Predictions for [2.5] and [3.5]:", yPredReg.toString());
+
+const r2Score = knnRegressor.score(XReg, yReg);
+console.log("R² score:", r2Score.toFixed(4));
+```
+
+## PCA - Dimensionality Reduction
+
+Reduce the number of features while preserving most of the variance.
+
+```typescript
+import { PCA } from "deepbox/ml";
+
+const XPca = tensor([
+  [2.5, 2.4, 1.1],
+  [0.5, 0.7, 0.3],
+  [2.2, 2.9, 1.5],
+  [1.9, 2.2, 0.9],
+  [3.1, 3.0, 1.8],
+  [2.3, 2.7, 1.2],
+  [2.0, 1.6, 0.8],
+  [1.0, 1.1, 0.5],
+  [1.5, 1.6, 0.7],
+  [1.1, 0.9, 0.4],
+]);
+
+const pca = new PCA({ nComponents: 2 });
+pca.fit(XPca);
+
+const XTransformed = pca.transform(XPca);
+console.log("Original shape:", XPca.shape);
+console.log("Transformed shape:", XTransformed.shape);
+console.log("Explained variance ratio:", pca.explainedVarianceRatio.toString());
+
+// Reconstruct original data (with some loss)
+const XReconstructed = pca.inverseTransform(XTransformed);
+console.log("Reconstructed shape:", XReconstructed.shape);
+```
+
+### Understanding PCA:
+- `explainedVarianceRatio`: Proportion of variance explained by each component
+- Higher values mean more information preserved
+- Sum all components to get total variance explained
+
+## Gaussian Naive Bayes
+
+Probabilistic classifier based on Bayes' theorem with Gaussian distributions.
+
+```typescript
+import { GaussianNB } from "deepbox/ml";
+
+const XNB = tensor([
+  [1, 2],
+  [2, 3],
+  [3, 4],
+  [4, 5],
+  [5, 6],
+  [6, 7],
+  [7, 8],
+  [8, 9],
+]);
+const yNB = tensor([0, 0, 0, 0, 1, 1, 1, 1]);
+
+const [XTrainNB, XTestNB, yTrainNB, yTestNB] = trainTestSplit(XNB, yNB, {
+  testSize: 0.25,
+  randomState: 42,
+});
+
+const nb = new GaussianNB();
+nb.fit(XTrainNB, yTrainNB);
+
+const yPredNB = nb.predict(XTestNB);
+const nbAccuracy = accuracy(yTestNB, yPredNB);
+
+console.log("Gaussian Naive Bayes trained");
+console.log("Test accuracy:", `${(Number(nbAccuracy) * 100).toFixed(2)}%`);
+
+const nbProba = nb.predictProba(XTestNB);
+console.log("Prediction probabilities shape:", nbProba.shape);
+```
+
+## Key Takeaways
+
+- **KMeans**: Unsupervised clustering for grouping similar data points
+- **KNN**: Instance-based learning for classification and regression
+- **PCA**: Dimensionality reduction while preserving variance
+- **Naive Bayes**: Probabilistic classifier based on Bayes' theorem
+- **All models follow the scikit-learn API**: fit/predict/score
+
+## Model Comparison
+
+| Model | Type | Supervised | Use Case |
+|-------|------|-----------|----------|
+| KMeans | Clustering | No | Group similar items |
+| KNN Classifier | Classification | Yes | Non-parametric classification |
+| KNN Regressor | Regression | Yes | Non-parametric regression |
+| PCA | Dimensionality Reduction | No | Feature reduction, visualization |
+| Gaussian NB | Classification | Yes | Fast probabilistic classification |
+
+## Next Steps
+
+- Try [Tree and Ensemble Models](/examples/tree-ensemble-models) for more powerful algorithms
+- Explore [Complete ML Pipeline](/examples/complete-pipeline) for end-to-end workflows
+- Learn about [Ridge and Lasso](/examples/ridge-lasso) regularization techniques

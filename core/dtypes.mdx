@@ -1,0 +1,328 @@
+---
+title: Data Types (DTypes)
+description: Supported data types for tensors in Deepbox including float32, float64, int32, int64, uint8, bool, and string
+---
+
+## Overview
+
+Deepbox supports seven data types (dtypes) for tensors, providing flexibility for different numerical computing needs. Each dtype maps to a specific JavaScript TypedArray or storage format.
+
+## DType
+
+The union type representing all supported data types.
+
+```typescript
+type DType = "float32" | "float64" | "int32" | "int64" | "uint8" | "bool" | "string";
+```
+
+## Supported Data Types
+
+### float32
+
+<ParamField path="float32" type="'float32'">
+  32-bit floating point (single precision). Default dtype for most operations.
+  
+  - **JavaScript type**: `number`
+  - **Storage**: `Float32Array`
+  - **Range**: ±1.175494e-38 to ±3.402823e+38
+  - **Precision**: ~7 decimal digits
+  - **Use case**: General-purpose numerical computing, machine learning
+</ParamField>
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const x = tensor([1.5, 2.7, 3.9], { dtype: 'float32' });
+```
+
+### float64
+
+<ParamField path="float64" type="'float64'">
+  64-bit floating point (double precision). Higher precision than float32.
+  
+  - **JavaScript type**: `number`
+  - **Storage**: `Float64Array`
+  - **Range**: ±2.225074e-308 to ±1.797693e+308
+  - **Precision**: ~15-16 decimal digits
+  - **Use case**: High-precision scientific computing, financial calculations
+</ParamField>
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const x = tensor([1.123456789012345], { dtype: 'float64' });
+```
+
+### int32
+
+<ParamField path="int32" type="'int32'">
+  32-bit signed integer.
+  
+  - **JavaScript type**: `number`
+  - **Storage**: `Int32Array`
+  - **Range**: -2,147,483,648 to 2,147,483,647
+  - **Use case**: Integer computations, indexing, counting
+</ParamField>
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const indices = tensor([0, 1, 2, 3], { dtype: 'int32' });
+```
+
+### int64
+
+<ParamField path="int64" type="'int64'">
+  64-bit signed integer (BigInt).
+  
+  - **JavaScript type**: `bigint`
+  - **Storage**: `BigInt64Array`
+  - **Range**: -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807
+  - **Use case**: Large integer computations beyond JavaScript's safe integer range
+</ParamField>
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const large = tensor([1n, 2n, 9007199254740991n], { dtype: 'int64' });
+```
+
+### uint8
+
+<ParamField path="uint8" type="'uint8'">
+  8-bit unsigned integer.
+  
+  - **JavaScript type**: `number`
+  - **Storage**: `Uint8Array`
+  - **Range**: 0 to 255
+  - **Use case**: Image data, byte buffers, memory-efficient storage
+</ParamField>
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const pixels = tensor([0, 128, 255], { dtype: 'uint8' });
+```
+
+### bool
+
+<ParamField path="bool" type="'bool'">
+  Boolean values (true/false).
+  
+  - **JavaScript type**: `number` (0 or 1)
+  - **Storage**: `Uint8Array` (1 byte per boolean)
+  - **Values**: 0 (false) or 1 (true)
+  - **Use case**: Masks, conditions, logical operations
+</ParamField>
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const mask = tensor([true, false, true], { dtype: 'bool' });
+// Stored as: [1, 0, 1]
+```
+
+### string
+
+<ParamField path="string" type="'string'">
+  String values.
+  
+  - **JavaScript type**: `string`
+  - **Storage**: `string[]` (array of strings)
+  - **Use case**: Text data, labels, categorical data
+  - **Note**: Limited support for numerical operations
+</ParamField>
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const labels = tensor(['cat', 'dog', 'bird'], { dtype: 'string' });
+```
+
+## Type Categories
+
+### ScalarDType
+
+Numeric dtypes with `number` as JavaScript element type. Excludes `int64` (bigint) and `string`.
+
+```typescript
+type ScalarDType = "float32" | "float64" | "int32" | "uint8" | "bool";
+```
+
+### NumericDType
+
+All dtypes except `string`. Used for operations that require numeric values.
+
+```typescript
+type NumericDType = Exclude<DType, "string">;
+// "float32" | "float64" | "int32" | "int64" | "uint8" | "bool"
+```
+
+## DType Constants
+
+### DTYPES
+
+Array of all supported data types.
+
+```typescript
+const DTYPES: readonly DType[] = [
+  "float32",
+  "float64",
+  "int32",
+  "int64",
+  "uint8",
+  "bool",
+  "string"
+];
+```
+
+#### Example
+
+```typescript
+import { DTYPES } from 'deepbox/core';
+
+console.log(DTYPES);
+// ['float32', 'float64', 'int32', 'int64', 'uint8', 'bool', 'string']
+
+// Use for validation or UI selection
+DTYPES.forEach(dtype => {
+  console.log(`Supported dtype: ${dtype}`);
+});
+```
+
+## Type Guards
+
+### isDType
+
+Type guard to check if a value is a valid DType.
+
+```typescript
+function isDType(value: unknown): value is DType
+```
+
+#### Parameters
+
+<ParamField path="value" type="unknown" required>
+  The value to check
+</ParamField>
+
+#### Returns
+
+`true` if value is a valid DType, `false` otherwise.
+
+#### Example
+
+```typescript
+import { isDType } from 'deepbox/core';
+
+if (isDType('float32')) {
+  console.log('Valid dtype');
+}
+
+isDType('float128');  // false
+isDType('int32');     // true
+isDType(42);          // false
+isDType('bool');      // true
+
+// Use in runtime validation
+function createTensor(dtype: string) {
+  if (!isDType(dtype)) {
+    throw new Error(`Invalid dtype: ${dtype}`);
+  }
+  // TypeScript now knows dtype is DType
+  return tensor([1, 2, 3], { dtype });
+}
+```
+
+## TypedArray Mapping
+
+Each dtype maps to a specific TypedArray constructor for efficient storage:
+
+| DType | TypedArray | Bytes per Element |
+|-------|-----------|-------------------|
+| `float32` | `Float32Array` | 4 |
+| `float64` | `Float64Array` | 8 |
+| `int32` | `Int32Array` | 4 |
+| `int64` | `BigInt64Array` | 8 |
+| `uint8` | `Uint8Array` | 1 |
+| `bool` | `Uint8Array` | 1 |
+| `string` | `string[]` | Variable |
+
+## Choosing the Right DType
+
+### Memory Efficiency
+
+- **Smallest**: `uint8`, `bool` (1 byte per element)
+- **Medium**: `float32`, `int32` (4 bytes per element)
+- **Largest**: `float64`, `int64` (8 bytes per element)
+
+### Precision vs Performance
+
+- **High precision**: `float64` (15-16 digits)
+- **Balanced**: `float32` (7 digits, 2x faster operations)
+- **Integer only**: `int32` or `int64`
+
+### Use Case Recommendations
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+// Machine learning (default)
+const weights = tensor([...], { dtype: 'float32' });
+
+// Financial calculations
+const prices = tensor([...], { dtype: 'float64' });
+
+// Image processing
+const pixels = tensor([...], { dtype: 'uint8' });
+
+// Boolean masks
+const mask = tensor([...], { dtype: 'bool' });
+
+// Indices and counts
+const indices = tensor([...], { dtype: 'int32' });
+
+// Large integers
+const ids = tensor([...], { dtype: 'int64' });
+
+// Labels and categories
+const labels = tensor([...], { dtype: 'string' });
+```
+
+## Type Conversion
+
+Convert between dtypes using the `astype` method:
+
+```typescript
+import { tensor } from 'deepbox/ndarray';
+
+const x = tensor([1.7, 2.3, 3.9], { dtype: 'float32' });
+
+// Convert to int32 (truncates decimals)
+const y = x.astype('int32');
+console.log(y.data); // Int32Array [1, 2, 3]
+
+// Convert to float64 (higher precision)
+const z = x.astype('float64');
+
+// Convert to bool (non-zero becomes 1)
+const mask = x.astype('bool');
+```
+
+## Default DType
+
+The default dtype is `float32` and can be changed globally:
+
+```typescript
+import { setDtype, getDtype } from 'deepbox/core';
+import { tensor } from 'deepbox/ndarray';
+
+// Check default
+console.log(getDtype()); // 'float32'
+
+// Change default
+setDtype('float64');
+
+const x = tensor([1, 2, 3]); // Created with float64
+console.log(x.dtype); // 'float64'
+```

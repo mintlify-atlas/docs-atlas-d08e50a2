@@ -1,0 +1,279 @@
+---
+title: GroupBy Operations
+description: Group data and perform aggregations with SQL-like GROUP BY functionality
+---
+
+## Introduction
+
+GroupBy operations allow you to split data into groups, apply aggregation functions, and combine the results - similar to SQL's GROUP BY clause.
+
+## Basic GroupBy
+
+Group by a single column:
+
+```ts
+import { DataFrame } from 'deepbox/dataframe';
+
+const df = new DataFrame({
+  category: ['A', 'B', 'A', 'B', 'A'],
+  value: [10, 20, 30, 40, 50],
+  count: [1, 2, 3, 4, 5]
+});
+
+const grouped = df.groupBy('category');
+```
+
+## Aggregation Functions
+
+### Sum
+
+```ts
+const result = grouped.sum();
+// category | value | count
+//    A     |  90   |   9
+//    B     |  60   |   6
+```
+
+### Mean (Average)
+
+```ts
+const result = grouped.mean();
+// category | value | count
+//    A     |  30   |   3
+//    B     |  30   |   3
+```
+
+### Count
+
+Count non-null values in each column:
+
+```ts
+const result = grouped.count();
+// category | value | count
+//    A     |   3   |   3
+//    B     |   2   |   2
+```
+
+### Min and Max
+
+```ts
+const min = grouped.min();
+const max = grouped.max();
+```
+
+### Statistical Functions
+
+```ts
+// Standard deviation
+const std = grouped.std();
+
+// Variance
+const variance = grouped.var();
+
+// Median
+const median = grouped.median();
+```
+
+## Multi-Column GroupBy
+
+Group by multiple columns:
+
+```ts
+const df = new DataFrame({
+  region: ['North', 'North', 'South', 'South'],
+  product: ['A', 'B', 'A', 'B'],
+  sales: [100, 150, 200, 250]
+});
+
+const grouped = df.groupBy(['region', 'product']);
+const result = grouped.sum();
+// region | product | sales
+// North  |    A    |  100
+// North  |    B    |  150
+// South  |    A    |  200
+// South  |    B    |  250
+```
+
+## Custom Aggregations
+
+Use the `agg()` method for custom aggregation specifications:
+
+```ts
+const df = new DataFrame({
+  category: ['A', 'A', 'B', 'B'],
+  revenue: [100, 200, 150, 250],
+  quantity: [10, 20, 15, 25]
+});
+
+const grouped = df.groupBy('category');
+
+// Different aggregations for different columns
+const result = grouped.agg({
+  revenue: 'sum',
+  quantity: 'mean'
+});
+// category | revenue | quantity
+//    A     |   300   |   15
+//    B     |   400   |   20
+```
+
+## Multiple Aggregations per Column
+
+Apply multiple aggregation functions to the same column:
+
+```ts
+const result = grouped.agg({
+  revenue: ['sum', 'mean', 'min', 'max'],
+  quantity: ['sum', 'count']
+});
+// category | revenue_sum | revenue_mean | revenue_min | revenue_max | quantity_sum | quantity_count
+//    A     |     300     |     150      |     100     |     200     |      30      |       2
+//    B     |     400     |     200      |     150     |     250     |      40      |       2
+```
+
+## Available Aggregation Functions
+
+| Function | Description | Example |
+|----------|-------------|----------|
+| `sum` | Sum of values | Total sales |
+| `mean` | Arithmetic mean | Average price |
+| `median` | Median value | Middle value |
+| `min` | Minimum value | Lowest score |
+| `max` | Maximum value | Highest score |
+| `std` | Standard deviation | Variability |
+| `var` | Variance | Spread of data |
+| `count` | Count non-null values | Number of items |
+| `first` | First value in group | Initial state |
+| `last` | Last value in group | Final state |
+
+## Real-World Examples
+
+### Sales Analysis
+
+```ts
+const sales = new DataFrame({
+  date: ['2024-01', '2024-01', '2024-02', '2024-02'],
+  product: ['A', 'B', 'A', 'B'],
+  revenue: [1000, 1500, 1200, 1800],
+  units: [10, 15, 12, 18]
+});
+
+// Total revenue and units by month
+const monthlyTotals = sales.groupBy('date').agg({
+  revenue: 'sum',
+  units: 'sum'
+});
+
+// Average revenue per unit by product
+const productStats = sales.groupBy('product').agg({
+  revenue: ['sum', 'mean'],
+  units: 'sum'
+});
+```
+
+### Customer Segmentation
+
+```ts
+const customers = new DataFrame({
+  segment: ['Premium', 'Basic', 'Premium', 'Basic'],
+  spend: [500, 100, 600, 150],
+  purchases: [5, 2, 6, 3],
+  satisfaction: [9, 7, 10, 8]
+});
+
+const segmentAnalysis = customers.groupBy('segment').agg({
+  spend: ['sum', 'mean'],
+  purchases: 'sum',
+  satisfaction: 'mean'
+});
+// segment | spend_sum | spend_mean | purchases | satisfaction
+// Basic   |    250    |    125     |     5     |     7.5
+// Premium |   1100    |    550     |    11     |     9.5
+```
+
+### Time Series Analysis
+
+```ts
+const timeSeries = new DataFrame({
+  year: [2020, 2020, 2021, 2021, 2022, 2022],
+  quarter: ['Q1', 'Q2', 'Q1', 'Q2', 'Q1', 'Q2'],
+  value: [100, 120, 130, 150, 160, 180]
+});
+
+// Annual aggregations
+const yearly = timeSeries.groupBy('year').agg({
+  value: ['sum', 'mean', 'min', 'max']
+});
+
+// Year-Quarter grouping
+const yearQuarter = timeSeries.groupBy(['year', 'quarter']).mean();
+```
+
+## Performance Characteristics
+
+### Optimization
+
+The GroupBy implementation uses several optimizations:
+
+- **Single-pass grouping**: Groups are built once during construction
+- **Hash-based grouping**: O(n) grouping using hash maps
+- **Efficient aggregation**: Direct array access without intermediate allocations
+- **Fast single-column path**: Optimized code path for single-column grouping
+
+### Complexity
+
+- Group creation: O(n) where n is the number of rows
+- Aggregation: O(n × m) where m is the number of aggregated columns
+- Memory: O(n) for group mappings
+
+### Best Practices
+
+```ts
+// Good: Group once, aggregate multiple times
+const grouped = df.groupBy('category');
+const sums = grouped.sum();
+const means = grouped.mean();
+const counts = grouped.count();
+
+// Better: Use agg() for multiple operations
+const results = df.groupBy('category').agg({
+  value: ['sum', 'mean', 'count']
+});
+```
+
+## Handling Missing Data
+
+GroupBy operations handle missing data gracefully:
+
+```ts
+const df = new DataFrame({
+  category: ['A', 'A', 'B', 'B'],
+  value: [10, null, 20, 30]
+});
+
+const result = df.groupBy('category').agg({
+  value: ['sum', 'count', 'mean']
+});
+// category | value_sum | value_count | value_mean
+//    A     |    10     |      1      |    10
+//    B     |    50     |      2      |    25
+// Null values are skipped in aggregations
+```
+
+## Type Safety
+
+GroupBy operations perform runtime type checking:
+
+```ts
+const df = new DataFrame({
+  category: ['A', 'B'],
+  name: ['Alice', 'Bob'],
+  value: [10, 20]
+});
+
+// This works (numeric column)
+df.groupBy('category').sum();  // Sums 'value' column
+
+// This throws an error (string column)
+// grouped.sum() would skip 'name' automatically
+```

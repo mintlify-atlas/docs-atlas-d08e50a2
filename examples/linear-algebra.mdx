@@ -1,0 +1,226 @@
+---
+title: Linear Algebra Operations
+description: Matrix decompositions and linear system solving with Deepbox
+---
+
+Explore matrix decompositions and linear algebra operations essential for understanding ML algorithms.
+
+## Overview
+
+Deepbox provides comprehensive linear algebra operations:
+
+- **Basic Operations**: determinant, trace, inverse, norms
+- **Decompositions**: SVD, QR, LU
+- **Linear Systems**: solve Ax = b
+
+## Basic Operations
+
+### Determinant and Trace
+
+```typescript
+import { det, trace } from "deepbox/linalg";
+import { tensor } from "deepbox/ndarray";
+
+const A = tensor([
+  [4, 2],
+  [3, 1],
+]);
+
+console.log("Matrix A:");
+console.log(A.toString());
+
+const detA = det(A);
+console.log(`Determinant: ${Number(detA).toFixed(4)}`);
+// Output: -2.0000
+
+const traceA = trace(A);
+console.log(`Trace: ${Number(traceA).toFixed(4)}`);
+// Output: 5.0000 (sum of diagonal elements)
+```
+
+### Matrix Inverse
+
+```typescript
+import { inv } from "deepbox/linalg";
+
+const invA = inv(A);
+console.log("Inverse of A:");
+console.log(invA.toString());
+
+// Verify: A * A^(-1) = I
+const I = A.matmul(invA);
+console.log("A * inv(A) =", I.toString());
+```
+
+### Matrix Norms
+
+```typescript
+import { norm } from "deepbox/linalg";
+
+const frobNorm = norm(A, "fro");
+console.log(`Frobenius norm: ${Number(frobNorm).toFixed(4)}`);
+```
+
+## SVD Decomposition
+
+Singular Value Decomposition factorizes A = U S V^T:
+
+```typescript
+import { svd } from "deepbox/linalg";
+
+const B = tensor([
+  [1, 2],
+  [3, 4],
+  [5, 6],
+]);
+
+const [U, S, Vt] = svd(B);
+
+console.log("U (left singular vectors):");
+console.log(U.toString());
+
+console.log("\nS (singular values):");
+console.log(S.toString());
+
+console.log("\nVt (right singular vectors transposed):");
+console.log(Vt.toString());
+```
+
+### Applications of SVD
+
+- **Dimensionality reduction**: Principal Component Analysis (PCA)
+- **Matrix approximation**: Low-rank approximation
+- **Recommendation systems**: Collaborative filtering
+- **Image compression**: Reduce storage requirements
+
+## QR Decomposition
+
+Factorize A = QR where Q is orthogonal and R is upper triangular:
+
+```typescript
+import { qr } from "deepbox/linalg";
+
+const C = tensor([
+  [1, 2],
+  [3, 4],
+  [5, 6],
+]);
+
+const [Q, R] = qr(C);
+
+console.log("Q (orthogonal matrix):");
+console.log(Q.toString());
+
+console.log("\nR (upper triangular):");
+console.log(R.toString());
+```
+
+### Applications of QR
+
+- **Least squares**: Solve overdetermined linear systems
+- **Eigenvalue algorithms**: Iterative eigenvalue computation
+- **Gram-Schmidt**: Orthogonalization process
+
+## LU Decomposition
+
+Factorize A = PLU where P is permutation, L is lower triangular, U is upper triangular:
+
+```typescript
+import { lu } from "deepbox/linalg";
+
+const D = tensor([
+  [2, 1],
+  [1, 2],
+]);
+
+const [L, U, P] = lu(D);
+
+console.log("L (lower triangular):");
+console.log(L.toString());
+
+console.log("\nU (upper triangular):");
+console.log(U.toString());
+
+console.log("\nP (permutation):");
+console.log(P.toString());
+```
+
+### Applications of LU
+
+- **Linear systems**: Efficient solution of Ax = b
+- **Matrix inversion**: Compute A^(-1)
+- **Determinant**: det(A) = det(L) × det(U)
+
+## Solving Linear Systems
+
+Solve Ax = b efficiently:
+
+```typescript
+import { solve } from "deepbox/linalg";
+
+const A_sys = tensor([
+  [3, 1],
+  [1, 2],
+]);
+const b = tensor([9, 8]);
+
+const x = solve(A_sys, b);
+console.log("Solution x:");
+console.log(x.toString());
+// Output: [2, 3] (verify: 3*2 + 1*3 = 9, 1*2 + 2*3 = 8)
+```
+
+### Why Use `solve()` Instead of Computing A^(-1)?
+
+```typescript
+// ❌ Less efficient and less accurate
+const x_bad = inv(A_sys).matmul(b);
+
+// ✅ More efficient and numerically stable
+const x_good = solve(A_sys, b);
+```
+
+## Complete Example
+
+Principal Component Analysis (PCA) using SVD:
+
+```typescript
+import { svd } from "deepbox/linalg";
+import { tensor } from "deepbox/ndarray";
+import { StandardScaler } from "deepbox/preprocess";
+
+// Sample data (samples x features)
+const X = tensor([
+  [2.5, 2.4],
+  [0.5, 0.7],
+  [2.2, 2.9],
+  [1.9, 2.2],
+  [3.1, 3.0],
+  [2.3, 2.7],
+  [2, 1.6],
+  [1, 1.1],
+  [1.5, 1.6],
+  [1.1, 0.9],
+]);
+
+// Step 1: Standardize the data
+const scaler = new StandardScaler();
+scaler.fit(X);
+const X_scaled = scaler.transform(X);
+
+// Step 2: Compute SVD
+const [U, S, Vt] = svd(X_scaled);
+
+// Step 3: Principal components are columns of V (rows of Vt)
+console.log("Principal Components:");
+console.log(Vt.toString());
+
+console.log("\nExplained variance (singular values):");
+console.log(S.toString());
+```
+
+## Next Steps
+
+- Learn about [statistics](/examples/statistics) for data analysis
+- Explore [random sampling](/examples/random-sampling) for Monte Carlo methods
+- Practice with [datasets](/examples/datasets)

@@ -1,0 +1,414 @@
+---
+title: Broadcasting Semantics
+description: Understand how Deepbox automatically aligns tensor shapes for element-wise operations
+---
+
+# Broadcasting Semantics
+
+Broadcasting is a powerful mechanism that allows Deepbox to work with tensors of different shapes during arithmetic operations. It automatically expands smaller tensors to match larger ones without copying data.
+
+## What is Broadcasting?
+
+Broadcasting describes how Deepbox treats tensors with different shapes during arithmetic operations. When operating on two tensors, Deepbox compares their shapes element-wise, starting from the trailing dimensions and working forward.
+
+### Broadcasting Rules
+
+Two dimensions are compatible when:
+1. They are equal, or
+2. One of them is 1
+
+The size of the resulting tensor is the maximum along each dimension.
+
+## Basic Examples
+
+### Scalar Broadcasting
+
+The simplest case - a scalar broadcasts to any shape:
+
+```typescript
+import { tensor, add } from 'deepbox/ndarray';
+
+const matrix = tensor([[1, 2, 3], [4, 5, 6]]);
+const scalar = tensor(10);
+
+// scalar broadcasts to [2, 3]
+const result = add(matrix, scalar);
+// [[11, 12, 13],
+//  [14, 15, 16]]
+```
+
+### Vector to Matrix
+
+```typescript
+import { tensor, add } from 'deepbox/ndarray';
+
+const matrix = tensor([[1, 2, 3], [4, 5, 6]]);
+const vector = tensor([10, 20, 30]);
+
+// vector [3] broadcasts to [2, 3]
+const result = add(matrix, vector);
+// [[11, 22, 33],
+//  [14, 25, 36]]
+```
+
+### Column Vector to Matrix
+
+```typescript
+import { tensor, add } from 'deepbox/ndarray';
+
+const matrix = tensor([[1, 2, 3], [4, 5, 6]]);
+const column = tensor([[10], [20]]);
+
+// column [2, 1] broadcasts to [2, 3]
+const result = add(matrix, column);
+// [[11, 12, 13],
+//  [24, 25, 26]]
+```
+
+## Broadcasting Algorithm
+
+### Step-by-Step Process
+
+1. **Align shapes from the right**
+   - If tensors have different numbers of dimensions, prepend 1s to the smaller shape
+   
+2. **Check compatibility**
+   - For each dimension, verify dimensions are equal or one is 1
+   
+3. **Compute output shape**
+   - Take the maximum size in each dimension
+
+### Example Walkthrough
+
+```typescript
+import { tensor, mul } from 'deepbox/ndarray';
+
+// Shape: [2, 3, 4]
+const a = tensor(Array(24).fill(1)).reshape([2, 3, 4]);
+
+// Shape: [3, 1]
+const b = tensor([[1], [2], [3]]);
+
+// Step 1: Align shapes from right
+// a:     2 × 3 × 4
+// b: 1 × 3 × 1    (prepend 1)
+
+// Step 2: Check compatibility
+// Dim 0: 2 vs 1 ✓ (one is 1)
+// Dim 1: 3 vs 3 ✓ (equal)
+// Dim 2: 4 vs 1 ✓ (one is 1)
+
+// Step 3: Output shape
+// Result: 2 × 3 × 4
+
+const result = mul(a, b);
+console.log(result.shape);  // [2, 3, 4]
+```
+
+## Common Broadcasting Patterns
+
+<Tabs>
+  <Tab title="Vector + Matrix">
+    ```typescript
+    import { tensor, add } from 'deepbox/ndarray';
+    
+    // Add vector to each row
+    const matrix = tensor([[1, 2], [3, 4], [5, 6]]);
+    const row = tensor([10, 20]);
+    
+    const result = add(matrix, row);
+    // [[11, 22],
+    //  [13, 24],
+    //  [15, 26]]
+    
+    // Visual:
+    // [1, 2]     [10, 20]     [11, 22]
+    // [3, 4]  +  [10, 20]  =  [13, 24]
+    // [5, 6]     [10, 20]     [15, 26]
+    ```
+  </Tab>
+  
+  <Tab title="Column Vector">
+    ```typescript
+    import { tensor, mul } from 'deepbox/ndarray';
+    
+    // Multiply each column by different factor
+    const matrix = tensor([[1, 2], [3, 4], [5, 6]]);
+    const col = tensor([[10], [20], [30]]);
+    
+    const result = mul(matrix, col);
+    // [[10, 20],
+    //  [60, 80],
+    //  [150, 180]]
+    
+    // Visual:
+    // [1, 2]     [10, 10]     [10, 20]
+    // [3, 4]  ×  [20, 20]  =  [60, 80]
+    // [5, 6]     [30, 30]     [150, 180]
+    ```
+  </Tab>
+  
+  <Tab title="Batch Operations">
+    ```typescript
+    import { tensor, add } from 'deepbox/ndarray';
+    
+    // Batch of images: [batch, height, width]
+    const batch = tensor(Array(48).fill(0)).reshape([4, 3, 4]);
+    
+    // Per-channel bias: [height, width]
+    const bias = tensor(Array(12).fill(1)).reshape([3, 4]);
+    
+    // bias broadcasts to [4, 3, 4]
+    const result = add(batch, bias);
+    console.log(result.shape);  // [4, 3, 4]
+    ```
+  </Tab>
+  
+  <Tab title="Outer Product">
+    ```typescript
+    import { tensor, mul } from 'deepbox/ndarray';
+    
+    // Outer product via broadcasting
+    const a = tensor([1, 2, 3]).reshape([3, 1]);
+    const b = tensor([4, 5, 6, 7]).reshape([1, 4]);
+    
+    // [3, 1] × [1, 4] → [3, 4]
+    const outer = mul(a, b);
+    // [[4,  5,  6,  7],
+    //  [8, 10, 12, 14],
+    //  [12, 15, 18, 21]]
+    ```
+  </Tab>
+</Tabs>
+
+## Error Cases
+
+### Incompatible Shapes
+
+Broadcasting fails when dimensions conflict:
+
+```typescript
+import { tensor, add } from 'deepbox/ndarray';
+
+const a = tensor([[1, 2, 3], [4, 5, 6]]);  // Shape: [2, 3]
+const b = tensor([[1, 2], [3, 4]]);        // Shape: [2, 2]
+
+// Error: Cannot broadcast [2, 3] with [2, 2]
+// Dimension 1: 3 vs 2 (neither is 1)
+try {
+  add(a, b);
+} catch (e) {
+  console.error('Shape mismatch:', e.message);
+}
+```
+
+### Valid Alternatives
+
+```typescript
+import { tensor, add } from 'deepbox/ndarray';
+
+// Option 1: Make dimensions compatible
+const a = tensor([[1, 2], [4, 5]]);    // [2, 2]
+const b = tensor([[1, 2], [3, 4]]);    // [2, 2]
+add(a, b);  // Works! Equal shapes
+
+// Option 2: Use dimension of 1
+const c = tensor([[1, 2, 3], [4, 5, 6]]);  // [2, 3]
+const d = tensor([[10], [20]]);            // [2, 1]
+add(c, d);  // Works! [2, 1] broadcasts to [2, 3]
+```
+
+## Advanced Broadcasting
+
+### Multi-Dimensional Broadcasting
+
+```typescript
+import { tensor, mul } from 'deepbox/ndarray';
+
+// 4D tensor: [batch, channels, height, width]
+const images = tensor(Array(96).fill(1)).reshape([2, 3, 4, 4]);
+
+// Per-channel scale: [channels, 1, 1]
+const scale = tensor([0.5, 1.0, 1.5]).reshape([3, 1, 1]);
+
+// Broadcasting alignment:
+// images:     2 × 3 × 4 × 4
+// scale:  1 × 3 × 1 × 1
+// result:     2 × 3 × 4 × 4
+
+const scaled = mul(images, scale);
+console.log(scaled.shape);  // [2, 3, 4, 4]
+```
+
+### Multiple Broadcasts
+
+```typescript
+import { tensor, add, mul } from 'deepbox/ndarray';
+
+const a = tensor([[[1, 2]]]);           // [1, 1, 2]
+const b = tensor([[3], [4]]);           // [2, 1]
+const c = tensor([5, 6]);               // [2]
+
+// Chain operations with different broadcasting patterns
+const result = mul(add(a, b), c);
+
+// Step 1: add(a, b)
+// a:     1 × 1 × 2
+// b: 1 × 2 × 1
+// sum:   1 × 2 × 2
+
+// Step 2: mul(sum, c)
+// sum:   1 × 2 × 2
+// c: 1 × 1 × 2
+// result: 1 × 2 × 2
+
+console.log(result.shape);  // [1, 2, 2]
+```
+
+## Broadcasting with Autograd
+
+Broadcasting works seamlessly with automatic differentiation:
+
+```typescript
+import { parameter, mul } from 'deepbox/ndarray';
+
+// Weight matrix [3, 4]
+const weights = parameter([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]);
+
+// Bias vector [4]
+const bias = parameter([0.1, 0.2, 0.3, 0.4]);
+
+// Forward: bias broadcasts from [4] to [3, 4]
+const output = mul(weights, bias);
+
+// Backward: gradients automatically reduced
+output.backward();
+
+console.log(weights.grad?.shape);  // [3, 4]
+console.log(bias.grad?.shape);     // [4] - summed over broadcast dimension
+```
+
+## Performance Considerations
+
+<AccordionGroup>
+  <Accordion title="Memory Efficiency">
+    Broadcasting doesn't copy data - it uses strided memory access:
+    
+    ```typescript
+    import { tensor, add } from 'deepbox/ndarray';
+    
+    const large = tensor(Array(1000000).fill(1)).reshape([1000, 1000]);
+    const small = tensor([1, 2, 3, ..., 1000]);
+    
+    // No data duplication! small is accessed with stride=1
+    const result = add(large, small);
+    ```
+  </Accordion>
+  
+  <Accordion title="Contiguous Operations">
+    Operations are fastest when both tensors are contiguous:
+    
+    ```typescript
+    import { tensor, add } from 'deepbox/ndarray';
+    
+    const a = tensor([[1, 2], [3, 4]]);  // Contiguous
+    const b = tensor([[5, 6], [7, 8]]);  // Contiguous
+    
+    // Fast path: element-wise operation on contiguous memory
+    const result = add(a, b);
+    ```
+  </Accordion>
+  
+  <Accordion title="Broadcast Axis Order">
+    For best performance, broadcast along the innermost dimensions:
+    
+    ```typescript
+    import { tensor, add } from 'deepbox/ndarray';
+    
+    const matrix = tensor(Array(1000).fill(0)).reshape([100, 10]);
+    
+    // Faster: broadcast along last dimension
+    const row = tensor(Array(10).fill(1));
+    const fast = add(matrix, row);
+    
+    // Slower: broadcast along first dimension
+    const col = tensor(Array(100).fill(1)).reshape([100, 1]);
+    const slow = add(matrix, col);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Shape Utilities
+
+Helpers for working with broadcasting:
+
+```typescript
+import { tensor, reshape, expandDims, squeeze } from 'deepbox/ndarray';
+
+const t = tensor([1, 2, 3]);
+
+// Add dimension for broadcasting
+const expanded = expandDims(t, 0);
+console.log(expanded.shape);  // [1, 3]
+
+// Remove size-1 dimensions
+const squeezed = squeeze(expanded);
+console.log(squeezed.shape);  // [3]
+
+// Reshape for broadcasting
+const column = reshape(t, [3, 1]);
+console.log(column.shape);  // [3, 1]
+```
+
+## Common Pitfalls
+
+<Warning>
+  **Ambiguous Operations**
+  
+  Be explicit about your intended shape:
+  
+  ```typescript
+  import { tensor, add } from 'deepbox/ndarray';
+  
+  const matrix = tensor([[1, 2, 3], [4, 5, 6]]);
+  const vector = tensor([10, 20, 30]);
+  
+  // This broadcasts along columns (intended)
+  const result1 = add(matrix, vector);
+  
+  // To broadcast along rows, reshape:
+  const rowVector = vector.reshape([3, 1]);
+  const result2 = add(matrix, rowVector);  // Different result!
+  ```
+</Warning>
+
+<Tip>
+  **Use Named Dimensions**
+  
+  Document your tensor shapes to avoid confusion:
+  
+  ```typescript
+  // [batch, height, width, channels]
+  const images = tensor(...);
+  
+  // [channels]
+  const channelMean = tensor(...);
+  
+  // Reshape to broadcast correctly
+  const bias = channelMean.reshape([1, 1, 1, -1]);
+  ```
+</Tip>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Tensor Creation" icon="cube" href="/ndarray/tensor">
+    Learn about creating tensors with different shapes
+  </Card>
+  <Card title="Tensor Operations" icon="calculator" href="/ndarray/operations">
+    Explore the 90+ operations that support broadcasting
+  </Card>
+  <Card title="Autograd" icon="chart-line" href="/ndarray/autograd">
+    Use broadcasting with automatic differentiation
+  </Card>
+</CardGroup>

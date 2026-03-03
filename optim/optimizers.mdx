@@ -1,0 +1,319 @@
+---
+title: Optimizers
+description: Optimization algorithms for training neural networks including SGD, Adam, AdamW, RMSprop, Adagrad, AdaDelta, and Nadam
+---
+
+Optimizers are algorithms that update model parameters based on computed gradients to minimize the loss function during training. Deepbox provides implementations of popular optimization algorithms.
+
+## Overview
+
+All optimizers in Deepbox extend the base `Optimizer` class and share common functionality:
+
+- Parameter groups with per-group hyperparameters
+- State management for stateful optimizers
+- Gradient zeroing utilities
+- State serialization for checkpointing
+
+## Basic Usage
+
+```typescript
+import { SGD } from 'deepbox/optim';
+import { Module } from 'deepbox/nn';
+
+const model: Module = /* your model */;
+const optimizer = new SGD(model.parameters(), { lr: 0.01 });
+
+// Training loop
+for (let epoch = 0; epoch < numEpochs; epoch++) {
+  for (const [inputs, targets] of dataLoader) {
+    optimizer.zeroGrad();           // Clear gradients
+    const outputs = model.forward(inputs);
+    const loss = criterion(outputs, targets);
+    loss.backward();                // Compute gradients
+    optimizer.step();               // Update parameters
+  }
+}
+```
+
+## Parameter Groups
+
+Optimizers support parameter groups, allowing different hyperparameters for different parts of your model:
+
+```typescript
+import { Adam } from 'deepbox/optim';
+
+const optimizer = new Adam([
+  { params: model.backbone.parameters(), lr: 0.001 },
+  { params: model.classifier.parameters(), lr: 0.01 }
+], { lr: 0.001 });
+```
+
+## Common Methods
+
+### `step()`
+
+Performs a single optimization step, updating all parameters based on their gradients.
+
+```typescript
+optimizer.step();
+```
+
+Some optimizers (like LBFGS) support a closure that reevaluates the model:
+
+```typescript
+const loss = optimizer.step(() => {
+  const output = model.forward(input);
+  const loss = criterion(output, target);
+  loss.backward();
+  return loss.item();
+});
+```
+
+### `zeroGrad()`
+
+Zeros out all parameter gradients. Must be called before each backward pass to prevent gradient accumulation.
+
+```typescript
+optimizer.zeroGrad();
+```
+
+### `addParamGroup()`
+
+Adds a new parameter group to the optimizer, useful for fine-tuning:
+
+```typescript
+// Later, add classifier with higher learning rate
+optimizer.addParamGroup({
+  params: model.classifier.parameters(),
+  lr: 0.01
+});
+```
+
+### `stateDict()` / `loadStateDict()`
+
+Save and restore optimizer state for checkpointing:
+
+```typescript
+// Save checkpoint
+const checkpoint = {
+  model: model.stateDict(),
+  optimizer: optimizer.stateDict(),
+  epoch: currentEpoch
+};
+
+// Resume from checkpoint
+model.loadStateDict(checkpoint.model);
+optimizer.loadStateDict(checkpoint.optimizer);
+```
+
+## Available Optimizers
+
+### SGD
+
+Stochastic Gradient Descent with optional momentum, weight decay, and Nesterov acceleration.
+
+```typescript
+import { SGD } from 'deepbox/optim';
+
+const optimizer = new SGD(model.parameters(), {
+  lr: 0.01,           // Learning rate
+  momentum: 0.9,      // Momentum factor (default: 0)
+  dampening: 0,       // Dampening for momentum (default: 0)
+  weightDecay: 5e-4,  // Weight decay (L2 penalty) (default: 0)
+  nesterov: true      // Enable Nesterov momentum (default: false)
+});
+```
+
+**Parameters:**
+- `lr`: Learning rate (default: 0.01)
+- `momentum`: Momentum factor (default: 0)
+- `dampening`: Dampening for momentum (default: 0)
+- `weightDecay`: Weight decay coefficient (default: 0)
+- `nesterov`: Enable Nesterov momentum (default: false)
+
+**When to use:** Good baseline optimizer, works well with momentum for most problems.
+
+### Adam
+
+Adaptive Moment Estimation - computes adaptive learning rates for each parameter.
+
+```typescript
+import { Adam } from 'deepbox/optim';
+
+const optimizer = new Adam(model.parameters(), {
+  lr: 0.001,          // Learning rate
+  beta1: 0.9,         // First moment decay rate
+  beta2: 0.999,       // Second moment decay rate
+  eps: 1e-8,          // Numerical stability constant
+  weightDecay: 0,     // Weight decay (L2 penalty)
+  amsgrad: false      // Enable AMSGrad variant
+});
+```
+
+**Parameters:**
+- `lr`: Learning rate (default: 0.001)
+- `beta1`: Exponential decay rate for first moment (default: 0.9)
+- `beta2`: Exponential decay rate for second moment (default: 0.999)
+- `eps`: Small constant for numerical stability (default: 1e-8)
+- `weightDecay`: Weight decay coefficient (default: 0)
+- `amsgrad`: Use AMSGrad variant (default: false)
+
+**When to use:** Popular default choice, works well for many deep learning tasks.
+
+### AdamW
+
+Adam with decoupled weight decay regularization. Fixes the weight decay implementation in Adam.
+
+```typescript
+import { AdamW } from 'deepbox/optim';
+
+const optimizer = new AdamW(model.parameters(), {
+  lr: 0.001,          // Learning rate
+  beta1: 0.9,         // First moment decay rate
+  beta2: 0.999,       // Second moment decay rate
+  eps: 1e-8,          // Numerical stability constant
+  weightDecay: 0.01,  // Weight decay (higher default than Adam)
+  amsgrad: false      // Enable AMSGrad variant
+});
+```
+
+**Parameters:**
+- `lr`: Learning rate (default: 0.001)
+- `beta1`: First moment decay rate (default: 0.9)
+- `beta2`: Second moment decay rate (default: 0.999)
+- `eps`: Numerical stability constant (default: 1e-8)
+- `weightDecay`: Weight decay coefficient (default: 0.01)
+- `amsgrad`: Enable AMSGrad variant (default: false)
+
+**When to use:** Recommended over Adam when using weight decay. Better generalization.
+
+### RMSprop
+
+Root Mean Square Propagation - adapts learning rates based on recent gradient magnitudes.
+
+```typescript
+import { RMSprop } from 'deepbox/optim';
+
+const optimizer = new RMSprop(model.parameters(), {
+  lr: 0.01,           // Learning rate
+  alpha: 0.99,        // Smoothing constant
+  eps: 1e-8,          // Numerical stability constant
+  weightDecay: 0,     // Weight decay
+  momentum: 0,        // Momentum factor
+  centered: false     // Use centered variant
+});
+```
+
+**Parameters:**
+- `lr`: Learning rate (default: 0.01)
+- `alpha`: Smoothing constant for moving average (default: 0.99)
+- `eps`: Numerical stability constant (default: 1e-8)
+- `weightDecay`: Weight decay coefficient (default: 0)
+- `momentum`: Momentum factor (default: 0)
+- `centered`: Use centered RMSprop variant (default: false)
+
+**When to use:** Effective for RNNs and non-stationary objectives.
+
+### Adagrad
+
+Adaptive Gradient Algorithm - adapts learning rates based on historical gradient information.
+
+```typescript
+import { Adagrad } from 'deepbox/optim';
+
+const optimizer = new Adagrad(model.parameters(), {
+  lr: 0.01,           // Learning rate
+  eps: 1e-10,         // Numerical stability constant
+  weightDecay: 0,     // Weight decay
+  lrDecay: 0          // Learning rate decay
+});
+```
+
+**Parameters:**
+- `lr`: Learning rate (default: 0.01)
+- `eps`: Numerical stability constant (default: 1e-10)
+- `weightDecay`: Weight decay coefficient (default: 0)
+- `lrDecay`: Learning rate decay (default: 0)
+
+**When to use:** Good for sparse data and NLP tasks. Learning rate decreases monotonically.
+
+### AdaDelta
+
+Extension of Adagrad that addresses its aggressive learning rate decay.
+
+```typescript
+import { AdaDelta } from 'deepbox/optim';
+
+const optimizer = new AdaDelta(model.parameters(), {
+  lr: 1.0,            // Learning rate (scale factor)
+  rho: 0.9,           // Decay rate
+  eps: 1e-6,          // Numerical stability constant
+  weightDecay: 0      // Weight decay
+});
+```
+
+**Parameters:**
+- `lr`: Learning rate scale factor (default: 1.0)
+- `rho`: Coefficient for computing running averages (default: 0.9)
+- `eps`: Numerical stability constant (default: 1e-6)
+- `weightDecay`: Weight decay coefficient (default: 0)
+
+**When to use:** Alternative to Adagrad with more robust learning rate adaptation.
+
+### Nadam
+
+Nesterov-accelerated Adam - combines Adam with Nesterov momentum.
+
+```typescript
+import { Nadam } from 'deepbox/optim';
+
+const optimizer = new Nadam(model.parameters(), {
+  lr: 0.002,          // Learning rate
+  beta1: 0.9,         // First moment decay rate
+  beta2: 0.999,       // Second moment decay rate
+  eps: 1e-8,          // Numerical stability constant
+  weightDecay: 0,     // Weight decay
+  momentumDecay: 0.004 // Momentum decay schedule
+});
+```
+
+**Parameters:**
+- `lr`: Learning rate (default: 0.002)
+- `beta1`: First moment decay rate (default: 0.9)
+- `beta2`: Second moment decay rate (default: 0.999)
+- `eps`: Numerical stability constant (default: 1e-8)
+- `weightDecay`: Weight decay coefficient (default: 0)
+- `momentumDecay`: Momentum decay schedule (default: 0.004)
+
+**When to use:** May converge faster than Adam on some tasks due to Nesterov acceleration.
+
+## Learning Rate Access
+
+All optimizers provide methods to get and set learning rates:
+
+```typescript
+// Get current learning rate
+const currentLr = optimizer.getLearningRate();
+
+// Set learning rate for all parameter groups
+optimizer.setLearningRate(0.001);
+
+// Access learning rate of first parameter group
+const lr = optimizer.lr;
+```
+
+## Optimizer Selection Guide
+
+| Optimizer | Best For | Advantages | Disadvantages |
+|-----------|----------|------------|---------------|
+| **SGD** | Well-understood problems | Simple, reliable | Requires careful tuning |
+| **Adam** | General deep learning | Fast convergence | May generalize worse |
+| **AdamW** | Transformers, modern architectures | Better generalization than Adam | Slightly slower |
+| **RMSprop** | RNNs, online learning | Handles non-stationary objectives | Can be unstable |
+| **Adagrad** | Sparse data, NLP | Good for sparse features | LR decreases too quickly |
+| **AdaDelta** | When you don't want to tune LR | No manual LR required | Less popular |
+| **Nadam** | When Adam is too slow | Faster convergence | More hyperparameters |
+
+## See Also
+
+- [Learning Rate Schedulers](/optim/schedulers) - Adjust learning rates during training

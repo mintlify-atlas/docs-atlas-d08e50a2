@@ -1,0 +1,185 @@
+---
+title: ML Pipeline
+description: Build complete machine learning pipelines with classification and regression workflows
+---
+
+This example demonstrates a complete machine learning pipeline covering both classification and regression tasks with the Iris and Housing datasets.
+
+## Overview
+
+Learn how to:
+- Load and preprocess datasets
+- Split data into training and test sets
+- Scale features for better model performance
+- Train classification and regression models
+- Evaluate models with multiple metrics
+- Compare different regression algorithms
+- Visualize predictions
+
+## Complete Pipeline
+
+```typescript
+import { mkdirSync, writeFileSync } from "node:fs";
+import { loadHousingMini, loadIris } from "deepbox/datasets";
+import {
+  accuracy,
+  confusionMatrix,
+  f1Score,
+  mae,
+  mse,
+  precision,
+  r2Score,
+  recall,
+  rmse,
+} from "deepbox/metrics";
+import { Lasso, LinearRegression, LogisticRegression, Ridge } from "deepbox/ml";
+import { tensor } from "deepbox/ndarray";
+import { Figure } from "deepbox/plot";
+import { KFold, StandardScaler, trainTestSplit } from "deepbox/preprocess";
+
+mkdirSync("output", { recursive: true });
+
+// Part 1: Classification with Iris Dataset
+const iris = loadIris();
+console.log(`Dataset: ${iris.data.shape[0]} samples, ${iris.data.shape[1]} features`);
+console.log(`Classes: ${iris.targetNames?.join(", ")}`);
+console.log(`Features: ${iris.featureNames?.join(", ")}`);
+
+// Convert to binary classification: setosa (0) vs non-setosa (1)
+const binaryIrisTarget = [];
+for (let i = 0; i < iris.target.size; i++) {
+  const val = Number(iris.target.data[iris.target.offset + i]);
+  binaryIrisTarget.push(val === 0 ? 0 : 1);
+}
+const binaryTarget = tensor(binaryIrisTarget);
+
+// Split and scale data
+const [XTrainIris, XTestIris, yTrainIris, yTestIris] = trainTestSplit(
+  iris.data,
+  binaryTarget,
+  { testSize: 0.3, randomState: 42 }
+);
+
+const scalerIris = new StandardScaler();
+scalerIris.fit(XTrainIris);
+const XTrainScaled = scalerIris.transform(XTrainIris);
+const XTestScaled = scalerIris.transform(XTestIris);
+
+// Train logistic regression
+const logReg = new LogisticRegression({ maxIter: 1000, learningRate: 0.1 });
+logReg.fit(XTrainScaled, yTrainIris);
+const yPredIris = logReg.predict(XTestScaled);
+
+// Evaluate classification
+const acc = accuracy(yTestIris, yPredIris);
+const prec = precision(yTestIris, yPredIris);
+const rec = recall(yTestIris, yPredIris);
+const f1 = f1Score(yTestIris, yPredIris);
+
+console.log(`Accuracy: ${(Number(acc) * 100).toFixed(2)}%`);
+console.log(`Precision: ${(Number(prec) * 100).toFixed(2)}%`);
+console.log(`Recall: ${(Number(rec) * 100).toFixed(2)}%`);
+console.log(`F1-Score: ${(Number(f1) * 100).toFixed(2)}%`);
+
+const confMatrix = confusionMatrix(yTestIris, yPredIris);
+console.log("\nConfusion Matrix:");
+console.log(confMatrix.toString());
+```
+
+## Regression with Multiple Models
+
+```typescript
+// Part 2: Regression with Housing Dataset
+const housing = loadHousingMini();
+console.log(`Dataset: ${housing.data.shape[0]} samples, ${housing.data.shape[1]} features`);
+
+const [XTrainHousing, XTestHousing, yTrainHousing, yTestHousing] = trainTestSplit(
+  housing.data,
+  housing.target,
+  { testSize: 0.25, randomState: 42 }
+);
+
+const scalerHousing = new StandardScaler();
+scalerHousing.fit(XTrainHousing);
+const XTrainHousingScaled = scalerHousing.transform(XTrainHousing);
+const XTestHousingScaled = scalerHousing.transform(XTestHousing);
+
+// Compare multiple regression models
+const models = [
+  { name: "Linear Regression", model: new LinearRegression() },
+  { name: "Ridge Regression (α=1.0)", model: new Ridge({ alpha: 1.0 }) },
+  { name: "Ridge Regression (α=10.0)", model: new Ridge({ alpha: 10.0 }) },
+  { name: "Lasso Regression (α=0.1)", model: new Lasso({ alpha: 0.1 }) },
+];
+
+for (const { name, model } of models) {
+  model.fit(XTrainHousingScaled, yTrainHousing);
+  const yPred = model.predict(XTestHousingScaled);
+
+  const r2 = r2Score(yTestHousing, yPred);
+  const mseVal = mse(yTestHousing, yPred);
+  const maeVal = mae(yTestHousing, yPred);
+  const rmseVal = rmse(yTestHousing, yPred);
+
+  console.log(`\n${name}:`);
+  console.log(`  R² Score: ${r2.toFixed(4)}`);
+  console.log(`  MSE: ${mseVal.toFixed(4)}`);
+  console.log(`  MAE: ${maeVal.toFixed(4)}`);
+  console.log(`  RMSE: ${rmseVal.toFixed(4)}`);
+}
+```
+
+## Cross-Validation
+
+```typescript
+const kfold = new KFold({ nSplits: 5, shuffle: true, randomState: 42 });
+let foldNum = 1;
+
+for (const { trainIndex, testIndex } of kfold.split(housing.data)) {
+  console.log(
+    `Fold ${foldNum}: Train=${trainIndex.length} samples, Test=${testIndex.length} samples`
+  );
+  foldNum++;
+}
+```
+
+## Visualization
+
+```typescript
+const bestModel = new Ridge({ alpha: 1.0 });
+bestModel.fit(XTrainHousingScaled, yTrainHousing);
+const finalPredictions = bestModel.predict(XTestHousingScaled);
+
+const yTestArray: number[] = [];
+const yPredArray: number[] = [];
+
+for (let i = 0; i < yTestHousing.size; i++) {
+  yTestArray.push(Number(yTestHousing.data[yTestHousing.offset + i]));
+  yPredArray.push(Number(finalPredictions.data[finalPredictions.offset + i]));
+}
+
+const fig = new Figure();
+const ax = fig.addAxes();
+ax.scatter(tensor(yTestArray), tensor(yPredArray), {
+  color: "#1f77b4",
+  size: 6,
+});
+ax.plot(tensor([0, 1, 2]), tensor([0, 1, 2]), {
+  color: "#ff0000",
+  linewidth: 2,
+});
+ax.setTitle("Predictions vs Actual");
+ax.setXLabel("Actual Values");
+ax.setYLabel("Predicted Values");
+
+const svg = fig.renderSVG();
+writeFileSync("output/predictions-vs-actual.svg", svg.svg);
+```
+
+## Key Takeaways
+
+- **Logistic Regression** achieved high accuracy on binary classification
+- **Ridge Regression** with α=1.0 performed best on the housing dataset
+- **Cross-validation** confirms model stability across different folds
+- **Feature scaling** is crucial for model performance
+- **Regularization** helps prevent overfitting

@@ -1,0 +1,633 @@
+---
+title: Autograd API
+description: Automatic differentiation for tensor operations with reverse-mode backpropagation
+---
+
+# Autograd API
+
+Automatic differentiation module for computing gradients via reverse-mode backpropagation.
+
+## GradTensor
+
+Tensor wrapper that records a computation graph for automatic differentiation.
+
+```typescript
+class GradTensor
+```
+
+Implements reverse-mode automatic differentiation (backpropagation) for Tensor operations.
+
+### Constructor
+
+```typescript
+constructor(data: number | number[] | number[][] | number[][][], options?: GradTensorOptions)
+```
+
+<ParamField path="data" type="number | number[] | number[][] | number[][][]" required>
+  Input data as scalar or nested arrays
+</ParamField>
+
+<ParamField path="options" type="GradTensorOptions">
+  Options:
+  - `requiresGrad`: Whether to track gradients (default: false)
+  - `dtype`: Data type (default: 'float32')
+</ParamField>
+
+**Example:**
+```typescript
+import { GradTensor } from 'deepbox/ndarray';
+
+const x = new GradTensor([1, 2, 3], { requiresGrad: true });
+```
+
+### Properties
+
+<ResponseField name="tensor" type="Tensor">
+  Underlying tensor data
+</ResponseField>
+
+<ResponseField name="requiresGrad" type="boolean">
+  Whether gradient tracking is enabled
+</ResponseField>
+
+<ResponseField name="grad" type="Tensor | null">
+  Accumulated gradient (null if not computed yet)
+</ResponseField>
+
+<ResponseField name="shape" type="Shape">
+  Shape of the tensor
+</ResponseField>
+
+<ResponseField name="dtype" type="DType">
+  Data type of the tensor
+</ResponseField>
+
+<ResponseField name="size" type="number">
+  Total number of elements
+</ResponseField>
+
+<ResponseField name="ndim" type="number">
+  Number of dimensions
+</ResponseField>
+
+### Static Methods
+
+#### fromTensor
+
+Create a GradTensor from an existing Tensor.
+
+```typescript
+static fromTensor(t: Tensor, options?: GradTensorOptions): GradTensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="options" type="GradTensorOptions">
+  Options for gradient tracking and dtype
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  New GradTensor wrapping the input tensor
+</ResponseField>
+
+---
+
+#### scalar
+
+Create a scalar GradTensor.
+
+```typescript
+static scalar(value: number, options?: GradTensorOptions): GradTensor
+```
+
+<ParamField path="value" type="number" required>
+  Scalar value
+</ParamField>
+
+<ParamField path="options" type="GradTensorOptions">
+  Options for gradient tracking and dtype
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  0-dimensional GradTensor
+</ResponseField>
+
+---
+
+#### isGradTensor
+
+Check if a value is a GradTensor.
+
+```typescript
+static isGradTensor(value: unknown): value is GradTensor
+```
+
+<ParamField path="value" type="unknown" required>
+  Value to check
+</ParamField>
+
+<ResponseField name="return" type="boolean">
+  True if value is a GradTensor
+</ResponseField>
+
+### Instance Methods
+
+#### backward
+
+Backpropagate gradients from this node through the computation graph.
+
+```typescript
+backward(grad?: Tensor): void
+```
+
+<ParamField path="grad" type="Tensor">
+  Seed gradient (default: ones with same shape as this tensor)
+</ParamField>
+
+**Example:**
+```typescript
+const x = new GradTensor([1, 2, 3], { requiresGrad: true });
+const y = x.mul(x);  // y = x²
+y.backward();  // Compute dy/dx
+console.log(x.grad);  // [2, 4, 6] = 2x
+```
+
+---
+
+#### zeroGrad
+
+Reset accumulated gradient to zero.
+
+```typescript
+zeroGrad(): void
+```
+
+---
+
+#### detach
+
+Return a new GradTensor with no gradient tracking.
+
+```typescript
+detach(): GradTensor
+```
+
+<ResponseField name="return" type="GradTensor">
+  Detached GradTensor sharing the same data
+</ResponseField>
+
+---
+
+#### setRequiresGrad
+
+Enable or disable gradient tracking.
+
+```typescript
+setRequiresGrad(value: boolean): void
+```
+
+<ParamField path="value" type="boolean" required>
+  Whether to track gradients
+</ParamField>
+
+---
+
+### Arithmetic Operations
+
+All arithmetic operations return new GradTensors with gradient tracking.
+
+#### add
+
+Element-wise addition.
+
+```typescript
+add(other: GradTensor): GradTensor
+```
+
+<ParamField path="other" type="GradTensor" required>
+  Tensor to add
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  Sum with gradient tracking
+</ResponseField>
+
+---
+
+#### sub
+
+Element-wise subtraction.
+
+```typescript
+sub(other: GradTensor): GradTensor
+```
+
+---
+
+#### mul
+
+Element-wise multiplication.
+
+```typescript
+mul(other: GradTensor): GradTensor
+```
+
+---
+
+#### div
+
+Element-wise division.
+
+```typescript
+div(other: GradTensor): GradTensor
+```
+
+---
+
+#### neg
+
+Element-wise negation.
+
+```typescript
+neg(): GradTensor
+```
+
+---
+
+#### pow
+
+Raise to a power.
+
+```typescript
+pow(exponent: number): GradTensor
+```
+
+<ParamField path="exponent" type="number" required>
+  Exponent value
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  Result with gradient tracking
+</ResponseField>
+
+**Note:** Not supported for int64 tensors
+
+---
+
+#### sqrt
+
+Element-wise square root.
+
+```typescript
+sqrt(): GradTensor
+```
+
+---
+
+#### square
+
+Element-wise square.
+
+```typescript
+square(): GradTensor
+```
+
+---
+
+#### abs
+
+Element-wise absolute value.
+
+```typescript
+abs(): GradTensor
+```
+
+---
+
+#### clip
+
+Clip values to a range.
+
+```typescript
+clip(minVal: number, maxVal: number): GradTensor
+```
+
+<ParamField path="minVal" type="number" required>
+  Minimum value
+</ParamField>
+
+<ParamField path="maxVal" type="number" required>
+  Maximum value
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  Clipped tensor with gradient tracking
+</ResponseField>
+
+---
+
+### Matrix Operations
+
+#### matmul
+
+Matrix multiplication.
+
+```typescript
+matmul(other: GradTensor): GradTensor
+```
+
+<ParamField path="other" type="GradTensor" required>
+  Right-hand side tensor
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  Matrix product with gradient tracking
+</ResponseField>
+
+**Example:**
+```typescript
+const A = new GradTensor([[1, 2], [3, 4]], { requiresGrad: true });
+const B = new GradTensor([[5, 6], [7, 8]], { requiresGrad: true });
+const C = A.matmul(B);
+C.backward();
+```
+
+---
+
+### Reduction Operations
+
+#### sum
+
+Sum elements along an axis.
+
+```typescript
+sum(axis?: Axis, keepdims?: boolean): GradTensor
+```
+
+<ParamField path="axis" type="Axis">
+  Axis or axes along which to sum
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default="false">
+  Keep reduced dimensions
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  Sum with gradient tracking
+</ResponseField>
+
+---
+
+#### mean
+
+Mean of elements along an axis.
+
+```typescript
+mean(axis?: Axis, keepdims?: boolean): GradTensor
+```
+
+---
+
+#### max
+
+Maximum of elements along an axis.
+
+```typescript
+max(axis?: Axis, keepdims?: boolean): GradTensor
+```
+
+**Note:** When multiple elements share the maximum value, all tied positions receive gradient.
+
+---
+
+#### min
+
+Minimum of elements along an axis.
+
+```typescript
+min(axis?: Axis, keepdims?: boolean): GradTensor
+```
+
+---
+
+### Activation Functions
+
+#### relu
+
+Rectified Linear Unit activation.
+
+```typescript
+relu(): GradTensor
+```
+
+<ResponseField name="return" type="GradTensor">
+  max(0, x) with gradient tracking
+</ResponseField>
+
+---
+
+#### leakyRelu
+
+Leaky ReLU activation.
+
+```typescript
+leakyRelu(negativeSlope?: number): GradTensor
+```
+
+<ParamField path="negativeSlope" type="number" default="0.01">
+  Slope for negative values
+</ParamField>
+
+---
+
+#### sigmoid
+
+Sigmoid activation.
+
+```typescript
+sigmoid(): GradTensor
+```
+
+<ResponseField name="return" type="GradTensor">
+  1 / (1 + exp(-x)) with gradient tracking
+</ResponseField>
+
+---
+
+#### tanh
+
+Hyperbolic tangent activation.
+
+```typescript
+tanh(): GradTensor
+```
+
+---
+
+### Mathematical Functions
+
+#### exp
+
+Element-wise exponential.
+
+```typescript
+exp(): GradTensor
+```
+
+---
+
+#### log
+
+Element-wise natural logarithm.
+
+```typescript
+log(): GradTensor
+```
+
+---
+
+### Shape Operations
+
+#### reshape
+
+Reshape to a new shape.
+
+```typescript
+reshape(newShape: Shape): GradTensor
+```
+
+<ParamField path="newShape" type="Shape" required>
+  Desired shape
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  Reshaped tensor with gradient tracking
+</ResponseField>
+
+**Example:**
+```typescript
+const t = parameter([1, 2, 3, 4, 5, 6]);
+const reshaped = t.reshape([2, 3]);
+console.log(reshaped.shape);  // [2, 3]
+```
+
+---
+
+#### flatten
+
+Flatten to 1D.
+
+```typescript
+flatten(): GradTensor
+```
+
+<ResponseField name="return" type="GradTensor">
+  1D tensor with gradient tracking
+</ResponseField>
+
+---
+
+#### transpose
+
+Transpose dimensions.
+
+```typescript
+transpose(axes?: readonly number[]): GradTensor
+```
+
+<ParamField path="axes" type="readonly number[]">
+  Permutation of axes (default: reverse all axes)
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  Transposed tensor with gradient tracking
+</ResponseField>
+
+---
+
+#### slice
+
+Slice along axes.
+
+```typescript
+slice(...args: SliceRange[]): GradTensor
+```
+
+<ParamField path="args" type="SliceRange[]" required>
+  Slice specifications for each axis
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  Sliced tensor with gradient tracking
+</ResponseField>
+
+---
+
+#### gather
+
+Gather elements along an axis.
+
+```typescript
+gather(indices: GradTensor, axis: Axis): GradTensor
+```
+
+<ParamField path="indices" type="GradTensor" required>
+  Indices to gather
+</ParamField>
+
+<ParamField path="axis" type="Axis" required>
+  Axis along which to gather
+</ParamField>
+
+<ResponseField name="return" type="GradTensor">
+  Gathered tensor with gradient tracking
+</ResponseField>
+
+---
+
+## Gradient Context
+
+### noGrad
+
+Temporarily disable gradient tracking.
+
+```typescript
+function noGrad<T>(fn: () => T): T
+```
+
+<ParamField path="fn" type="() => T" required>
+  Synchronous function to execute without gradient tracking
+</ParamField>
+
+<ResponseField name="return" type="T">
+  Return value of the function
+</ResponseField>
+
+**Note:** Only accepts synchronous callbacks. Async functions will throw.
+
+**Example:**
+```typescript
+import { noGrad } from 'deepbox/ndarray';
+
+const x = new GradTensor([1, 2, 3], { requiresGrad: true });
+const y = noGrad(() => {
+  return x.mul(x);  // No gradient tracked
+});
+console.log(y.requiresGrad);  // false
+```
+
+---
+
+## Gradient State
+
+A module-level singleton `gradEnabled` controls whether new operations record their backward graph. When disabled (via `noGrad`), newly created GradTensor operations will not record backward functions regardless of the `requiresGrad` flag on their inputs.
+
+**Thread-safety note:** Because JavaScript is single-threaded, this global flag is safe in synchronous code, but must never be relied upon across async boundaries.
+
+---
+
+## Tie-Breaking Behavior
+
+When multiple elements share the maximum (or minimum) value along the reduced axis in `max` or `min` operations, **all** tied positions receive gradient. This means the gradient is not divided among ties — each tied element gets the full upstream gradient.

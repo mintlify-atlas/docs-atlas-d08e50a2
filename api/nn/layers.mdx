@@ -1,0 +1,596 @@
+---
+title: Layers
+description: Neural network layers in Deepbox
+---
+
+## Linear
+
+Applies a linear transformation to the incoming data: `y = xA^T + b`
+
+This is also known as a fully connected layer or dense layer.
+
+```typescript
+import { Linear } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const layer = new Linear(20, 30);
+const input = tensor([[1, 2, ..., 20]]);
+const output = layer.forward(input);
+```
+
+### Constructor
+
+```typescript
+new Linear(
+  inFeatures: number,
+  outFeatures: number,
+  options?: {
+    bias?: boolean;
+    dtype?: 'float32' | 'float64';
+    device?: 'cpu' | 'webgpu' | 'wasm';
+  }
+)
+```
+
+<ParamField path="inFeatures" type="number" required>
+  Size of each input sample
+</ParamField>
+
+<ParamField path="outFeatures" type="number" required>
+  Size of each output sample
+</ParamField>
+
+<ParamField path="options.bias" type="boolean" default="true">
+  If true, add learnable bias to the output
+</ParamField>
+
+<ParamField path="options.dtype" type="'float32' | 'float64'" default="'float32'">
+  Data type for weights
+</ParamField>
+
+<ParamField path="options.device" type="Device" default="'cpu'">
+  Device to place tensors on
+</ParamField>
+
+### Methods
+
+#### forward
+
+```typescript
+forward(input: Tensor | GradTensor): Tensor | GradTensor
+```
+
+Forward pass: compute `y = x * W^T + b`
+
+**Input shape**: `(*, in_features)` where `*` means any number of leading dimensions
+
+**Output shape**: `(*, out_features)`
+
+---
+
+## Convolutional Layers
+
+### Conv1d
+
+1D Convolutional Layer. Applies a 1D convolution over an input signal composed of several input planes.
+
+```typescript
+import { Conv1d } from 'deepbox/nn';
+
+const conv = new Conv1d(16, 33, 3);
+```
+
+#### Constructor
+
+```typescript
+new Conv1d(
+  inChannels: number,
+  outChannels: number,
+  kernelSize: number,
+  options?: {
+    stride?: number;
+    padding?: number;
+    bias?: boolean;
+  }
+)
+```
+
+<ParamField path="inChannels" type="number" required>
+  Number of input channels
+</ParamField>
+
+<ParamField path="outChannels" type="number" required>
+  Number of output channels
+</ParamField>
+
+<ParamField path="kernelSize" type="number" required>
+  Size of the convolving kernel
+</ParamField>
+
+<ParamField path="options.stride" type="number" default="1">
+  Stride of the convolution
+</ParamField>
+
+<ParamField path="options.padding" type="number" default="0">
+  Zero-padding added to both sides of the input
+</ParamField>
+
+<ParamField path="options.bias" type="boolean" default="true">
+  If true, adds a learnable bias
+</ParamField>
+
+**Input shape**: `(batch, in_channels, length)`
+
+**Output shape**: `(batch, out_channels, L_out)` where `L_out = floor((L_in + 2*padding - kernel_size) / stride) + 1`
+
+### Conv2d
+
+2D Convolutional Layer. Applies a 2D convolution over an input signal composed of several input planes.
+
+```typescript
+import { Conv2d } from 'deepbox/nn';
+
+const conv = new Conv2d(3, 64, 3);
+```
+
+#### Constructor
+
+```typescript
+new Conv2d(
+  inChannels: number,
+  outChannels: number,
+  kernelSize: number | [number, number],
+  options?: {
+    stride?: number | [number, number];
+    padding?: number | [number, number];
+    bias?: boolean;
+  }
+)
+```
+
+<ParamField path="inChannels" type="number" required>
+  Number of input channels
+</ParamField>
+
+<ParamField path="outChannels" type="number" required>
+  Number of output channels
+</ParamField>
+
+<ParamField path="kernelSize" type="number | [number, number]" required>
+  Size of the convolving kernel
+</ParamField>
+
+<ParamField path="options.stride" type="number | [number, number]" default="1">
+  Stride of the convolution
+</ParamField>
+
+<ParamField path="options.padding" type="number | [number, number]" default="0">
+  Zero-padding added to both sides of the input
+</ParamField>
+
+<ParamField path="options.bias" type="boolean" default="true">
+  If true, adds a learnable bias
+</ParamField>
+
+**Input shape**: `(batch, in_channels, height, width)`
+
+**Output shape**: `(batch, out_channels, H_out, W_out)`
+
+---
+
+## Pooling Layers
+
+### MaxPool2d
+
+Applies a 2D max pooling over an input signal.
+
+```typescript
+import { MaxPool2d } from 'deepbox/nn';
+
+const pool = new MaxPool2d(2);
+```
+
+#### Constructor
+
+```typescript
+new MaxPool2d(
+  kernelSize: number | [number, number],
+  options?: {
+    stride?: number | [number, number];
+    padding?: number | [number, number];
+  }
+)
+```
+
+<ParamField path="kernelSize" type="number | [number, number]" required>
+  Size of the pooling window
+</ParamField>
+
+<ParamField path="options.stride" type="number | [number, number]">
+  Stride of the pooling window (defaults to kernelSize)
+</ParamField>
+
+<ParamField path="options.padding" type="number | [number, number]" default="0">
+  Zero-padding added to both sides of the input
+</ParamField>
+
+**Input shape**: `(batch, channels, height, width)`
+
+### AvgPool2d
+
+Applies a 2D average pooling over an input signal.
+
+```typescript
+import { AvgPool2d } from 'deepbox/nn';
+
+const pool = new AvgPool2d(2);
+```
+
+#### Constructor
+
+```typescript
+new AvgPool2d(
+  kernelSize: number | [number, number],
+  options?: {
+    stride?: number | [number, number];
+    padding?: number | [number, number];
+  }
+)
+```
+
+Parameters are the same as MaxPool2d.
+
+---
+
+## Recurrent Layers
+
+### RNN
+
+Simple RNN layer. Applies a simple recurrent neural network to an input sequence.
+
+**Formula**: `h_t = tanh(W_ih * x_t + b_ih + W_hh * h_{t-1} + b_hh)`
+
+```typescript
+import { RNN } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const rnn = new RNN(10, 20);
+const x = tensor([[[1, 2, 3]]]);
+const output = rnn.forward(x);
+```
+
+#### Constructor
+
+```typescript
+new RNN(
+  inputSize: number,
+  hiddenSize: number,
+  options?: {
+    numLayers?: number;
+    nonlinearity?: 'tanh' | 'relu';
+    bias?: boolean;
+    batchFirst?: boolean;
+  }
+)
+```
+
+<ParamField path="inputSize" type="number" required>
+  Size of input features
+</ParamField>
+
+<ParamField path="hiddenSize" type="number" required>
+  Size of hidden state
+</ParamField>
+
+<ParamField path="options.numLayers" type="number" default="1">
+  Number of recurrent layers
+</ParamField>
+
+<ParamField path="options.nonlinearity" type="'tanh' | 'relu'" default="'tanh'">
+  Activation function
+</ParamField>
+
+<ParamField path="options.bias" type="boolean" default="true">
+  If true, adds bias
+</ParamField>
+
+<ParamField path="options.batchFirst" type="boolean" default="true">
+  If true, input shape is (batch, seq_len, input_size)
+</ParamField>
+
+**Input shape**: `(batch, seq_len, input_size)` if batchFirst=true, else `(seq_len, batch, input_size)`
+
+**Output shape**: Same format as input with hidden_size replacing input_size
+
+#### forwardWithState
+
+```typescript
+forwardWithState(input: AnyTensor, hx?: AnyTensor): [Tensor, Tensor]
+```
+
+Forward pass returning both output and hidden state.
+
+### LSTM
+
+LSTM (Long Short-Term Memory) layer. Applies a multi-layer LSTM to an input sequence.
+
+```typescript
+import { LSTM } from 'deepbox/nn';
+
+const lstm = new LSTM(10, 20, { numLayers: 2 });
+```
+
+#### Constructor
+
+```typescript
+new LSTM(
+  inputSize: number,
+  hiddenSize: number,
+  options?: {
+    numLayers?: number;
+    bias?: boolean;
+    batchFirst?: boolean;
+  }
+)
+```
+
+Parameters are similar to RNN, without the nonlinearity option.
+
+#### forwardWithState
+
+```typescript
+forwardWithState(input: AnyTensor, hx?: AnyTensor, cx?: AnyTensor): [Tensor, [Tensor, Tensor]]
+```
+
+Forward pass returning output, hidden state, and cell state.
+
+### GRU
+
+GRU (Gated Recurrent Unit) layer. Applies a multi-layer GRU to an input sequence.
+
+```typescript
+import { GRU } from 'deepbox/nn';
+
+const gru = new GRU(10, 20);
+```
+
+#### Constructor
+
+```typescript
+new GRU(
+  inputSize: number,
+  hiddenSize: number,
+  options?: {
+    numLayers?: number;
+    bias?: boolean;
+    batchFirst?: boolean;
+  }
+)
+```
+
+Parameters are the same as LSTM.
+
+---
+
+## Normalization Layers
+
+### BatchNorm1d
+
+Batch Normalization layer. Normalizes the input over the batch dimension for faster and more stable training.
+
+**Formula**: `y = (x - E[x]) / sqrt(Var[x] + eps) * gamma + beta`
+
+```typescript
+import { BatchNorm1d } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const bn = new BatchNorm1d(10);
+const x = tensor([[1, 2, 3], [4, 5, 6]]);
+const y = bn.forward(x);
+```
+
+#### Constructor
+
+```typescript
+new BatchNorm1d(
+  numFeatures: number,
+  options?: {
+    eps?: number;
+    momentum?: number;
+    affine?: boolean;
+    trackRunningStats?: boolean;
+  }
+)
+```
+
+<ParamField path="numFeatures" type="number" required>
+  Number of features
+</ParamField>
+
+<ParamField path="options.eps" type="number" default="1e-5">
+  Small constant for numerical stability
+</ParamField>
+
+<ParamField path="options.momentum" type="number" default="0.1">
+  Momentum for running statistics
+</ParamField>
+
+<ParamField path="options.affine" type="boolean" default="true">
+  If true, has learnable affine parameters
+</ParamField>
+
+<ParamField path="options.trackRunningStats" type="boolean" default="true">
+  If true, tracks running mean and variance
+</ParamField>
+
+**Input shape**: `(batch, num_features)` or `(batch, num_features, length)`
+
+### LayerNorm
+
+Layer Normalization. Normalizes across the feature dimensions for each sample independently.
+
+**Formula**: `y = (x - E[x]) / sqrt(Var[x] + eps) * gamma + beta`
+
+```typescript
+import { LayerNorm } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const ln = new LayerNorm([10]);
+const x = tensor([[1, 2, 3]]);
+const y = ln.forward(x);
+```
+
+#### Constructor
+
+```typescript
+new LayerNorm(
+  normalizedShape: number | readonly number[],
+  options?: {
+    eps?: number;
+    elementwiseAffine?: boolean;
+  }
+)
+```
+
+<ParamField path="normalizedShape" type="number | readonly number[]" required>
+  Dimensions to normalize over
+</ParamField>
+
+<ParamField path="options.eps" type="number" default="1e-5">
+  Small constant for numerical stability
+</ParamField>
+
+<ParamField path="options.elementwiseAffine" type="boolean" default="true">
+  If true, has learnable affine parameters
+</ParamField>
+
+---
+
+## Dropout
+
+Applies Dropout regularization during training.
+
+**During training**: `y = x * mask / (1 - p)` where mask is binary with probability (1-p) of being 1
+
+**During evaluation**: `y = x`
+
+```typescript
+import { Dropout } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const dropout = new Dropout(0.5);
+const input = tensor([[1, 2, 3, 4]]);
+
+dropout.train();
+const output = dropout.forward(input);
+
+dropout.eval();
+const output2 = dropout.forward(input);
+```
+
+### Constructor
+
+```typescript
+new Dropout(p?: number)
+```
+
+<ParamField path="p" type="number" default="0.5">
+  Probability of an element being zeroed (0 ≤ p &lt; 1)
+</ParamField>
+
+---
+
+## Attention Layers
+
+### MultiheadAttention
+
+Multi-Head Attention mechanism. Allows the model to jointly attend to information from different representation subspaces at different positions.
+
+**Formula**: `Attention(Q, K, V) = softmax(Q * K^T / sqrt(d_k)) * V`
+
+```typescript
+import { MultiheadAttention } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const mha = new MultiheadAttention(512, 8);
+const x = tensor([[/* sequence data */]]);
+const output = mha.forward(x, x, x);
+```
+
+#### Constructor
+
+```typescript
+new MultiheadAttention(
+  embedDim: number,
+  numHeads: number,
+  options?: {
+    bias?: boolean;
+    dropout?: number;
+  }
+)
+```
+
+<ParamField path="embedDim" type="number" required>
+  Total dimension of the model (must be divisible by numHeads)
+</ParamField>
+
+<ParamField path="numHeads" type="number" required>
+  Number of parallel attention heads
+</ParamField>
+
+<ParamField path="options.bias" type="boolean" default="true">
+  Whether to add bias to projections
+</ParamField>
+
+<ParamField path="options.dropout" type="number" default="0.0">
+  Dropout probability applied to attention weights
+</ParamField>
+
+**Input shape**: `(batch, seq_len, embed_dim)` or `(seq_len, embed_dim)`
+
+### TransformerEncoderLayer
+
+A single layer of the Transformer encoder, consisting of multi-head self-attention and feed-forward network.
+
+```typescript
+import { TransformerEncoderLayer } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const layer = new TransformerEncoderLayer(512, 8, 2048);
+const x = tensor([[/* sequence data */]]);
+const output = layer.forward(x);
+```
+
+#### Constructor
+
+```typescript
+new TransformerEncoderLayer(
+  dModel: number,
+  nHead: number,
+  dFF?: number,
+  options?: {
+    dropout?: number;
+    eps?: number;
+  }
+)
+```
+
+<ParamField path="dModel" type="number" required>
+  Dimension of the model
+</ParamField>
+
+<ParamField path="nHead" type="number" required>
+  Number of attention heads
+</ParamField>
+
+<ParamField path="dFF" type="number" default="2048">
+  Dimension of the feed-forward network
+</ParamField>
+
+<ParamField path="options.dropout" type="number" default="0.1">
+  Dropout probability
+</ParamField>
+
+<ParamField path="options.eps" type="number" default="1e-5">
+  Layer normalization epsilon
+</ParamField>

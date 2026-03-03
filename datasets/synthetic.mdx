@@ -1,0 +1,335 @@
+---
+title: Synthetic Data Generators
+description: Generate synthetic datasets for classification, regression, clustering, and testing machine learning algorithms.
+---
+
+Synthetic data generators create artificial datasets with controlled properties for testing and benchmarking machine learning algorithms.
+
+## Classification Generators
+
+### makeClassification
+
+Generate a random n-class classification dataset.
+
+```typescript
+import { makeClassification } from 'deepbox/datasets';
+
+const [X, y] = makeClassification({
+  nSamples: 1000,
+  nFeatures: 20,
+  nInformative: 10,
+  nRedundant: 5,
+  nClasses: 3,
+  randomState: 42
+});
+// X: [1000, 20] feature matrix
+// y: [1000] class labels
+```
+
+**Signature:**
+```typescript
+makeClassification(options?: {
+  nSamples?: number;
+  nFeatures?: number;
+  nInformative?: number;
+  nRedundant?: number;
+  nClasses?: number;
+  flipY?: number;
+  randomState?: number;
+}): [Tensor, Tensor]
+```
+
+**Parameters:**
+- `nSamples`: Number of samples (default: 100)
+- `nFeatures`: Total number of features (default: 20)
+- `nInformative`: Number of informative features (default: 2)
+- `nRedundant`: Number of redundant features (default: 2)
+- `nClasses`: Number of classes (default: 2)
+- `flipY`: Fraction of samples with randomly flipped labels (default: 0.01)
+- `randomState`: Seed for reproducibility
+
+**Feature Types:**
+- **Informative**: Drawn from class-conditional Gaussians
+- **Redundant**: Linear combinations of informative features
+- **Noise**: Random N(0, 1) values
+
+---
+
+## Regression Generators
+
+### makeRegression
+
+Generate a random regression dataset.
+
+```typescript
+import { makeRegression } from 'deepbox/datasets';
+
+const [X, y] = makeRegression({
+  nSamples: 500,
+  nFeatures: 10,
+  noise: 0.1,
+  randomState: 42
+});
+// X: [500, 10] feature matrix
+// y: [500] continuous targets
+```
+
+**Signature:**
+```typescript
+makeRegression(options?: {
+  nSamples?: number;
+  nFeatures?: number;
+  noise?: number;
+  randomState?: number;
+}): [Tensor, Tensor]
+```
+
+**Parameters:**
+- `nSamples`: Number of samples (default: 100)
+- `nFeatures`: Number of features (default: 100)
+- `noise`: Standard deviation of Gaussian noise (default: 0)
+- `randomState`: Seed for reproducibility
+
+**Generation:**
+- Features drawn from N(0, 1)
+- Target is linear combination of features with optional noise
+
+---
+
+## Clustering Generators
+
+### makeBlobs
+
+Generate isotropic Gaussian blobs for clustering.
+
+```typescript
+import { makeBlobs } from 'deepbox/datasets';
+
+// Random centers
+const [X, y] = makeBlobs({
+  nSamples: 300,
+  nFeatures: 2,
+  centers: 4,
+  clusterStd: 1.0,
+  randomState: 42
+});
+
+// Custom centers
+const [X2, y2] = makeBlobs({
+  nSamples: 200,
+  centers: [[0, 0], [3, 3], [0, 3]],
+  clusterStd: 0.5
+});
+```
+
+**Signature:**
+```typescript
+makeBlobs(options?: {
+  nSamples?: number;
+  nFeatures?: number;
+  centers?: number | number[][];
+  clusterStd?: number;
+  shuffle?: boolean;
+  randomState?: number;
+}): [Tensor, Tensor]
+```
+
+**Parameters:**
+- `nSamples`: Total number of samples (default: 100)
+- `nFeatures`: Number of features (default: 2, ignored if centers is array)
+- `centers`: Number of centers or explicit coordinates (default: 3)
+- `clusterStd`: Standard deviation of each cluster (default: 1.0)
+- `shuffle`: Whether to shuffle samples (default: true)
+- `randomState`: Seed for reproducibility
+
+---
+
+### makeMoons
+
+Generate two interleaving half-circle (moons) dataset.
+
+```typescript
+import { makeMoons } from 'deepbox/datasets';
+
+const [X, y] = makeMoons({
+  nSamples: 200,
+  noise: 0.1,
+  randomState: 42
+});
+// X: [200, 2] - 2D points forming two moons
+// y: [200] - binary labels
+```
+
+**Signature:**
+```typescript
+makeMoons(options?: {
+  nSamples?: number;
+  noise?: number;
+  shuffle?: boolean;
+  randomState?: number;
+}): [Tensor, Tensor]
+```
+
+**Parameters:**
+- `nSamples`: Total samples, split evenly (default: 100)
+- `noise`: Standard deviation of Gaussian noise (default: 0)
+- `shuffle`: Whether to shuffle samples (default: true)
+- `randomState`: Seed for reproducibility
+
+**Use Case:** Testing algorithms on non-linearly separable data
+
+---
+
+### makeCircles
+
+Generate a large circle containing a smaller circle in 2D.
+
+```typescript
+import { makeCircles } from 'deepbox/datasets';
+
+const [X, y] = makeCircles({
+  nSamples: 200,
+  noise: 0.05,
+  factor: 0.5,
+  randomState: 42
+});
+// X: [200, 2] - concentric circles
+// y: [200] - inner (1) vs outer (0)
+```
+
+**Signature:**
+```typescript
+makeCircles(options?: {
+  nSamples?: number;
+  noise?: number;
+  factor?: number;
+  shuffle?: boolean;
+  randomState?: number;
+}): [Tensor, Tensor]
+```
+
+**Parameters:**
+- `nSamples`: Total samples, split evenly (default: 100)
+- `noise`: Standard deviation of Gaussian noise (default: 0)
+- `factor`: Scale factor between circles, in (0, 1) (default: 0.8)
+- `shuffle`: Whether to shuffle samples (default: true)
+- `randomState`: Seed for reproducibility
+
+---
+
+### makeGaussianQuantiles
+
+Generate classes separated by concentric Gaussian quantile shells.
+
+```typescript
+import { makeGaussianQuantiles } from 'deepbox/datasets';
+
+const [X, y] = makeGaussianQuantiles({
+  nSamples: 500,
+  nFeatures: 2,
+  nClasses: 3,
+  randomState: 42
+});
+// X: [500, 2] - isotropic Gaussian samples
+// y: [500] - classes based on distance quantiles
+```
+
+**Signature:**
+```typescript
+makeGaussianQuantiles(options?: {
+  nSamples?: number;
+  nFeatures?: number;
+  nClasses?: number;
+  randomState?: number;
+}): [Tensor, Tensor]
+```
+
+**Parameters:**
+- `nSamples`: Number of samples (default: 100)
+- `nFeatures`: Number of features (default: 2)
+- `nClasses`: Number of classes (default: 3)
+- `randomState`: Seed for reproducibility
+
+**Generation:**
+- Samples drawn from isotropic Gaussian
+- Classes assigned based on quantile boundaries of distance from origin
+
+---
+
+## Usage Examples
+
+### Binary Classification
+
+```typescript
+import { makeClassification } from 'deepbox/datasets';
+
+const [X, y] = makeClassification({
+  nSamples: 1000,
+  nFeatures: 20,
+  nInformative: 15,
+  nRedundant: 3,
+  nClasses: 2,
+  flipY: 0.05,
+  randomState: 42
+});
+```
+
+### Noisy Regression
+
+```typescript
+import { makeRegression } from 'deepbox/datasets';
+
+const [X, y] = makeRegression({
+  nSamples: 500,
+  nFeatures: 10,
+  noise: 5.0,
+  randomState: 42
+});
+```
+
+### Well-Separated Clusters
+
+```typescript
+import { makeBlobs } from 'deepbox/datasets';
+
+const [X, y] = makeBlobs({
+  nSamples: 600,
+  centers: [[0, 0], [10, 0], [5, 8.66]],
+  clusterStd: 0.8,
+  randomState: 42
+});
+```
+
+### Non-Linear Classification
+
+```typescript
+import { makeMoons, makeCircles } from 'deepbox/datasets';
+
+// Two moons
+const [moonX, moonY] = makeMoons({
+  nSamples: 200,
+  noise: 0.1,
+  randomState: 42
+});
+
+// Concentric circles
+const [circleX, circleY] = makeCircles({
+  nSamples: 200,
+  noise: 0.05,
+  factor: 0.5,
+  randomState: 42
+});
+```
+
+---
+
+## Comparison Table
+
+| Generator | Task | Features | Use Case |
+|-----------|------|----------|----------|
+| makeClassification | Classification | Configurable informative/redundant/noise | General classification testing |
+| makeRegression | Regression | Linear combination | Regression benchmarking |
+| makeBlobs | Clustering | Gaussian isotropic | K-means, clustering evaluation |
+| makeMoons | Classification | 2D non-linear | Non-linear classifier testing |
+| makeCircles | Classification | 2D nested | Kernel methods, neural networks |
+| makeGaussianQuantiles | Classification | Distance-based | Radial basis function classifiers |

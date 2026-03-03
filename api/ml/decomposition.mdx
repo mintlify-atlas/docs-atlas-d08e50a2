@@ -1,0 +1,132 @@
+---
+title: Decomposition
+description: API reference for dimensionality reduction algorithms
+---
+
+## PCA
+
+Principal Component Analysis.
+
+Linear dimensionality reduction using Singular Value Decomposition (SVD) to project data to a lower dimensional space.
+
+### Algorithm
+
+1. Center the data by subtracting the mean
+2. Compute SVD: X = U * Σ * V^T
+3. Principal components are columns of V
+4. Transform data by projecting onto principal components
+
+**Time Complexity**: O(min(n*d², d*n²)) where n=samples, d=features
+
+### Constructor
+
+```typescript
+new PCA(options?: {
+  nComponents?: number;
+  whiten?: boolean;
+})
+```
+
+<ParamField path="options.nComponents" type="number">
+  Number of components to keep. Must be an integer >= 1. Default is min(n_samples, n_features).
+</ParamField>
+
+<ParamField path="options.whiten" type="boolean" default="false">
+  Whether to whiten the data. When true, components are scaled to have unit variance.
+</ParamField>
+
+### Methods
+
+#### fit()
+
+Fit PCA on training data.
+
+```typescript
+fit(X: Tensor, y?: Tensor): this
+```
+
+<ParamField path="X" type="Tensor">
+  Training data of shape (n_samples, n_features). Must have at least 2 samples.
+</ParamField>
+
+<ParamField path="y" type="Tensor">
+  Ignored (exists for compatibility)
+</ParamField>
+
+<Note>nComponents must be less than or equal to min(n_samples, n_features).</Note>
+
+#### transform()
+
+Transform data to principal component space.
+
+```typescript
+transform(X: Tensor): Tensor
+```
+
+<ParamField path="X" type="Tensor">
+  Data of shape (n_samples, n_features)
+</ParamField>
+
+Returns transformed data of shape (n_samples, n_components)
+
+#### fitTransform()
+
+Fit and transform in one step.
+
+```typescript
+fitTransform(X: Tensor, y?: Tensor): Tensor
+```
+
+Returns transformed data
+
+#### inverseTransform()
+
+Transform data back to original space.
+
+```typescript
+inverseTransform(X: Tensor): Tensor
+```
+
+<ParamField path="X" type="Tensor">
+  Transformed data of shape (n_samples, n_components)
+</ParamField>
+
+Returns reconstructed data of shape (n_samples, n_features)
+
+### Properties
+
+- `components`: Principal components as tensor of shape (n_components, n_features)
+- `explainedVariance`: Variance explained by each component
+- `explainedVarianceRatio`: Percentage of variance explained by each component
+
+### Example
+
+```typescript
+import { PCA } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[2.5, 2.4], [0.5, 0.7], [2.2, 2.9], [1.9, 2.2], [3.1, 3.0]]);
+const pca = new PCA({ nComponents: 1 });
+pca.fit(X);
+
+const XTransformed = pca.transform(X);
+console.log('Explained variance ratio:', pca.explainedVarianceRatio);
+
+// Reconstruct original data
+const XReconstructed = pca.inverseTransform(XTransformed);
+```
+
+### Use Cases
+
+- **Dimensionality Reduction**: Reduce feature space while preserving variance
+- **Visualization**: Project high-dimensional data to 2D or 3D
+- **Noise Filtering**: Remove low-variance components
+- **Feature Extraction**: Create uncorrelated features
+- **Data Compression**: Reduce storage requirements
+
+### Notes
+
+- PCA assumes linear relationships between features
+- Features should ideally be standardized before PCA
+- The first component explains the most variance
+- Components are orthogonal (uncorrelated)

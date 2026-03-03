@@ -1,0 +1,341 @@
+---
+title: "Descriptive Statistics"
+description: "Compute summary statistics including mean, median, mode, variance, standard deviation, and distribution moments"
+---
+
+Descriptive statistics functions provide comprehensive tools for summarizing and analyzing the central tendency, dispersion, and shape of your data distributions.
+
+## Central Tendency
+
+### mean
+
+Computes the arithmetic mean along specified axes.
+
+```ts
+import { mean, tensor } from 'deepbox';
+
+const t = tensor([[1, 2, 3], [4, 5, 6]]);
+mean(t);           // tensor([3.5]) - mean of all elements
+mean(t, 0);        // tensor([2.5, 3.5, 4.5]) - column means
+mean(t, 1);        // tensor([2, 5]) - row means
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `axis?: number | number[]` - Axis or axes along which to compute the mean (undefined = all axes)
+- `keepdims?: boolean` - If true, reduced axes are retained with size 1 (default: false)
+
+**Returns:** `Tensor` containing mean values
+
+**Special values:**
+- NaN inputs propagate to NaN output
+- Infinity is handled according to standard arithmetic rules
+
+### median
+
+Computes the median (50th percentile) along specified axes. The median is the middle value when data is sorted, more robust to outliers than mean.
+
+```ts
+import { median, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 3, 4, 5]);
+median(t);  // tensor([3])
+
+const t2 = tensor([1, 2, 3, 4]);
+median(t2); // tensor([2.5]) - average of 2 and 3
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `axis?: number | number[]` - Axis or axes along which to compute the median
+- `keepdims?: boolean` - If true, reduced axes are retained with size 1
+
+**Returns:** `Tensor` containing median values
+
+### mode
+
+Computes the mode (most frequent value) along specified axis. If multiple values have the same maximum frequency, returns the smallest value.
+
+```ts
+import { mode, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 2, 3, 3, 3]);
+mode(t);  // tensor([3]) - most frequent value
+
+const t2 = tensor([[1, 2, 2], [3, 3, 4]]);
+mode(t2, 1);  // tensor([2, 3]) - mode of each row
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `axis?: number | number[]` - Axis or axes along which to compute the mode
+
+**Returns:** `Tensor` containing mode values
+
+### geometricMean
+
+Computes the geometric mean (n-th root of the product). Useful for averaging ratios, growth rates, and multiplicative processes.
+
+```ts
+import { geometricMean, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 4, 8]);
+geometricMean(t);  // ~2.83 (⁴√(1*2*4*8))
+
+// Growth rates: 10% and 20% growth
+const growth = tensor([1.1, 1.2]);
+geometricMean(growth);  // ~1.149 (average growth rate)
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor (all values must be > 0)
+- `axis?: number | number[]` - Axis or axes along which to compute
+
+**Returns:** `Tensor` containing geometric mean values
+
+### harmonicMean
+
+Computes the harmonic mean (reciprocal of the arithmetic mean of reciprocals). Useful for averaging rates and ratios.
+
+```ts
+import { harmonicMean, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 4]);
+harmonicMean(t);  // ~1.71
+
+// Average speed: 60 mph for half distance, 40 mph for other half
+const speeds = tensor([60, 40]);
+harmonicMean(speeds);  // 48 mph (correct average)
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor (all values must be > 0)
+- `axis?: number | number[]` - Axis or axes along which to compute
+
+**Returns:** `Tensor` containing harmonic mean values
+
+### trimMean
+
+Computes the trimmed mean after removing outliers from both tails. More robust to outliers than regular mean, less extreme than median.
+
+```ts
+import { trimMean, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 3, 4, 5, 100]); // 100 is outlier
+mean(t);                    // ~19.17 (affected by outlier)
+trimMean(t, 0.2);          // 3.5 (removes 1 and 100)
+trimMean(t, 0.1);          // ~22.8 (removes only 100)
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `proportiontocut: number` - Fraction to cut from each tail, in range [0, 0.5)
+- `axis?: number | number[]` - Axis or axes along which to compute
+
+**Returns:** `Tensor` containing trimmed mean values
+
+## Dispersion
+
+### std
+
+Computes the standard deviation along specified axes. Uses Welford's algorithm for numerical stability.
+
+```ts
+import { std, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 3, 4, 5]);
+std(t);        // Population std (ddof=0)
+std(t, 0, false, 1);  // Sample std (ddof=1)
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `axis?: number | number[]` - Axis or axes along which to compute std
+- `keepdims?: boolean` - If true, reduced axes are retained with size 1
+- `ddof?: number` - Delta degrees of freedom (0 = population, 1 = sample, default: 0)
+
+**Returns:** `Tensor` containing standard deviation values
+
+### variance
+
+Computes the variance along specified axes. Variance measures the average squared deviation from the mean.
+
+```ts
+import { variance, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 3, 4, 5]);
+variance(t);              // Population variance: 2.0
+variance(t, 0, false, 1); // Sample variance: 2.5
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `axis?: number | number[]` - Axis or axes along which to compute variance
+- `keepdims?: boolean` - If true, reduced axes are retained with size 1
+- `ddof?: number` - Delta degrees of freedom (default: 0)
+
+**Returns:** `Tensor` containing variance values
+
+## Distribution Shape
+
+### skewness
+
+Computes the skewness (third standardized moment) measuring asymmetry of the distribution.
+
+```ts
+import { skewness, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 3, 4, 5]);
+skewness(t);  // ~0 (symmetric)
+
+const t2 = tensor([1, 2, 2, 3, 3, 3, 4, 4, 4, 4]);
+skewness(t2); // Positive skew (right-tailed)
+```
+
+**Interpretation:**
+- **Negative skew**: Left tail is longer (mean < median)
+- **Zero skew**: Symmetric distribution (normal distribution)
+- **Positive skew**: Right tail is longer (mean > median)
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `axis?: number | number[]` - Axis or axes along which to compute
+- `bias?: boolean` - If false, applies unbiased Fisher-Pearson correction (default: true)
+
+**Returns:** `Tensor` containing skewness values
+
+### kurtosis
+
+Computes the kurtosis (fourth standardized moment) measuring the "tailedness" of the distribution.
+
+```ts
+import { kurtosis, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 3, 4, 5]);
+kurtosis(t, undefined, true);  // Excess kurtosis (Fisher)
+kurtosis(t, undefined, false); // Raw kurtosis (Pearson)
+```
+
+**Interpretation (excess kurtosis):**
+- **Negative**: Lighter tails than normal (platykurtic)
+- **Zero**: Same tails as normal distribution (mesokurtic)
+- **Positive**: Heavier tails than normal (leptokurtic)
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `axis?: number | number[]` - Axis or axes along which to compute
+- `fisher?: boolean` - If true, returns excess kurtosis (subtract 3, default: true)
+- `bias?: boolean` - If false, applies bias correction (default: true)
+
+**Returns:** `Tensor` containing kurtosis values
+
+### moment
+
+Computes the n-th central moment about the mean: E[(X - μ)ⁿ]
+
+```ts
+import { moment, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 3, 4, 5]);
+moment(t, 1);  // ~0 (first moment about mean)
+moment(t, 2);  // variance
+moment(t, 3);  // third moment (related to skewness)
+```
+
+**Common moments:**
+- n=1: Always 0 (by definition of mean)
+- n=2: Variance
+- n=3: Related to skewness
+- n=4: Related to kurtosis
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `n: number` - Order of the moment (non-negative integer)
+- `axis?: number | number[]` - Axis or axes along which to compute
+
+**Returns:** `Tensor` containing moment values
+
+## Quantiles & Percentiles
+
+### quantile
+
+Computes quantiles along specified axes using linear interpolation.
+
+```ts
+import { quantile, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 3, 4, 5]);
+quantile(t, 0.5);        // tensor([3]) - median
+quantile(t, [0.25, 0.75]); // tensor([2, 4]) - quartiles
+quantile(t, 0.95);       // tensor([4.8]) - 95th percentile
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `q: number | number[]` - Quantile(s) in range [0, 1]
+- `axis?: number | number[]` - Axis or axes along which to compute
+
+**Returns:** `Tensor` containing quantile values
+
+### percentile
+
+Computes percentiles (convenience wrapper around quantile with 0-100 scale).
+
+```ts
+import { percentile, tensor } from 'deepbox';
+
+const t = tensor([1, 2, 3, 4, 5]);
+percentile(t, 50);       // tensor([3]) - median
+percentile(t, [25, 75]); // tensor([2, 4]) - quartiles
+percentile(t, 95);       // tensor([4.8]) - 95th percentile
+```
+
+**Parameters:**
+- `t: Tensor` - Input tensor
+- `q: number | number[]` - Percentile(s) in range [0, 100]
+- `axis?: number | number[]` - Axis or axes along which to compute
+
+**Returns:** `Tensor` containing percentile values
+
+## Usage Examples
+
+### Analyzing a Dataset
+
+```ts
+import { mean, median, std, skewness, kurtosis, tensor } from 'deepbox';
+
+const data = tensor([2.3, 2.5, 2.7, 3.1, 3.4, 3.8, 4.2, 4.9, 8.1]);
+
+console.log('Mean:', mean(data).item());
+console.log('Median:', median(data).item());
+console.log('Std Dev:', std(data, undefined, false, 1).item()); // sample std
+console.log('Skewness:', skewness(data).item());
+console.log('Kurtosis:', kurtosis(data).item());
+```
+
+### Multi-dimensional Analysis
+
+```ts
+import { mean, std, tensor } from 'deepbox';
+
+// Dataset with 3 features and 5 observations
+const data = tensor([
+  [1.0, 2.0, 3.0],
+  [1.5, 2.5, 3.5],
+  [1.2, 2.2, 3.2],
+  [1.8, 2.8, 3.8],
+  [1.3, 2.3, 3.3]
+]);
+
+// Compute statistics per feature (axis 0)
+const featureMeans = mean(data, 0);  // [1.36, 2.36, 3.36]
+const featureStds = std(data, 0, false, 1);
+
+console.log('Feature means:', featureMeans);
+console.log('Feature std devs:', featureStds);
+```
+
+## See Also
+
+- [Correlations](/stats/correlations) - Measure relationships between variables
+- [Hypothesis Tests](/stats/hypothesis-tests) - Statistical significance testing

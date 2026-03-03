@@ -1,0 +1,167 @@
+---
+title: Preprocessing Scalers
+description: Feature scaling essentials for machine learning with Deepbox's 7 powerful scalers
+---
+
+Feature scaling is essential before many ML algorithms. Learn how to normalize and transform your data for optimal model performance.
+
+## Overview
+
+Deepbox provides seven feature scalers:
+
+1. **StandardScaler**: Zero mean, unit variance
+2. **MinMaxScaler**: Scale to [0, 1] range
+3. **RobustScaler**: Uses median and IQR (robust to outliers)
+4. **MaxAbsScaler**: Scale by maximum absolute value
+5. **Normalizer**: Normalize each sample to unit norm
+6. **PowerTransformer**: Gaussian-like transformation
+7. **QuantileTransformer**: Map to uniform or normal distribution
+
+## Sample Data
+
+Let's create data with different scales:
+
+```typescript
+import { tensor } from "deepbox/ndarray";
+
+const X = tensor([
+  [1, 100, 0.01],
+  [2, 200, 0.02],
+  [3, 300, 0.03],
+  [4, 400, 0.04],
+  [5, 500, 0.05],
+  [100, 50, 0.5],
+]);
+```
+
+## StandardScaler
+
+Standardize features to zero mean and unit variance:
+
+```typescript
+import { StandardScaler } from "deepbox/preprocess";
+
+const ss = new StandardScaler();
+ss.fit(X);
+const XStd = ss.transform(X);
+console.log("Scaled:\n", XStd.toString());
+
+// Inverse transform to get original scale back
+const XInv = ss.inverseTransform(XStd);
+console.log("Inverse:", XInv.toString());
+```
+
+**Use when**: Most ML algorithms (SVM, neural networks, k-means)
+
+## MinMaxScaler
+
+Scale features to [0, 1] range:
+
+```typescript
+import { MinMaxScaler } from "deepbox/preprocess";
+
+const mms = new MinMaxScaler();
+mms.fit(X);
+const XMinMax = mms.transform(X);
+console.log("Scaled:\n", XMinMax.toString());
+```
+
+**Use when**: You need bounded values (e.g., neural network inputs)
+
+## RobustScaler
+
+Scale using median and IQR, robust to outliers:
+
+```typescript
+import { RobustScaler } from "deepbox/preprocess";
+
+const rs = new RobustScaler();
+rs.fit(X);
+const XRobust = rs.transform(X);
+console.log("Scaled:\n", XRobust.toString());
+```
+
+**Use when**: Data contains outliers that shouldn't influence scaling
+
+## MaxAbsScaler
+
+Scale by maximum absolute value:
+
+```typescript
+import { MaxAbsScaler } from "deepbox/preprocess";
+
+const mas = new MaxAbsScaler();
+mas.fit(X);
+const XMaxAbs = mas.transform(X);
+console.log("Scaled:\n", XMaxAbs.toString());
+```
+
+**Use when**: Data is already centered at zero or sparse
+
+## Normalizer
+
+Normalize each sample (row) to unit norm:
+
+```typescript
+import { Normalizer } from "deepbox/preprocess";
+
+const norm = new Normalizer();
+const XNorm = norm.transform(X);
+console.log("Normalized:\n", XNorm.toString());
+```
+
+**Use when**: You want to normalize samples individually (e.g., text feature vectors)
+
+## PowerTransformer
+
+Apply Gaussian-like transformation:
+
+```typescript
+import { PowerTransformer } from "deepbox/preprocess";
+
+const pt = new PowerTransformer();
+pt.fit(X);
+const XPower = pt.transform(X);
+console.log("Transformed:\n", XPower.toString());
+```
+
+**Use when**: Making data more Gaussian-like for algorithms assuming normality
+
+## QuantileTransformer
+
+Map to uniform or normal distribution:
+
+```typescript
+import { QuantileTransformer } from "deepbox/preprocess";
+
+const qt = new QuantileTransformer();
+qt.fit(X);
+const XQuantile = qt.transform(X);
+console.log("Transformed:\n", XQuantile.toString());
+```
+
+**Use when**: You want to reduce the effect of outliers and make distributions uniform
+
+## Choosing the Right Scaler
+
+| Scaler | Best For | Outlier Sensitivity |
+|--------|----------|--------------------|
+| StandardScaler | Most ML algorithms | High |
+| MinMaxScaler | Neural networks | High |
+| RobustScaler | Outlier-heavy data | Low |
+| MaxAbsScaler | Sparse data | Medium |
+| Normalizer | Text, similarity | N/A |
+| PowerTransformer | Making data Gaussian | Medium |
+| QuantileTransformer | Non-linear scaling | Low |
+
+## Important Notes
+
+- Always fit scalers on training data only
+- Apply the same transformation to test data using `transform()`
+- Use `inverseTransform()` to convert predictions back to original scale
+
+## Next Steps
+
+- Learn about [cross-validation](/examples/cross-validation) for robust model evaluation
+- Explore [metrics](/examples/metrics) to evaluate your scaled models
+- Try [datasets](/examples/datasets) for hands-on practice

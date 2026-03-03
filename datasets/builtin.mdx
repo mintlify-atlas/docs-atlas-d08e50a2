@@ -1,0 +1,468 @@
+---
+title: Built-in Datasets
+description: Pre-loaded datasets for classification, regression, and clustering tasks including Iris, Digits, Breast Cancer, and more.
+---
+
+Deepbox includes several built-in datasets for machine learning experimentation. All datasets are synthetic but deterministic, always returning the same data.
+
+## Classification Datasets
+
+### loadIris
+
+Classic iris flower dataset with 3 species.
+
+```typescript
+import { loadIris } from 'deepbox/datasets';
+
+const { data, target, featureNames, targetNames, description } = loadIris();
+// data: [150, 4] - sepal length, sepal width, petal length, petal width
+// target: [150] - 0: setosa, 1: versicolor, 2: virginica
+```
+
+**Properties:**
+- 150 samples
+- 4 features (sepal length, sepal width, petal length, petal width)
+- 3 classes (setosa, versicolor, virginica)
+- Balanced classes (50 samples each)
+
+---
+
+### loadDigits
+
+Handwritten digit images for digit recognition.
+
+```typescript
+import { loadDigits } from 'deepbox/datasets';
+
+const { data, target, featureNames, targetNames, images } = loadDigits();
+// data: [1797, 64] - flattened 8×8 pixel values (0-15)
+// target: [1797] - digit labels 0-9
+// images: [1797, 8, 8] - original 8×8 images
+```
+
+**Properties:**
+- 1797 samples
+- 64 features (8×8 pixel values, range 0-15)
+- 10 classes (digits 0-9)
+- Accessible as flat features or 8×8 images
+
+---
+
+### loadBreastCancer
+
+Breast cancer classification dataset.
+
+```typescript
+import { loadBreastCancer } from 'deepbox/datasets';
+
+const { data, target, featureNames, targetNames } = loadBreastCancer();
+// data: [569, 30] - cell nucleus features
+// target: [569] - 0: malignant, 1: benign
+```
+
+**Properties:**
+- 569 samples
+- 30 features (mean, error, worst for 10 measurements)
+- 2 classes (malignant, benign)
+- Imbalanced (212 malignant, 357 benign)
+
+---
+
+### loadFlowersExtended
+
+Extended flower dataset with 4 species.
+
+```typescript
+import { loadFlowersExtended } from 'deepbox/datasets';
+
+const dataset = loadFlowersExtended();
+// data: [180, 6]
+// target: [180] - 4 species
+```
+
+**Properties:**
+- 180 samples
+- 6 features (sepal/petal dimensions, color intensity, stem thickness)
+- 4 classes (setosa, versicolor, virginica, chrysantha)
+
+---
+
+### loadLeafShapes
+
+Leaf classification based on geometric features.
+
+```typescript
+import { loadLeafShapes } from 'deepbox/datasets';
+
+const dataset = loadLeafShapes();
+// data: [150, 8]
+// target: [150] - 5 plant species
+```
+
+**Properties:**
+- 150 samples
+- 8 geometric features
+- 5 classes (maple, oak, birch, willow, ginkgo)
+
+---
+
+### loadFruitQuality
+
+Fruit classification dataset.
+
+```typescript
+import { loadFruitQuality } from 'deepbox/datasets';
+
+const dataset = loadFruitQuality();
+// data: [150, 5]
+// target: [150] - 3 fruit types
+```
+
+**Properties:**
+- 150 samples
+- 5 features (weight, sugar, acidity, firmness, color)
+- 3 classes (apple, orange, banana)
+
+---
+
+### loadSeedMorphology
+
+Seed classification based on morphological features.
+
+```typescript
+import { loadSeedMorphology } from 'deepbox/datasets';
+
+const dataset = loadSeedMorphology();
+// data: [150, 4]
+// target: [150] - 3 seed types
+```
+
+**Properties:**
+- 150 samples
+- 4 features (length, width, roundness, density)
+- 3 classes (wheat, rice, sunflower)
+
+---
+
+### loadSensorStates
+
+Sensor readings for state classification.
+
+```typescript
+import { loadSensorStates } from 'deepbox/datasets';
+
+const dataset = loadSensorStates();
+// data: [180, 6]
+// target: [180] - 3 operating modes
+```
+
+**Properties:**
+- 180 samples
+- 6 sensor readings
+- 3 classes (normal, heating, fault)
+
+---
+
+### loadStudentPerformance
+
+Student performance classification.
+
+```typescript
+import { loadStudentPerformance } from 'deepbox/datasets';
+
+const dataset = loadStudentPerformance();
+// data: [150, 3]
+// target: [150] - 3 outcome classes
+```
+
+**Properties:**
+- 150 samples
+- 3 integer features (study hours, absences, quiz score)
+- 3 classes (fail, pass, excellent)
+
+---
+
+### loadTrafficConditions
+
+Traffic level classification.
+
+```typescript
+import { loadTrafficConditions } from 'deepbox/datasets';
+
+const dataset = loadTrafficConditions();
+// data: [150, 3]
+// target: [150] - 3 traffic levels
+```
+
+**Properties:**
+- 150 samples
+- 3 features (time of day, speed, density)
+- 3 classes (light, moderate, heavy)
+
+---
+
+## Regression Datasets
+
+### loadDiabetes
+
+Diabetes progression regression.
+
+```typescript
+import { loadDiabetes } from 'deepbox/datasets';
+
+const { data, target, featureNames } = loadDiabetes();
+// data: [442, 10] - patient features
+// target: [442] - continuous disease progression
+```
+
+**Properties:**
+- 442 samples
+- 10 features (age, sex, bmi, blood pressure, serum measurements)
+- Continuous target
+
+---
+
+### loadPlantGrowth
+
+Plant growth prediction.
+
+```typescript
+import { loadPlantGrowth } from 'deepbox/datasets';
+
+const dataset = loadPlantGrowth();
+// data: [200, 3]
+// target: [200] - height (cm)
+```
+
+**Properties:**
+- 200 samples
+- 3 features (sunlight, water, soil quality)
+- Target: plant height after 30 days
+
+---
+
+### loadHousingMini
+
+Housing price prediction.
+
+```typescript
+import { loadHousingMini } from 'deepbox/datasets';
+
+const dataset = loadHousingMini();
+// data: [200, 4]
+// target: [200] - price (thousands)
+```
+
+**Properties:**
+- 200 samples
+- 4 features (size, rooms, age, distance)
+- Target: house price
+
+---
+
+### loadEnergyEfficiency
+
+Building energy usage prediction.
+
+```typescript
+import { loadEnergyEfficiency } from 'deepbox/datasets';
+
+const dataset = loadEnergyEfficiency();
+// data: [200, 3]
+// target: [200] - energy usage (kWh)
+```
+
+**Properties:**
+- 200 samples
+- 3 features (insulation, window area, orientation)
+- Target: energy usage
+
+---
+
+### loadCropYield
+
+Crop yield prediction.
+
+```typescript
+import { loadCropYield } from 'deepbox/datasets';
+
+const dataset = loadCropYield();
+// data: [200, 3]
+// target: [200] - yield (tons/ha)
+```
+
+**Properties:**
+- 200 samples
+- 3 features (rainfall, fertilizer, temperature)
+- Target: crop yield
+
+---
+
+## Multi-Output Regression
+
+### loadLinnerud
+
+Multi-output exercise and physiological measurements.
+
+```typescript
+import { loadLinnerud } from 'deepbox/datasets';
+
+const { data, target, featureNames, targetNames } = loadLinnerud();
+// data: [20, 3] - exercise features (Chins, Situps, Jumps)
+// target: [20, 3] - physiological targets (Weight, Waist, Pulse)
+```
+
+**Properties:**
+- 20 samples
+- 3 input features
+- 3 output targets
+
+---
+
+### loadFitnessScores
+
+Multi-output fitness prediction.
+
+```typescript
+import { loadFitnessScores } from 'deepbox/datasets';
+
+const dataset = loadFitnessScores();
+// data: [100, 3]
+// target: [100, 3] - strength, endurance, flexibility
+```
+
+**Properties:**
+- 100 samples
+- 3 exercise features
+- 3 fitness targets
+
+---
+
+### loadWeatherOutcomes
+
+Multi-output weather prediction.
+
+```typescript
+import { loadWeatherOutcomes } from 'deepbox/datasets';
+
+const dataset = loadWeatherOutcomes();
+// data: [150, 3]
+// target: [150, 2] - rain probability, wind speed
+```
+
+**Properties:**
+- 150 samples
+- 3 weather features
+- 2 targets
+
+---
+
+## Clustering Datasets
+
+### loadCustomerSegments
+
+Customer segmentation clustering.
+
+```typescript
+import { loadCustomerSegments } from 'deepbox/datasets';
+
+const { data, target, featureNames } = loadCustomerSegments();
+// data: [200, 3] - age, income, spending score
+// target: [200] - natural cluster labels (for evaluation)
+```
+
+**Properties:**
+- 200 samples
+- 3 features
+- 4 natural clusters
+
+---
+
+## 2D Visualization Datasets
+
+### loadMoonsMulti
+
+Three interleaving moon-shaped clusters.
+
+```typescript
+import { loadMoonsMulti } from 'deepbox/datasets';
+
+const dataset = loadMoonsMulti();
+// data: [150, 2] - 2D points
+// target: [150] - 3 classes
+```
+
+---
+
+### loadConcentricRings
+
+Concentric circular clusters.
+
+```typescript
+import { loadConcentricRings } from 'deepbox/datasets';
+
+const dataset = loadConcentricRings();
+// data: [150, 2]
+// target: [150] - 3 rings
+```
+
+---
+
+### loadSpiralArms
+
+Spiral-shaped clusters.
+
+```typescript
+import { loadSpiralArms } from 'deepbox/datasets';
+
+const dataset = loadSpiralArms();
+// data: [150, 2]
+// target: [150] - 3 spirals
+```
+
+---
+
+### loadGaussianIslands
+
+Separated Gaussian clusters in 3D.
+
+```typescript
+import { loadGaussianIslands } from 'deepbox/datasets';
+
+const dataset = loadGaussianIslands();
+// data: [200, 3]
+// target: [200] - 4 clusters
+```
+
+---
+
+## Perfectly Separable
+
+### loadPerfectlySeparable
+
+Linearly separable binary classification.
+
+```typescript
+import { loadPerfectlySeparable } from 'deepbox/datasets';
+
+const dataset = loadPerfectlySeparable();
+// data: [100, 4]
+// target: [100] - 2 linearly separable classes
+```
+
+---
+
+## Dataset Structure
+
+All datasets return a `Dataset` object with the following structure:
+
+```typescript
+type Dataset = {
+  data: Tensor;           // Feature matrix
+  target: Tensor;         // Target labels or values
+  featureNames: string[]; // Names of features
+  targetNames?: string[]; // Names of target classes (classification only)
+  description: string;    // Dataset description
+  images?: Tensor;        // Original images (digits only)
+};
+```

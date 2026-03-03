@@ -1,0 +1,456 @@
+---
+title: Core Module
+description: Stable, dependency-light foundation for all Deepbox subpackages including configuration, types, errors, and utilities
+---
+
+# Core Module
+
+The Core module is the foundational layer of Deepbox, providing configuration management, type definitions, error handling, and utility functions used throughout the library.
+
+## Configuration
+
+Global configuration management for default device, dtype, and random seed.
+
+### getConfig
+
+Get the current global configuration.
+
+```typescript
+function getConfig(): Readonly<DeepboxConfig>
+```
+
+<ResponseField name="DeepboxConfig" type="object">
+  Configuration object with the following properties:
+  
+  <ResponseField name="defaultDtype" type="DType">
+    Default data type for new tensors (e.g., 'float32', 'float64')
+  </ResponseField>
+  
+  <ResponseField name="defaultDevice" type="Device">
+    Default compute device ('cpu', 'webgpu', or 'wasm')
+  </ResponseField>
+  
+  <ResponseField name="seed" type="number | null">
+    Random seed for reproducibility (null if not set)
+  </ResponseField>
+</ResponseField>
+
+**Example:**
+```typescript
+import { getConfig } from 'deepbox/core';
+
+const config = getConfig();
+console.log(config.defaultDtype);  // 'float32'
+```
+
+---
+
+### setConfig
+
+Update global configuration.
+
+```typescript
+function setConfig(next: Partial<DeepboxConfig>): void
+```
+
+<ParamField path="next" type="Partial<DeepboxConfig>" required>
+  Partial configuration to merge with current settings. Only specified fields are updated.
+</ParamField>
+
+**Throws:** `DataValidationError` if config is invalid or contains unknown keys
+
+**Example:**
+```typescript
+import { setConfig } from 'deepbox/core';
+
+setConfig({
+  defaultDtype: 'float64',
+  seed: 42
+});
+```
+
+---
+
+### resetConfig
+
+Reset configuration to default values.
+
+```typescript
+function resetConfig(): void
+```
+
+**Example:**
+```typescript
+import { resetConfig } from 'deepbox/core';
+
+resetConfig();  // Back to defaults
+```
+
+---
+
+### setDevice
+
+Set the default compute device.
+
+```typescript
+function setDevice(device: Device): void
+```
+
+<ParamField path="device" type="Device" required>
+  Device to use: 'cpu', 'webgpu', or 'wasm'
+</ParamField>
+
+**Throws:** `DataValidationError` if device is not supported
+
+**Example:**
+```typescript
+import { setDevice } from 'deepbox/core';
+
+setDevice('cpu');  // Use CPU for all operations
+```
+
+---
+
+### getDevice
+
+Get the current default device.
+
+```typescript
+function getDevice(): Device
+```
+
+<ResponseField name="return" type="Device">
+  Current default device
+</ResponseField>
+
+---
+
+### setDtype
+
+Set the default data type for new tensors.
+
+```typescript
+function setDtype(dtype: DType): void
+```
+
+<ParamField path="dtype" type="DType" required>
+  Data type to use as default: 'float32', 'float64', 'int32', 'int64', 'uint8', 'bool', or 'string'
+</ParamField>
+
+**Throws:** `DataValidationError` if dtype is not supported
+
+**Example:**
+```typescript
+import { setDtype } from 'deepbox/core';
+
+setDtype('float64');  // Use double precision by default
+```
+
+---
+
+### getDtype
+
+Get the current default data type.
+
+```typescript
+function getDtype(): DType
+```
+
+<ResponseField name="return" type="DType">
+  Current default dtype
+</ResponseField>
+
+---
+
+### setSeed
+
+Set the global random seed for reproducibility.
+
+```typescript
+function setSeed(seed: number): void
+```
+
+<ParamField path="seed" type="number" required>
+  Integer seed value (must be a safe integer)
+</ParamField>
+
+**Throws:** `DataValidationError` if seed is not a safe integer
+
+**Example:**
+```typescript
+import { setSeed } from 'deepbox/core';
+
+setSeed(42);  // All random operations now reproducible
+```
+
+---
+
+### getSeed
+
+Get the current random seed.
+
+```typescript
+function getSeed(): number | null
+```
+
+<ResponseField name="return" type="number | null">
+  Current seed value or null if not set
+</ResponseField>
+
+---
+
+## Types
+
+### DType
+
+Supported data types for tensors.
+
+```typescript
+type DType = 'float32' | 'float64' | 'int32' | 'int64' | 'uint8' | 'bool' | 'string'
+```
+
+### Device
+
+Supported compute devices.
+
+```typescript
+type Device = 'cpu' | 'webgpu' | 'wasm'
+```
+
+### Shape
+
+Tensor shape as a readonly array of dimensions.
+
+```typescript
+type Shape = readonly number[]
+```
+
+### Axis
+
+Axis specification for operations (can be negative for counting from end).
+
+```typescript
+type Axis = number | number[] | null | undefined
+```
+
+### TypedArray
+
+Union of all TypedArray types.
+
+```typescript
+type TypedArray = Float32Array | Float64Array | Int32Array | BigInt64Array | Uint8Array
+```
+
+---
+
+## Errors
+
+All Deepbox errors extend from `DeepboxError` base class.
+
+### DeepboxError
+
+Base error class for all Deepbox-specific errors.
+
+```typescript
+class DeepboxError extends Error
+```
+
+### ShapeError
+
+Thrown when tensor shapes are incompatible.
+
+```typescript
+class ShapeError extends DeepboxError
+```
+
+### DTypeError
+
+Thrown when data types are incompatible or unsupported.
+
+```typescript
+class DTypeError extends DeepboxError
+```
+
+### BroadcastError
+
+Thrown when tensors cannot be broadcast together.
+
+```typescript
+class BroadcastError extends DeepboxError
+```
+
+### IndexError
+
+Thrown when indexing is out of bounds.
+
+```typescript
+class IndexError extends DeepboxError
+```
+
+### InvalidParameterError
+
+Thrown when function parameters are invalid.
+
+```typescript
+class InvalidParameterError extends DeepboxError
+```
+
+### DataValidationError
+
+Thrown when input data fails validation.
+
+```typescript
+class DataValidationError extends DeepboxError
+```
+
+### NotImplementedError
+
+Thrown when a feature is not yet implemented.
+
+```typescript
+class NotImplementedError extends DeepboxError
+```
+
+### MemoryError
+
+Thrown when memory allocation fails.
+
+```typescript
+class MemoryError extends DeepboxError
+```
+
+### DeviceError
+
+Thrown when device operations fail.
+
+```typescript
+class DeviceError extends DeepboxError
+```
+
+### ConvergenceError
+
+Thrown when iterative algorithms fail to converge.
+
+```typescript
+class ConvergenceError extends DeepboxError
+```
+
+### NotFittedError
+
+Thrown when attempting to use an unfitted model.
+
+```typescript
+class NotFittedError extends DeepboxError
+```
+
+---
+
+## Utilities
+
+### validateShape
+
+Validate that a shape is valid (all non-negative integers).
+
+```typescript
+function validateShape(shape: Shape): void
+```
+
+<ParamField path="shape" type="Shape" required>
+  Shape to validate
+</ParamField>
+
+**Throws:** `ShapeError` if shape is invalid
+
+---
+
+### shapeToSize
+
+Compute total number of elements from shape.
+
+```typescript
+function shapeToSize(shape: Shape): number
+```
+
+<ParamField path="shape" type="Shape" required>
+  Tensor shape
+</ParamField>
+
+<ResponseField name="return" type="number">
+  Total number of elements (product of all dimensions)
+</ResponseField>
+
+**Example:**
+```typescript
+import { shapeToSize } from 'deepbox/core';
+
+const size = shapeToSize([2, 3, 4]);  // 24
+```
+
+---
+
+### normalizeAxis
+
+Normalize axis to a positive index.
+
+```typescript
+function normalizeAxis(axis: number, ndim: number): number
+```
+
+<ParamField path="axis" type="number" required>
+  Axis index (can be negative)
+</ParamField>
+
+<ParamField path="ndim" type="number" required>
+  Number of dimensions in the tensor
+</ParamField>
+
+<ResponseField name="return" type="number">
+  Positive axis index
+</ResponseField>
+
+**Example:**
+```typescript
+import { normalizeAxis } from 'deepbox/core';
+
+const axis = normalizeAxis(-1, 3);  // 2 (last axis)
+```
+
+---
+
+## Constants
+
+### DTYPES
+
+Array of all supported data types.
+
+```typescript
+const DTYPES: readonly DType[]
+```
+
+### DEVICES
+
+Array of all supported devices.
+
+```typescript
+const DEVICES: readonly Device[]
+```
+
+---
+
+## Type Guards
+
+### isDType
+
+Check if a value is a valid DType.
+
+```typescript
+function isDType(value: unknown): value is DType
+```
+
+### isDevice
+
+Check if a value is a valid Device.
+
+```typescript
+function isDevice(value: unknown): value is Device
+```

@@ -1,0 +1,383 @@
+---
+title: "Activation Functions"
+description: "Non-linear activation functions for neural networks including ReLU, Sigmoid, Tanh, GELU, Mish, and Softmax"
+---
+
+# Activation Functions
+
+Activation functions introduce non-linearity into neural networks, enabling them to learn complex patterns.
+
+## Overview
+
+All activation functions in Deepbox:
+- Extend the `Module` base class
+- Support both `Tensor` and `GradTensor` inputs
+- Can be used standalone or within `Sequential` containers
+- Have element-wise operations (except Softmax/LogSoftmax which operate on axes)
+
+## ReLU (Rectified Linear Unit)
+
+The most commonly used activation function in deep learning.
+
+**Formula:** `ReLU(x) = max(0, x)`
+
+```ts
+import { ReLU } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const relu = new ReLU();
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = relu.forward(x);
+// y = [0, 0, 0, 1, 2]
+```
+
+**Properties:**
+- Simple and efficient
+- Avoids vanishing gradient problem
+- Non-differentiable at 0 (but works well in practice)
+- Outputs are non-negative
+
+**Use Cases:**
+- Hidden layers in most neural networks
+- CNNs, fully connected networks
+
+## Sigmoid
+
+Squashes input to range (0, 1).
+
+**Formula:** `Sigmoid(x) = 1 / (1 + exp(-x))`
+
+```ts
+import { Sigmoid } from 'deepbox/nn';
+
+const sigmoid = new Sigmoid();
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = sigmoid.forward(x);
+// y ≈ [0.119, 0.268, 0.5, 0.731, 0.881]
+```
+
+**Properties:**
+- Output range: (0, 1)
+- Smooth gradient
+- Can suffer from vanishing gradients
+- Outputs can be interpreted as probabilities
+
+**Use Cases:**
+- Binary classification (output layer)
+- Gate mechanisms in LSTM/GRU
+
+## Tanh (Hyperbolic Tangent)
+
+Squashes input to range (-1, 1).
+
+**Formula:** `Tanh(x) = (exp(x) - exp(-x)) / (exp(x) + exp(-x))`
+
+```ts
+import { Tanh } from 'deepbox/nn';
+
+const tanh = new Tanh();
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = tanh.forward(x);
+// y ≈ [-0.964, -0.762, 0, 0.762, 0.964]
+```
+
+**Properties:**
+- Output range: (-1, 1)
+- Zero-centered (better than sigmoid)
+- Still suffers from vanishing gradients
+
+**Use Cases:**
+- Hidden layers in RNNs
+- When zero-centered outputs are desired
+
+## LeakyReLU
+
+Allows small negative values when input is negative.
+
+**Formula:** `LeakyReLU(x) = max(alpha * x, x)`
+
+```ts
+import { LeakyReLU } from 'deepbox/nn';
+
+const leaky = new LeakyReLU(0.01);
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = leaky.forward(x);
+// y = [-0.02, -0.01, 0, 1, 2]
+```
+
+**Parameters:**
+- `alpha`: Slope for negative values (default: `0.01`)
+
+**Properties:**
+- Fixes "dying ReLU" problem
+- Allows gradients to flow for negative inputs
+- Small negative slope preserves information
+
+**Use Cases:**
+- Alternative to ReLU when dead neurons are a problem
+- GANs (discriminator networks)
+
+## ELU (Exponential Linear Unit)
+
+Smooth function that can produce negative values.
+
+**Formula:**
+```
+ELU(x) = x                    if x > 0
+       = alpha * (exp(x) - 1) if x ≤ 0
+```
+
+```ts
+import { ELU } from 'deepbox/nn';
+
+const elu = new ELU(1.0);
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = elu.forward(x);
+// y ≈ [-0.865, -0.632, 0, 1, 2]
+```
+
+**Parameters:**
+- `alpha`: Scale for negative saturation (default: `1.0`)
+
+**Properties:**
+- Smooth everywhere (unlike ReLU)
+- Negative outputs push mean activation closer to zero
+- Slightly more expensive to compute
+
+**Use Cases:**
+- Deep networks where mean activation matters
+- When smooth gradients are important
+
+## GELU (Gaussian Error Linear Unit)
+
+State-of-the-art activation function used in Transformers.
+
+**Formula:** `GELU(x) = x * Φ(x)` where Φ is the CDF of standard normal distribution
+
+```ts
+import { GELU } from 'deepbox/nn';
+
+const gelu = new GELU();
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = gelu.forward(x);
+// y ≈ [-0.046, -0.159, 0, 0.841, 1.954]
+```
+
+**Properties:**
+- Smooth, non-monotonic function
+- Stochastic regularization interpretation
+- Used in BERT, GPT, and other Transformers
+- More expensive to compute than ReLU
+
+**Use Cases:**
+- Transformer models (BERT, GPT, etc.)
+- Modern NLP architectures
+
+## Softmax
+
+Converts logits to probability distribution.
+
+**Formula:** `Softmax(x_i) = exp(x_i) / sum(exp(x_j))`
+
+```ts
+import { Softmax } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const softmax = new Softmax(-1); // Apply to last axis
+const x = tensor([[1, 2, 3], [4, 5, 6]]);
+const y = softmax.forward(x);
+// y ≈ [[0.090, 0.245, 0.665],
+//      [0.090, 0.245, 0.665]]
+```
+
+**Parameters:**
+- `axis`: Axis along which to compute softmax (default: `-1`)
+
+**Properties:**
+- Outputs sum to 1 along specified axis
+- All outputs in range (0, 1)
+- Differentiable
+- Numerically stable implementation
+
+**Use Cases:**
+- Multi-class classification (output layer)
+- Attention mechanisms
+
+## LogSoftmax
+
+Numerically stable log of softmax.
+
+**Formula:** `LogSoftmax(x_i) = log(exp(x_i) / sum(exp(x_j)))`
+
+```ts
+import { LogSoftmax } from 'deepbox/nn';
+
+const logSoftmax = new LogSoftmax(-1);
+const x = tensor([[1, 2, 3], [4, 5, 6]]);
+const y = logSoftmax.forward(x);
+// y ≈ [[-2.407, -1.407, -0.407],
+//      [-2.407, -1.407, -0.407]]
+```
+
+**Properties:**
+- More numerically stable than `log(softmax(x))`
+- Used with negative log-likelihood loss
+
+**Use Cases:**
+- Classification with `crossEntropyLoss`
+
+## Softplus
+
+Smooth approximation of ReLU.
+
+**Formula:** `Softplus(x) = log(1 + exp(x))`
+
+```ts
+import { Softplus } from 'deepbox/nn';
+
+const softplus = new Softplus();
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = softplus.forward(x);
+// y ≈ [0.127, 0.313, 0.693, 1.313, 2.127]
+```
+
+**Properties:**
+- Smooth everywhere (no kink at 0 like ReLU)
+- Always positive
+- Approaches ReLU as x increases
+
+**Use Cases:**
+- When smoothness is important
+- Variational autoencoders
+
+## Swish (SiLU)
+
+Self-gated activation function.
+
+**Formula:** `Swish(x) = x * sigmoid(x)`
+
+```ts
+import { Swish } from 'deepbox/nn';
+
+const swish = new Swish();
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = swish.forward(x);
+// y ≈ [-0.238, -0.268, 0, 0.731, 1.762]
+```
+
+**Properties:**
+- Smooth, non-monotonic
+- Self-gated (uses its own value for gating)
+- Unbounded above, bounded below
+
+**Use Cases:**
+- Deep networks (alternative to ReLU)
+- EfficientNet and other modern architectures
+
+## Mish
+
+Smooth, non-monotonic activation function.
+
+**Formula:** `Mish(x) = x * tanh(softplus(x))`
+
+```ts
+import { Mish } from 'deepbox/nn';
+
+const mish = new Mish();
+const x = tensor([-2, -1, 0, 1, 2]);
+const y = mish.forward(x);
+// y ≈ [-0.252, -0.303, 0, 0.865, 1.944]
+```
+
+**Properties:**
+- Smooth everywhere
+- Unbounded above, bounded below
+- Better than Swish in some cases
+
+**Use Cases:**
+- Object detection (YOLOv4)
+- Image classification
+
+## Usage in Sequential Models
+
+```ts
+import { Sequential, Linear, ReLU, Dropout } from 'deepbox/nn';
+
+const model = new Sequential(
+  new Linear(784, 256),
+  new ReLU(),
+  new Dropout(0.5),
+  new Linear(256, 128),
+  new ReLU(),
+  new Dropout(0.5),
+  new Linear(128, 10),
+  new Softmax(-1)
+);
+```
+
+## Choosing an Activation Function
+
+| Use Case | Recommended Activation |
+|----------|------------------------|
+| Hidden layers (general) | ReLU, GELU |
+| Binary classification output | Sigmoid |
+| Multi-class classification output | Softmax |
+| Regression output | None (linear) |
+| RNN hidden states | Tanh |
+| Transformer models | GELU |
+| GANs | LeakyReLU |
+| When dead neurons are a problem | LeakyReLU, ELU |
+
+## Performance Comparison
+
+**Speed (fastest to slowest):**
+1. ReLU
+2. LeakyReLU
+3. Sigmoid, Tanh
+4. ELU
+5. GELU, Swish, Mish
+
+**Accuracy (typical):**
+- Modern architectures: GELU, Swish, Mish
+- CNNs: ReLU, LeakyReLU
+- RNNs: Tanh
+
+## Complete Example
+
+```ts
+import { Module, Linear, ReLU, GELU, Softmax, Sequential } from 'deepbox/nn';
+
+class Classifier extends Module {
+  private model: Sequential;
+
+  constructor() {
+    super();
+    
+    this.model = new Sequential(
+      // First hidden layer with ReLU
+      new Linear(784, 512),
+      new ReLU(),
+      
+      // Second hidden layer with GELU
+      new Linear(512, 256),
+      new GELU(),
+      
+      // Output layer with Softmax
+      new Linear(256, 10),
+      new Softmax(-1)
+    );
+    
+    this.registerModule('model', this.model);
+  }
+
+  forward(x: Tensor): Tensor {
+    return this.model.forward(x);
+  }
+}
+```
+
+## See Also
+
+- [Neural Network Layers](/nn/layers) - Linear, Conv, RNN layers
+- [Loss Functions](/nn/losses) - Training objectives
+- [Module Base Class](/nn/module) - Building custom modules

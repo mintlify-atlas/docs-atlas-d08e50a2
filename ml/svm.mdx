@@ -1,0 +1,202 @@
+---
+title: Support Vector Machines
+description: Linear SVM for classification and regression
+---
+
+Support Vector Machines find optimal hyperplanes that maximize the margin between classes (classification) or fit within an epsilon-tube (regression).
+
+## LinearSVC
+
+Linear Support Vector Machine classifier using sub-gradient descent on hinge loss.
+
+### Constructor Parameters
+
+<ParamField path="C" type="number" default="1.0">
+  Regularization parameter. Must be > 0. Larger C = stronger penalty on errors = harder margin.
+</ParamField>
+
+<ParamField path="maxIter" type="number" default="1000">
+  Maximum number of iterations. Must be > 0.
+</ParamField>
+
+<ParamField path="tol" type="number" default="1e-4">
+  Tolerance for convergence. Must be >= 0.
+</ParamField>
+
+### Mathematical Formulation
+
+**Optimization Problem:**
+
+Minimize: (1/2)||w||² + C * Σ max(0, 1 - y_i(w · x_i + b))
+
+Where:
+- w is the weight vector
+- b is the bias term
+- C controls the regularization strength
+- The second term is the hinge loss
+
+### Methods
+
+#### fit(X, y)
+
+Fit the SVM classifier using sub-gradient descent.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+- `y: Tensor` - Target labels of shape (n_samples,). Must contain at least 2 classes.
+
+**Returns:** `this` - The fitted estimator
+
+**Algorithm:** Supports binary and multiclass (One-vs-Rest) classification.
+
+#### predict(X)
+
+Predict class labels for samples.
+
+**Returns:** `Tensor` - Predicted labels of shape (n_samples,)
+
+#### predictProba(X)
+
+Predict class probabilities using Platt scaling approximation.
+
+**Returns:** `Tensor` - Probability estimates of shape (n_samples, n_classes)
+
+#### score(X, y)
+
+Return the mean accuracy on test data.
+
+**Returns:** `number` - Accuracy in range [0, 1]
+
+### Properties
+
+- `coef: Tensor` - Weight vectors of shape (n_classes, n_features)
+- `intercept: Tensor` - Bias terms
+
+### Example
+
+```typescript
+import { LinearSVC } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [2, 3], [3, 1], [4, 2]]);
+const y = tensor([0, 0, 1, 1]);
+
+const svm = new LinearSVC({ C: 1.0 });
+svm.fit(X, y);
+
+const predictions = svm.predict(X);
+const probabilities = svm.predictProba(X);
+
+console.log('Weights:', svm.coef);
+console.log('Bias:', svm.intercept);
+```
+
+## LinearSVR
+
+Linear Support Vector Regression using epsilon-insensitive loss.
+
+### Constructor Parameters
+
+<ParamField path="C" type="number" default="1.0">
+  Regularization parameter. Must be > 0.
+</ParamField>
+
+<ParamField path="epsilon" type="number" default="0.1">
+  Epsilon in the epsilon-SVR model. Must be >= 0. Defines the epsilon-tube within which no penalty is associated.
+</ParamField>
+
+<ParamField path="maxIter" type="number" default="1000">
+  Maximum number of iterations. Must be > 0.
+</ParamField>
+
+<ParamField path="tol" type="number" default="1e-4">
+  Tolerance for stopping criterion. Must be >= 0.
+</ParamField>
+
+### Epsilon-Insensitive Loss
+
+The epsilon-insensitive loss function:
+
+```
+L(y, ŷ) = max(0, |y - ŷ| - ε)
+```
+
+Predictions within the ε-tube (|y - ŷ| ≤ ε) have zero loss. This creates sparse solutions where only support vectors (points outside the tube) contribute to the model.
+
+### Methods
+
+#### fit(X, y)
+
+Fit the SVR model using sub-gradient descent on epsilon-insensitive loss.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+- `y: Tensor` - Target values of shape (n_samples,)
+
+**Returns:** `this` - The fitted estimator
+
+#### predict(X)
+
+Predict target values for samples.
+
+**Returns:** `Tensor` - Predicted values of shape (n_samples,)
+
+#### score(X, y)
+
+Return the R² score on test data.
+
+**Returns:** `number` - R² score (best possible is 1.0)
+
+### Example
+
+```typescript
+import { LinearSVR } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1], [2], [3], [4]]);
+const y = tensor([1.5, 2.5, 3.5, 4.5]);
+
+const svr = new LinearSVR({ C: 1.0, epsilon: 0.1 });
+svr.fit(X, y);
+
+const predictions = svr.predict(X);
+const r2 = svr.score(X, y);
+```
+
+## Key Concepts
+
+### Margin
+
+The margin is the distance between the decision boundary (hyperplane) and the nearest training points from either class. SVM finds the hyperplane that **maximizes this margin**.
+
+### Support Vectors
+
+Support vectors are the training points that lie on the margin boundaries. Only these points influence the decision boundary - other points can be removed without changing the model.
+
+### Soft Margin (C parameter)
+
+The `C` parameter controls the trade-off between:
+- **Large C**: Hard margin - fewer misclassifications allowed, may overfit
+- **Small C**: Soft margin - more misclassifications allowed, better generalization
+
+### Linear vs Non-linear
+
+The current implementation provides **linear kernels only**. For non-linear decision boundaries, you would need:
+- Polynomial kernels
+- RBF (Radial Basis Function) kernels
+- Custom kernels
+
+These can be approximated by manually transforming features before fitting.
+
+## When to Use SVM
+
+**Good for:**
+- High-dimensional spaces (many features)
+- Clear margin of separation
+- Small to medium datasets
+- Binary classification
+
+**Not ideal for:**
+- Very large datasets (slow training)
+- Noisy data with overlapping classes
+- When probability estimates are critical (use LogisticRegression instead)

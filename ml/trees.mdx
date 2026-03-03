@@ -1,0 +1,170 @@
+---
+title: Decision Trees
+description: Decision tree models for classification and regression
+---
+
+Decision trees are non-parametric models that learn simple decision rules from data features. They can capture non-linear relationships and are highly interpretable.
+
+## DecisionTreeClassifier
+
+A decision tree classifier using the CART algorithm with Gini impurity.
+
+### Constructor Parameters
+
+<ParamField path="maxDepth" type="number" default="10">
+  Maximum depth of the tree. Must be >= 1.
+</ParamField>
+
+<ParamField path="minSamplesSplit" type="number" default="2">
+  Minimum samples required to split an internal node. Must be >= 2.
+</ParamField>
+
+<ParamField path="minSamplesLeaf" type="number" default="1">
+  Minimum samples required to be at a leaf node. Must be >= 1.
+</ParamField>
+
+<ParamField path="maxFeatures" type="number">
+  Number of features to consider when looking for the best split
+</ParamField>
+
+<ParamField path="randomState" type="number">
+  Random seed for reproducible feature selection
+</ParamField>
+
+### Methods
+
+#### fit(X, y)
+
+Build a decision tree classifier from the training set.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+- `y: Tensor` - Target class labels of shape (n_samples,)
+
+**Returns:** `this` - The fitted estimator
+
+#### predict(X)
+
+Predict class labels for samples in X.
+
+**Parameters:**
+- `X: Tensor` - Samples of shape (n_samples, n_features)
+
+**Returns:** `Tensor` - Predicted class labels of shape (n_samples,)
+
+#### predictProba(X)
+
+Predict class probabilities for samples in X.
+
+**Returns:** `Tensor` - Class probability matrix of shape (n_samples, n_classes)
+
+#### score(X, y)
+
+Return the mean accuracy on the given test data and labels.
+
+**Returns:** `number` - Accuracy score in range [0, 1]
+
+### Properties
+
+- `classes: Tensor | undefined` - Unique class labels discovered during fitting
+
+### Example
+
+```typescript
+import { DecisionTreeClassifier } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1, 2], [3, 4], [5, 6], [7, 8]]);
+const y = tensor([0, 0, 1, 1]);
+
+const clf = new DecisionTreeClassifier({ maxDepth: 3 });
+clf.fit(X, y);
+
+const predictions = clf.predict(X);
+const probabilities = clf.predictProba(X);
+const accuracy = clf.score(X, y);
+```
+
+## DecisionTreeRegressor
+
+A decision tree regressor using MSE reduction to find optimal splits.
+
+### Constructor Parameters
+
+Same as DecisionTreeClassifier:
+- `maxDepth` (default: 10)
+- `minSamplesSplit` (default: 2)
+- `minSamplesLeaf` (default: 1)
+- `maxFeatures`
+- `randomState`
+
+### Methods
+
+#### fit(X, y)
+
+Build a decision tree regressor from the training set.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+- `y: Tensor` - Target values of shape (n_samples,)
+
+**Returns:** `this` - The fitted estimator
+
+#### predict(X)
+
+Predict target values for samples in X.
+
+**Returns:** `Tensor` - Predicted values of shape (n_samples,)
+
+#### score(X, y)
+
+Return the R² score on the given test data and target values.
+
+**Returns:** `number` - R² score (best possible is 1.0, can be negative)
+
+### Example
+
+```typescript
+import { DecisionTreeRegressor } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[1], [2], [3], [4], [5]]);
+const y = tensor([1.2, 2.1, 2.9, 4.0, 5.1]);
+
+const reg = new DecisionTreeRegressor({ maxDepth: 5 });
+reg.fit(X, y);
+
+const predictions = reg.predict(X);
+const r2_score = reg.score(X, y);
+```
+
+## Algorithm Details
+
+### CART (Classification and Regression Trees)
+
+Both classifiers and regressors use the CART algorithm:
+
+1. **Splitting**: At each node, the algorithm searches for the best feature and threshold to split the data
+2. **Impurity Measures**:
+   - Classification: Gini impurity
+   - Regression: MSE (Mean Squared Error) reduction
+3. **Stopping Criteria**:
+   - Maximum depth reached
+   - Minimum samples for split
+   - Minimum samples per leaf
+   - No further improvement
+
+### Time Complexity
+
+- **Training**: O(n * p * log(n)) on average
+  - n = number of samples
+  - p = number of features
+- **Prediction**: O(log(n)) per sample
+
+### Overfitting Prevention
+
+Control overfitting using:
+- `maxDepth`: Limit tree depth
+- `minSamplesSplit`: Require more samples before splitting
+- `minSamplesLeaf`: Require more samples in leaf nodes
+- `maxFeatures`: Use random feature subsets (for ensemble methods)

@@ -1,0 +1,452 @@
+---
+title: Linear Algebra API
+description: Complete API reference for Deepbox linear algebra operations
+---
+
+Linear algebra functions for matrix decompositions, solving systems, computing norms, and matrix properties.
+
+## Decompositions
+
+### cholesky
+
+```typescript
+function cholesky(a: Tensor): Tensor
+```
+
+Cholesky decomposition. Factorizes symmetric positive definite matrix A into L * L^T where L is lower triangular.
+
+<ParamField path="a" type="Tensor">
+  Symmetric positive definite matrix of shape (N, N)
+</ParamField>
+
+<ResponseField name="L" type="Tensor">
+  Lower triangular matrix where A = L * L^T
+</ResponseField>
+
+### eig
+
+```typescript
+function eig(a: Tensor, options?: EigOptions): [Tensor, Tensor]
+```
+
+Compute eigenvalues and eigenvectors of a square matrix.
+
+<ParamField path="a" type="Tensor">
+  Square matrix of shape (N, N)
+</ParamField>
+
+<ParamField path="options" type="EigOptions">
+  Optional configuration
+  - `maxIter`: Maximum QR iterations (default: 300)
+  - `tol`: Convergence tolerance (default: 1e-10)
+</ParamField>
+
+<ResponseField name="return" type="[Tensor, Tensor]">
+  - `eigenvalues`: Real values of shape (N,)
+  - `eigenvectors`: Column vectors of shape (N, N)
+</ResponseField>
+
+### eigh
+
+```typescript
+function eigh(a: Tensor): [Tensor, Tensor]
+```
+
+Compute eigenvalues and eigenvectors of a symmetric/Hermitian matrix. More efficient than `eig()` for symmetric matrices.
+
+<ParamField path="a" type="Tensor">
+  Symmetric matrix of shape (N, N)
+</ParamField>
+
+<ResponseField name="return" type="[Tensor, Tensor]">
+  - `eigenvalues`: Real values (all real for symmetric matrices)
+  - `eigenvectors`: Orthonormal column vectors
+</ResponseField>
+
+### eigvals
+
+```typescript
+function eigvals(a: Tensor, options?: EigOptions): Tensor
+```
+
+Compute eigenvalues only (faster than `eig`).
+
+<ParamField path="a" type="Tensor">
+  Square matrix of shape (N, N)
+</ParamField>
+
+<ParamField path="options" type="EigOptions">
+  Optional configuration
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Array of real eigenvalues
+</ResponseField>
+
+### eigvalsh
+
+```typescript
+function eigvalsh(a: Tensor): Tensor
+```
+
+Compute eigenvalues only of symmetric matrix (faster than `eigh`).
+
+<ParamField path="a" type="Tensor">
+  Symmetric square matrix of shape (N, N)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Array of real eigenvalues
+</ResponseField>
+
+### lu
+
+```typescript
+function lu(a: Tensor): [Tensor, Tensor, Tensor]
+```
+
+LU decomposition with partial pivoting. Factorizes matrix A into P * A = L * U.
+
+<ParamField path="a" type="Tensor">
+  Input matrix of shape (M, N)
+</ParamField>
+
+<ResponseField name="return" type="[Tensor, Tensor, Tensor]">
+  - `P`: Permutation matrix of shape (M, M)
+  - `L`: Lower triangular matrix of shape (M, K) where K = min(M, N)
+  - `U`: Upper triangular matrix of shape (K, N)
+</ResponseField>
+
+### qr
+
+```typescript
+function qr(a: Tensor, mode?: 'reduced' | 'complete'): [Tensor, Tensor]
+```
+
+QR decomposition. Factorizes matrix A into Q * R where Q is orthogonal and R is upper triangular.
+
+<ParamField path="a" type="Tensor">
+  Input matrix of shape (M, N)
+</ParamField>
+
+<ParamField path="mode" type="'reduced' | 'complete'" default="'reduced'">
+  Decomposition mode:
+  - `'reduced'`: Q has shape (M, K), R has shape (K, N) where K = min(M, N)
+  - `'complete'`: Q has shape (M, M), R has shape (M, N)
+</ParamField>
+
+<ResponseField name="return" type="[Tensor, Tensor]">
+  - `Q`: Orthogonal matrix (Q^T * Q = I)
+  - `R`: Upper triangular matrix
+</ResponseField>
+
+### svd
+
+```typescript
+function svd(a: Tensor, fullMatrices?: boolean): [Tensor, Tensor, Tensor]
+```
+
+Singular Value Decomposition. Factorizes matrix A into U * Σ * V^T.
+
+<ParamField path="a" type="Tensor">
+  Input matrix of shape (M, N)
+</ParamField>
+
+<ParamField path="fullMatrices" type="boolean" default="true">
+  If true, U has shape (M, M) and V has shape (N, N). If false, U has shape (M, K) and V has shape (N, K) where K = min(M, N)
+</ParamField>
+
+<ResponseField name="return" type="[Tensor, Tensor, Tensor]">
+  - `U`: Left singular vectors
+  - `s`: Singular values of shape (K,) in descending order
+  - `Vt`: Right singular vectors transposed
+</ResponseField>
+
+## Matrix Inverse
+
+### inv
+
+```typescript
+function inv(a: Tensor): Tensor
+```
+
+Compute the inverse of a matrix. Finds matrix A^(-1) such that A * A^(-1) = I.
+
+<ParamField path="a" type="Tensor">
+  Square matrix of shape (N, N)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Inverse matrix
+</ResponseField>
+
+### pinv
+
+```typescript
+function pinv(a: Tensor, rcond?: number): Tensor
+```
+
+Compute the Moore-Penrose pseudo-inverse. Generalization of matrix inverse for non-square or singular matrices.
+
+<ParamField path="a" type="Tensor">
+  Input matrix of shape (M, N)
+</ParamField>
+
+<ParamField path="rcond" type="number">
+  Cutoff for small singular values (optional)
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Pseudo-inverse of shape (N, M)
+</ResponseField>
+
+## Norms
+
+### norm
+
+```typescript
+function norm(x: Tensor, ord?: number | 'fro' | 'nuc'): number
+function norm(
+  x: Tensor,
+  ord: number | 'fro' | 'nuc' | undefined,
+  axis: Axis | Axis[],
+  keepdims?: boolean
+): Tensor | number
+```
+
+Matrix or vector norm.
+
+<ParamField path="x" type="Tensor">
+  Input array
+</ParamField>
+
+<ParamField path="ord" type="number | 'fro' | 'nuc'">
+  Order of the norm:
+  
+  For vectors:
+  - `undefined` or `2`: L2 norm (Euclidean)
+  - `1`: L1 norm (Manhattan)
+  - `Infinity`: Max norm
+  - `-Infinity`: Min norm
+  - `0`: L0 "norm" (number of non-zero elements)
+  - `p`: Lp norm (p > 0)
+  
+  For matrices:
+  - `'fro'`: Frobenius norm
+  - `'nuc'`: Nuclear norm (sum of singular values)
+  - `1`: Max column sum
+  - `-1`: Min column sum
+  - `2`: Largest singular value
+  - `-2`: Smallest singular value
+  - `Infinity`: Max row sum
+  - `-Infinity`: Min row sum
+</ParamField>
+
+<ParamField path="axis" type="Axis | Axis[]">
+  Axis along which to compute norm
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default="false">
+  Keep reduced dimensions
+</ParamField>
+
+<ResponseField name="return" type="Tensor | number">
+  Norm value (scalar or tensor)
+</ResponseField>
+
+### cond
+
+```typescript
+function cond(a: Tensor, p?: number | 'fro'): number
+```
+
+Condition number of a matrix. Measures how sensitive the solution of A*x=b is to changes in b.
+
+<ParamField path="a" type="Tensor">
+  Input matrix
+</ParamField>
+
+<ParamField path="p" type="number | 'fro'">
+  Norm order (same as norm())
+</ParamField>
+
+<ResponseField name="return" type="number">
+  Condition number (>= 1, infinity for singular matrices)
+</ResponseField>
+
+## Matrix Properties
+
+### det
+
+```typescript
+function det(a: Tensor): number
+```
+
+Compute the determinant of a matrix.
+
+<ParamField path="a" type="Tensor">
+  Square matrix of shape (N, N)
+</ParamField>
+
+<ResponseField name="return" type="number">
+  Determinant value (scalar)
+</ResponseField>
+
+### slogdet
+
+```typescript
+function slogdet(a: Tensor): [Tensor, Tensor]
+```
+
+Compute sign and natural logarithm of the determinant. More numerically stable than `det()` for large matrices.
+
+<ParamField path="a" type="Tensor">
+  Square matrix
+</ParamField>
+
+<ResponseField name="return" type="[Tensor, Tensor]">
+  - `sign`: +1, -1, or 0 (as 0D tensor)
+  - `logdet`: Natural log of |det(A)| (as 0D tensor), -Infinity if singular
+</ResponseField>
+
+### trace
+
+```typescript
+function trace(a: Tensor, offset?: number, axis1?: Axis, axis2?: Axis): Tensor
+```
+
+Compute the trace of a matrix (sum of diagonal elements).
+
+<ParamField path="a" type="Tensor">
+  Input matrix (at least 2D)
+</ParamField>
+
+<ParamField path="offset" type="number" default="0">
+  Integer offset from main diagonal:
+  - `0`: main diagonal
+  - `>0`: upper diagonal
+  - `<0`: lower diagonal
+</ParamField>
+
+<ParamField path="axis1" type="Axis" default="0">
+  First axis to take the diagonal from
+</ParamField>
+
+<ParamField path="axis2" type="Axis" default="1">
+  Second axis to take the diagonal from
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Trace values as tensor
+</ResponseField>
+
+### matrixRank
+
+```typescript
+function matrixRank(a: Tensor, tol?: number): number
+```
+
+Compute the rank of a matrix. Number of linearly independent rows/columns.
+
+<ParamField path="a" type="Tensor">
+  Input matrix of shape (M, N)
+</ParamField>
+
+<ParamField path="tol" type="number">
+  Threshold for small singular values (optional)
+</ParamField>
+
+<ResponseField name="return" type="number">
+  Rank (integer between 0 and min(M, N))
+</ResponseField>
+
+## Solvers
+
+### solve
+
+```typescript
+function solve(a: Tensor, b: Tensor): Tensor
+```
+
+Solve linear system A * x = b.
+
+<ParamField path="a" type="Tensor">
+  Coefficient matrix of shape (N, N)
+</ParamField>
+
+<ParamField path="b" type="Tensor">
+  Right-hand side of shape (N,) or (N, K) for multiple RHS
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Solution x of same shape as b
+</ResponseField>
+
+### solveTriangular
+
+```typescript
+function solveTriangular(a: Tensor, b: Tensor, lower?: boolean): Tensor
+```
+
+Solve triangular system. More efficient than `solve()` when A is already triangular.
+
+<ParamField path="a" type="Tensor">
+  Triangular matrix of shape (N, N)
+</ParamField>
+
+<ParamField path="b" type="Tensor">
+  Right-hand side of shape (N,) or (N, K)
+</ParamField>
+
+<ParamField path="lower" type="boolean" default="true">
+  If true, A is lower triangular; if false, upper triangular
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Solution x
+</ResponseField>
+
+### lstsq
+
+```typescript
+function lstsq(
+  a: Tensor,
+  b: Tensor,
+  rcond?: number
+): {
+  readonly x: Tensor;
+  readonly residuals: Tensor;
+  readonly rank: number;
+  readonly s: Tensor;
+}
+```
+
+Least squares solution to A * x = b. Finds x that minimizes ||A*x - b||^2.
+
+<ParamField path="a" type="Tensor">
+  Coefficient matrix of shape (M, N)
+</ParamField>
+
+<ParamField path="b" type="Tensor">
+  Target values of shape (M,) or (M, K)
+</ParamField>
+
+<ParamField path="rcond" type="number">
+  Cutoff for small singular values (optional)
+</ParamField>
+
+<ResponseField name="x" type="Tensor">
+  Least squares solution of shape (N,) or (N, K)
+</ResponseField>
+
+<ResponseField name="residuals" type="Tensor">
+  Sum of squared residuals ||b - A*x||^2
+</ResponseField>
+
+<ResponseField name="rank" type="number">
+  Effective rank of A
+</ResponseField>
+
+<ResponseField name="s" type="Tensor">
+  Singular values of A
+</ResponseField>

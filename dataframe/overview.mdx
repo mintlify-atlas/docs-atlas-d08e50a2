@@ -1,0 +1,212 @@
+---
+title: DataFrame & Series Overview
+description: Two-dimensional tabular data structures with labeled rows and columns
+---
+
+## Introduction
+
+Deepbox provides powerful data manipulation tools through the `DataFrame` and `Series` classes, inspired by pandas but optimized for TypeScript and modern JavaScript environments.
+
+## DataFrame
+
+A DataFrame is a two-dimensional, size-mutable, potentially heterogeneous tabular data structure with labeled axes (rows and columns).
+
+### Creating a DataFrame
+
+```ts
+import { DataFrame } from 'deepbox/dataframe';
+
+const df = new DataFrame({
+  name: ['Alice', 'Bob', 'Charlie'],
+  age: [25, 30, 35],
+  score: [85.5, 92.0, 78.5]
+});
+
+console.log(df.shape);  // [3, 3]
+console.log(df.columns);  // ['name', 'age', 'score']
+```
+
+### Custom Index
+
+You can provide custom row labels instead of the default numeric index:
+
+```ts
+const df = new DataFrame(
+  {
+    age: [25, 30, 35],
+    score: [85.5, 92.0, 78.5]
+  },
+  {
+    index: ['alice', 'bob', 'charlie']
+  }
+);
+```
+
+### Accessing Data
+
+#### Get Columns
+
+```ts
+const ageSeries = df.get('age');
+console.log(ageSeries.data);  // [25, 30, 35]
+```
+
+#### Access by Label (loc)
+
+```ts
+const row = df.loc('alice');
+console.log(row);  // { age: 25, score: 85.5 }
+```
+
+#### Access by Position (iloc)
+
+```ts
+const row = df.iloc(0);
+console.log(row);  // { name: 'Alice', age: 25, score: 85.5 }
+```
+
+### Preview Data
+
+```ts
+// First 5 rows
+df.head();
+
+// Last 3 rows
+df.tail(3);
+```
+
+### Selecting Columns
+
+```ts
+// Select specific columns
+const subset = df.select(['name', 'age']);
+
+// Drop columns
+const reduced = df.drop(['score']);
+```
+
+## Series
+
+A Series is a one-dimensional labeled array capable of holding any data type. It's like a single column of a DataFrame.
+
+### Creating a Series
+
+```ts
+import { Series } from 'deepbox/dataframe';
+
+const s = new Series([10, 20, 30, 40], {
+  index: ['a', 'b', 'c', 'd'],
+  name: 'values'
+});
+
+console.log(s.length);  // 4
+console.log(s.name);    // 'values'
+```
+
+### Accessing Values
+
+```ts
+// By label
+const value = s.loc('a');  // 10
+
+// By position
+const value = s.iloc(0);  // 10
+```
+
+### Series Operations
+
+```ts
+// Statistical methods
+s.sum();     // 100
+s.mean();    // 25
+s.median();  // 25
+s.std();     // Standard deviation
+s.min();     // 10
+s.max();     // 40
+
+// Transformations
+const doubled = s.map(x => x * 2);
+const filtered = s.filter(x => x > 20);
+const sorted = s.sort();
+
+// Value counts
+const s2 = new Series(['a', 'b', 'a', 'c', 'a']);
+const counts = s2.valueCounts();
+// Series([3, 1, 1]) with index ['a', 'b', 'c']
+```
+
+### Converting to Array or Tensor
+
+```ts
+// To plain array
+const arr = s.toArray();
+
+// To ndarray Tensor
+const tensor = s.toTensor();
+```
+
+## Statistics
+
+### Descriptive Statistics
+
+```ts
+const df = new DataFrame({
+  a: [1, 2, 3, 4, 5],
+  b: [10, 20, 30, 40, 50]
+});
+
+// Generate summary statistics
+const stats = df.describe();
+// Returns DataFrame with count, mean, std, min, 25%, 50%, 75%, max
+```
+
+### Correlation and Covariance
+
+```ts
+// Correlation matrix
+const corr = df.corr();
+
+// Covariance matrix
+const cov = df.cov();
+```
+
+## Handling Missing Data
+
+```ts
+const df = new DataFrame({
+  a: [1, null, 3, undefined],
+  b: [4, 5, null, 7]
+});
+
+// Fill missing values
+const filled = df.fillna(0);
+
+// Drop rows with any missing values
+const cleaned = df.dropna();
+
+// Check for missing values
+const nullMask = df.isnull();
+const notNullMask = df.notnull();
+```
+
+## Type Safety
+
+You can use type guards for type-safe column access:
+
+```ts
+const isNumber = (value: unknown): value is number => typeof value === 'number';
+const ageSeries = df.get('age', isNumber);
+// ageSeries is now typed as Series<number>
+```
+
+## Performance
+
+- **Columnar storage**: Efficient column-wise operations
+- **O(1) label lookup**: Fast index-based access via hash maps
+- **Optimized algorithms**: Hash joins, efficient groupby operations
+- **Zero-copy options**: Use `copy: false` to avoid data duplication
+
+```ts
+const df = new DataFrame(data, { copy: false });
+// Transfers ownership - no copying
+```

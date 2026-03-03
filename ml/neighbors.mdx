@@ -1,0 +1,224 @@
+---
+title: K-Nearest Neighbors
+description: Instance-based learning for classification and regression
+---
+
+K-Nearest Neighbors (KNN) is a simple, non-parametric algorithm that makes predictions based on the k nearest training samples in the feature space.
+
+## KNeighborsClassifier
+
+Classification based on k nearest neighbors. Predicts class by majority vote of the k nearest training samples.
+
+### Constructor Parameters
+
+<ParamField path="nNeighbors" type="number" default="5">
+  Number of neighbors to use. Must be >= 1.
+</ParamField>
+
+<ParamField path="weights" type="string" default="uniform">
+  Weight function: 'uniform' (all neighbors weighted equally) or 'distance' (closer neighbors have more influence)
+</ParamField>
+
+<ParamField path="metric" type="string" default="euclidean">
+  Distance metric: 'euclidean' or 'manhattan'
+</ParamField>
+
+### Methods
+
+#### fit(X, y)
+
+Fit the k-nearest neighbors classifier from the training set.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+- `y: Tensor` - Target class labels of shape (n_samples,)
+
+**Returns:** `this` - The fitted estimator
+
+**Note:** KNN is a lazy learner - it simply stores the training data. Training is O(1).
+
+#### predict(X)
+
+Predict class labels for samples in X.
+
+**Parameters:**
+- `X: Tensor` - Samples of shape (n_samples, n_features)
+
+**Returns:** `Tensor` - Predicted class labels of shape (n_samples,)
+
+**Time Complexity:** O(n * d) per sample where n = training samples, d = features
+
+#### predictProba(X)
+
+Predict class probabilities for samples in X.
+
+**Returns:** `Tensor` - Class probability matrix of shape (n_samples, n_classes)
+
+Probabilities are computed as the fraction of neighbors belonging to each class (optionally weighted by distance).
+
+#### score(X, y)
+
+Return the mean accuracy on test data.
+
+**Returns:** `number` - Accuracy in range [0, 1]
+
+### Example
+
+```typescript
+import { KNeighborsClassifier } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[0, 0], [1, 1], [2, 2], [3, 3]]);
+const y = tensor([0, 0, 1, 1]);
+
+const knn = new KNeighborsClassifier({ nNeighbors: 3 });
+knn.fit(X, y);
+
+const predictions = knn.predict(tensor([[1.5, 1.5]]));
+const probabilities = knn.predictProba(tensor([[1.5, 1.5]]));
+
+console.log('Prediction:', predictions); // Likely class 0 or 1
+console.log('Probabilities:', probabilities);
+```
+
+## KNeighborsRegressor
+
+Regression based on k nearest neighbors. Predicts value as the mean (or weighted mean) of the k nearest training samples.
+
+### Constructor Parameters
+
+Same as KNeighborsClassifier:
+- `nNeighbors` (default: 5)
+- `weights` (default: 'uniform')
+- `metric` (default: 'euclidean')
+
+### Methods
+
+#### fit(X, y)
+
+Fit the k-nearest neighbors regressor from the training set.
+
+**Parameters:**
+- `X: Tensor` - Training data of shape (n_samples, n_features)
+- `y: Tensor` - Target values of shape (n_samples,)
+
+**Returns:** `this` - The fitted estimator
+
+#### predict(X)
+
+Predict target values for samples in X.
+
+**Returns:** `Tensor` - Predicted values of shape (n_samples,)
+
+Predictions are the mean (or weighted mean) of the k nearest neighbors' target values.
+
+#### score(X, y)
+
+Return the R² score on test data.
+
+**Returns:** `number` - R² score (best possible is 1.0)
+
+### Example
+
+```typescript
+import { KNeighborsRegressor } from 'deepbox/ml';
+import { tensor } from 'deepbox/ndarray';
+
+const X = tensor([[0], [1], [2], [3]]);
+const y = tensor([0, 1, 4, 9]);
+
+const knn = new KNeighborsRegressor({ nNeighbors: 2 });
+knn.fit(X, y);
+
+const predictions = knn.predict(tensor([[1.5]]));
+console.log('Prediction:', predictions); // Should be close to (1 + 4) / 2 = 2.5
+```
+
+## Distance Metrics
+
+### Euclidean Distance
+
+```
+d(x, y) = √(Σ(xᵢ - yᵢ)²)
+```
+
+Standard straight-line distance. Good for most applications.
+
+### Manhattan Distance
+
+```
+d(x, y) = Σ|xᵢ - yᵢ|
+```
+
+Sum of absolute differences. Useful when features have different units or you want to emphasize individual feature differences.
+
+## Weighting Schemes
+
+### Uniform Weights
+
+All k neighbors contribute equally to the prediction.
+
+```typescript
+const knn = new KNeighborsClassifier({ 
+  nNeighbors: 5,
+  weights: 'uniform'
+});
+```
+
+### Distance Weights
+
+Closer neighbors have more influence. Weight is `1 / (distance + ε)` where ε = 1e-10 prevents division by zero.
+
+```typescript
+const knn = new KNeighborsClassifier({ 
+  nNeighbors: 5,
+  weights: 'distance'
+});
+```
+
+## Algorithm Details
+
+### Training
+
+**Time Complexity:** O(1) - KNN simply stores the training data
+
+**Space Complexity:** O(n * d) - stores all training samples
+
+### Prediction
+
+**Time Complexity:** O(n * d) per sample (naive implementation)
+- n = number of training samples
+- d = number of features
+- Computes distance to all training samples
+
+**Note:** For large datasets, consider using approximate nearest neighbor methods or KD-trees (not currently implemented).
+
+## Choosing K
+
+### Small K (e.g., k=1)
+- More sensitive to noise
+- Complex decision boundaries
+- Prone to overfitting
+
+### Large K (e.g., k=20)
+- Smoother decision boundaries
+- More robust to noise
+- May underfit (too simple)
+
+### Rule of Thumb
+
+Try k = √n where n is the number of training samples. Use cross-validation to find the optimal k.
+
+## When to Use KNN
+
+**Good for:**
+- Small to medium datasets
+- Non-linear decision boundaries
+- Multi-modal class distributions
+- When you need interpretable predictions
+
+**Not ideal for:**
+- Large datasets (slow prediction)
+- High-dimensional data (curse of dimensionality)
+- When features have very different scales (scale your data first!)
+- When training speed is critical

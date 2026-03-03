@@ -1,0 +1,315 @@
+---
+title: Loss Functions
+description: Loss functions for training neural networks in Deepbox
+---
+
+## mseLoss
+
+Mean Squared Error (MSE) loss function.
+
+**Formula**: `MSE = mean((y_pred - y_true)^2)`
+
+**Use Cases**:
+- Regression tasks
+- Continuous value prediction
+- Measuring distance between predictions and targets
+
+```typescript
+import { mseLoss } from 'deepbox/nn/losses';
+import { tensor } from 'deepbox/ndarray';
+
+const predictions = tensor([2.5, 0.0, 2.1, 7.8]);
+const targets = tensor([3.0, -0.5, 2.0, 8.0]);
+const loss = mseLoss(predictions, targets); // Scalar tensor
+```
+
+### Signature
+
+```typescript
+function mseLoss(
+  predictions: Tensor | GradTensor,
+  targets: Tensor | GradTensor,
+  reduction?: 'mean' | 'sum' | 'none'
+): Tensor | GradTensor
+```
+
+<ParamField path="predictions" type="Tensor | GradTensor" required>
+  Predicted values
+</ParamField>
+
+<ParamField path="targets" type="Tensor | GradTensor" required>
+  True target values
+</ParamField>
+
+<ParamField path="reduction" type="'mean' | 'sum' | 'none'" default="'mean'">
+  How to reduce the loss:
+  - `'mean'`: Return the mean of all losses
+  - `'sum'`: Return the sum of all losses
+  - `'none'`: Return unreduced losses
+</ParamField>
+
+---
+
+## maeLoss
+
+Mean Absolute Error (MAE) loss function, also known as L1 loss.
+
+**Formula**: `MAE = mean(|y_pred - y_true|)`
+
+**Use Cases**:
+- Regression tasks where outliers should have less influence
+- More robust to outliers than MSE
+
+```typescript
+import { maeLoss } from 'deepbox/nn/losses';
+import { tensor } from 'deepbox/ndarray';
+
+const predictions = tensor([2.5, 0.0, 2.1]);
+const targets = tensor([3.0, -0.5, 2.0]);
+const loss = maeLoss(predictions, targets);
+```
+
+### Signature
+
+```typescript
+function maeLoss(
+  predictions: Tensor,
+  targets: Tensor,
+  reduction?: 'mean' | 'sum' | 'none'
+): Tensor
+```
+
+<ParamField path="predictions" type="Tensor" required>
+  Predicted values
+</ParamField>
+
+<ParamField path="targets" type="Tensor" required>
+  True target values
+</ParamField>
+
+<ParamField path="reduction" type="'mean' | 'sum' | 'none'" default="'mean'">
+  How to reduce the loss
+</ParamField>
+
+---
+
+## crossEntropyLoss
+
+Cross Entropy Loss. Computes the cross entropy loss between predictions and targets. Commonly used for multi-class classification problems.
+
+Supports both integer class indices and one-hot encoded probabilities for targets.
+
+**Formula**: `L = -mean(sum(target * log_softmax(input), dim=1))`
+
+```typescript
+import { crossEntropyLoss } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const pred = tensor([[0.7, 0.2, 0.1], [0.1, 0.8, 0.1]]);
+const trueIdx = tensor([0, 1]);
+const loss = crossEntropyLoss(pred, trueIdx);
+```
+
+### Signature
+
+```typescript
+function crossEntropyLoss(
+  input: Tensor | GradTensor,
+  target: Tensor | GradTensor
+): number | GradTensor
+```
+
+<ParamField path="input" type="Tensor | GradTensor" required>
+  Predicted logits of shape `(n_samples, n_classes)`
+</ParamField>
+
+<ParamField path="target" type="Tensor | GradTensor" required>
+  True labels. Either:
+  - Class indices of shape `(n_samples,)`
+  - Probabilities/One-hot of shape `(n_samples, n_classes)`
+</ParamField>
+
+<ParamField path="returns" type="number | GradTensor">
+  Scalar loss value. Returns number if both inputs are Tensors, GradTensor otherwise.
+</ParamField>
+
+---
+
+## binaryCrossEntropyLoss
+
+Binary Cross-Entropy (BCE) loss function.
+
+**Formula**: `BCE = -mean(y_true * log(y_pred) + (1 - y_true) * log(1 - y_pred))`
+
+**Use Cases**:
+- Binary classification tasks
+- Multi-label classification (independent binary decisions)
+- Predictions should be probabilities in (0, 1)
+
+```typescript
+import { binaryCrossEntropyLoss } from 'deepbox/nn/losses';
+import { tensor } from 'deepbox/ndarray';
+
+const predictions = tensor([0.9, 0.1, 0.8]);
+const targets = tensor([1, 0, 1]);
+const loss = binaryCrossEntropyLoss(predictions, targets);
+```
+
+### Signature
+
+```typescript
+function binaryCrossEntropyLoss(
+  predictions: Tensor,
+  targets: Tensor,
+  reduction?: 'mean' | 'sum' | 'none'
+): Tensor
+```
+
+<ParamField path="predictions" type="Tensor" required>
+  Predicted probabilities (0 to 1)
+</ParamField>
+
+<ParamField path="targets" type="Tensor" required>
+  True binary labels (0 or 1)
+</ParamField>
+
+<ParamField path="reduction" type="'mean' | 'sum' | 'none'" default="'mean'">
+  How to reduce the loss
+</ParamField>
+
+---
+
+## binaryCrossEntropyWithLogitsLoss
+
+Binary Cross Entropy Loss with logits. Combines sigmoid activation and binary cross entropy loss for numerical stability.
+
+**Use Cases**:
+- Binary classification with raw model outputs (logits)
+- More numerically stable than applying sigmoid + BCE separately
+
+```typescript
+import { binaryCrossEntropyWithLogitsLoss } from 'deepbox/nn';
+import { tensor } from 'deepbox/ndarray';
+
+const logits = tensor([2.0, -1.0, 3.0]);
+const targets = tensor([1, 0, 1]);
+const loss = binaryCrossEntropyWithLogitsLoss(logits, targets);
+```
+
+### Signature
+
+```typescript
+function binaryCrossEntropyWithLogitsLoss(
+  input: Tensor | GradTensor,
+  target: Tensor | GradTensor
+): number | GradTensor
+```
+
+<ParamField path="input" type="Tensor | GradTensor" required>
+  Predicted logits of shape `(n_samples,)` or `(n_samples, 1)`
+</ParamField>
+
+<ParamField path="target" type="Tensor | GradTensor" required>
+  True binary labels of same shape as input
+</ParamField>
+
+<ParamField path="returns" type="number | GradTensor">
+  Scalar loss value
+</ParamField>
+
+---
+
+## rmseLoss
+
+Root Mean Squared Error (RMSE) loss function.
+
+**Formula**: `RMSE = sqrt(mean((y_pred - y_true)^2))`
+
+**Use Cases**:
+- Regression tasks
+- When you want error in same units as target
+- More interpretable than MSE
+
+```typescript
+import { rmseLoss } from 'deepbox/nn/losses';
+import { tensor } from 'deepbox/ndarray';
+
+const predictions = tensor([2.5, 0.0, 2.1]);
+const targets = tensor([3.0, -0.5, 2.0]);
+const loss = rmseLoss(predictions, targets);
+```
+
+### Signature
+
+```typescript
+function rmseLoss(
+  predictions: Tensor,
+  targets: Tensor
+): Tensor
+```
+
+<ParamField path="predictions" type="Tensor" required>
+  Predicted values
+</ParamField>
+
+<ParamField path="targets" type="Tensor" required>
+  True target values
+</ParamField>
+
+---
+
+## huberLoss
+
+Huber loss function - combines MSE and MAE.
+
+**Formula**:
+```
+Huber(a) = 0.5 * a^2           if |a| <= delta
+         = delta * (|a| - 0.5 * delta)  otherwise
+where a = y_pred - y_true
+```
+
+**Use Cases**:
+- Regression with outliers
+- Robust to outliers while maintaining MSE benefits for small errors
+
+**Properties**:
+- Quadratic for small errors (like MSE)
+- Linear for large errors (like MAE)
+- Controlled by delta parameter
+
+```typescript
+import { huberLoss } from 'deepbox/nn/losses';
+import { tensor } from 'deepbox/ndarray';
+
+const predictions = tensor([2.5, 0.0, 2.1, 10.0]);
+const targets = tensor([3.0, -0.5, 2.0, 8.0]);
+const loss = huberLoss(predictions, targets, 1.0);
+```
+
+### Signature
+
+```typescript
+function huberLoss(
+  predictions: Tensor,
+  targets: Tensor,
+  delta?: number,
+  reduction?: 'mean' | 'sum' | 'none'
+): Tensor
+```
+
+<ParamField path="predictions" type="Tensor" required>
+  Predicted values
+</ParamField>
+
+<ParamField path="targets" type="Tensor" required>
+  True target values
+</ParamField>
+
+<ParamField path="delta" type="number" default="1.0">
+  Threshold where loss transitions from quadratic to linear
+</ParamField>
+
+<ParamField path="reduction" type="'mean' | 'sum' | 'none'" default="'mean'">
+  How to reduce the loss
+</ParamField>

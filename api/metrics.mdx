@@ -1,0 +1,870 @@
+---
+title: Metrics API
+description: Classification, regression, and clustering metrics for evaluating machine learning models
+---
+
+The `metrics` module provides comprehensive evaluation functions for classification, regression, and clustering tasks.
+
+## Classification Metrics
+
+### accuracy
+
+```typescript
+function accuracy(yTrue: Tensor, yPred: Tensor): number
+```
+
+Calculates the accuracy classification score.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated targets as returned by a classifier
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Accuracy score in range [0, 1], where 1 is perfect accuracy
+</ResponseField>
+
+### precision
+
+```typescript
+function precision(yTrue: Tensor, yPred: Tensor): number
+function precision(
+  yTrue: Tensor,
+  yPred: Tensor,
+  average: "binary" | "micro" | "macro" | "weighted"
+): number
+function precision(yTrue: Tensor, yPred: Tensor, average: null): number[]
+```
+
+Calculates the precision classification score.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated targets as returned by a classifier
+</ParamField>
+
+<ParamField path="average" type="'binary' | 'micro' | 'macro' | 'weighted' | null">
+  Averaging strategy (default: auto-detected)
+  - `'binary'`: Calculate metrics for positive class only
+  - `'micro'`: Calculate metrics globally by counting total TP, FP, FN
+  - `'macro'`: Calculate metrics for each class, return unweighted mean
+  - `'weighted'`: Calculate metrics for each class, return weighted mean by support
+  - `null`: Return array of scores for each class
+</ParamField>
+
+<ResponseField name="returns" type="number | number[]">
+  Precision score(s) in range [0, 1]
+</ResponseField>
+
+### recall
+
+```typescript
+function recall(yTrue: Tensor, yPred: Tensor): number
+function recall(
+  yTrue: Tensor,
+  yPred: Tensor,
+  average: "binary" | "micro" | "macro" | "weighted"
+): number
+function recall(yTrue: Tensor, yPred: Tensor, average: null): number[]
+```
+
+Calculates the recall classification score (sensitivity, true positive rate).
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated targets as returned by a classifier
+</ParamField>
+
+<ParamField path="average" type="'binary' | 'micro' | 'macro' | 'weighted' | null">
+  Averaging strategy (default: auto-detected)
+</ParamField>
+
+<ResponseField name="returns" type="number | number[]">
+  Recall score(s) in range [0, 1]
+</ResponseField>
+
+### f1Score
+
+```typescript
+function f1Score(yTrue: Tensor, yPred: Tensor): number
+function f1Score(
+  yTrue: Tensor,
+  yPred: Tensor,
+  average: "binary" | "micro" | "macro" | "weighted"
+): number
+function f1Score(yTrue: Tensor, yPred: Tensor, average: null): number[]
+```
+
+Calculates the F1 score (harmonic mean of precision and recall).
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated targets as returned by a classifier
+</ParamField>
+
+<ParamField path="average" type="'binary' | 'micro' | 'macro' | 'weighted' | null">
+  Averaging strategy (default: auto-detected)
+</ParamField>
+
+<ResponseField name="returns" type="number | number[]">
+  F1 score(s) in range [0, 1]
+</ResponseField>
+
+### fbetaScore
+
+```typescript
+function fbetaScore(yTrue: Tensor, yPred: Tensor, beta: number): number
+function fbetaScore(
+  yTrue: Tensor,
+  yPred: Tensor,
+  beta: number,
+  average: "binary" | "micro" | "macro" | "weighted"
+): number
+function fbetaScore(
+  yTrue: Tensor,
+  yPred: Tensor,
+  beta: number,
+  average: null
+): number[]
+```
+
+Calculates the F-beta score with configurable weighting between precision and recall.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated targets as returned by a classifier
+</ParamField>
+
+<ParamField path="beta" type="number">
+  Weight of recall vs precision (beta > 1 favors recall, beta < 1 favors precision)
+</ParamField>
+
+<ParamField path="average" type="'binary' | 'micro' | 'macro' | 'weighted' | null">
+  Averaging strategy (default: 'binary')
+</ParamField>
+
+<ResponseField name="returns" type="number | number[]">
+  F-beta score(s) in range [0, 1]
+</ResponseField>
+
+### confusionMatrix
+
+```typescript
+function confusionMatrix(yTrue: Tensor, yPred: Tensor): Tensor
+```
+
+Computes the confusion matrix to evaluate classification accuracy.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated targets as returned by a classifier
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Confusion matrix as a 2D tensor of shape [n_classes, n_classes]
+</ResponseField>
+
+### classificationReport
+
+```typescript
+function classificationReport(yTrue: Tensor, yPred: Tensor): string
+```
+
+Generates a text classification report showing main classification metrics.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) binary target values (0 or 1)
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated binary targets as returned by a classifier (0 or 1)
+</ParamField>
+
+<ResponseField name="returns" type="string">
+  Formatted string report with per-class and aggregate classification metrics
+</ResponseField>
+
+### rocCurve
+
+```typescript
+function rocCurve(yTrue: Tensor, yScore: Tensor): [Tensor, Tensor, Tensor]
+```
+
+Computes Receiver Operating Characteristic (ROC) curve for binary classification.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth binary labels (must be 0 or 1)
+</ParamField>
+
+<ParamField path="yScore" type="Tensor">
+  Target scores (higher score = more likely positive class)
+</ParamField>
+
+<ResponseField name="returns" type="[Tensor, Tensor, Tensor]">
+  Tuple of [fpr, tpr, thresholds] tensors
+  - fpr: False positive rates
+  - tpr: True positive rates
+  - thresholds: Decision thresholds (in descending order)
+</ResponseField>
+
+### rocAucScore
+
+```typescript
+function rocAucScore(yTrue: Tensor, yScore: Tensor): number
+```
+
+Computes the Area Under the ROC Curve (AUC-ROC).
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth binary labels (must be 0 or 1)
+</ParamField>
+
+<ParamField path="yScore" type="Tensor">
+  Target scores (higher score = more likely positive class)
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  AUC score in range [0, 1], where 1 is perfect and 0.5 is random
+</ResponseField>
+
+### precisionRecallCurve
+
+```typescript
+function precisionRecallCurve(
+  yTrue: Tensor,
+  yScore: Tensor
+): [Tensor, Tensor, Tensor]
+```
+
+Computes precision-recall pairs for different probability thresholds.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth binary labels (0 or 1)
+</ParamField>
+
+<ParamField path="yScore" type="Tensor">
+  Target scores (higher score = more likely positive class)
+</ParamField>
+
+<ResponseField name="returns" type="[Tensor, Tensor, Tensor]">
+  Tuple of [precision, recall, thresholds] tensors
+</ResponseField>
+
+### averagePrecisionScore
+
+```typescript
+function averagePrecisionScore(yTrue: Tensor, yScore: Tensor): number
+```
+
+Computes the average precision (AP) from prediction scores.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth binary labels (0 or 1)
+</ParamField>
+
+<ParamField path="yScore" type="Tensor">
+  Target scores (higher score = more likely positive class)
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Average precision score in range [0, 1]
+</ResponseField>
+
+### logLoss
+
+```typescript
+function logLoss(yTrue: Tensor, yPred: Tensor): number
+```
+
+Measures the performance of a classification model where predictions are probabilities.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth binary labels (0 or 1)
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Predicted probabilities (must be in range [0, 1])
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Log loss value (lower is better, 0 is perfect)
+</ResponseField>
+
+### hammingLoss
+
+```typescript
+function hammingLoss(yTrue: Tensor, yPred: Tensor): number
+```
+
+Computes the fraction of labels that are incorrectly predicted.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated targets as returned by a classifier
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Hamming loss in range [0, 1], where 0 is perfect
+</ResponseField>
+
+### jaccardScore
+
+```typescript
+function jaccardScore(yTrue: Tensor, yPred: Tensor): number
+```
+
+Computes the Jaccard similarity coefficient (Intersection over Union).
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth binary labels (0 or 1)
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Predicted binary labels (0 or 1)
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Jaccard score in range [0, 1], where 1 is perfect
+</ResponseField>
+
+### matthewsCorrcoef
+
+```typescript
+function matthewsCorrcoef(yTrue: Tensor, yPred: Tensor): number
+```
+
+Computes the Matthews correlation coefficient (MCC).
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth binary labels (0 or 1)
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Predicted binary labels (0 or 1)
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  MCC score in range [-1, 1], where 1 is perfect, 0 is random, -1 is inverse
+</ResponseField>
+
+### cohenKappaScore
+
+```typescript
+function cohenKappaScore(yTrue: Tensor, yPred: Tensor): number
+```
+
+Computes Cohen's kappa, a statistic that measures inter-annotator agreement.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth labels
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Predicted labels
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Kappa score in range [-1, 1], where 1 is perfect agreement, 0 is chance
+</ResponseField>
+
+### balancedAccuracyScore
+
+```typescript
+function balancedAccuracyScore(yTrue: Tensor, yPred: Tensor): number
+```
+
+Computes the balanced accuracy, adjusting for class imbalance.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth labels
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Predicted labels
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Balanced accuracy score in range [0, 1]
+</ResponseField>
+
+## Regression Metrics
+
+### mse
+
+```typescript
+function mse(yTrue: Tensor, yPred: Tensor): number
+```
+
+Calculates Mean Squared Error.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated target values
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  MSE value (always non-negative, 0 is perfect)
+</ResponseField>
+
+### rmse
+
+```typescript
+function rmse(yTrue: Tensor, yPred: Tensor): number
+```
+
+Calculates Root Mean Squared Error.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated target values
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  RMSE value (always non-negative, 0 is perfect)
+</ResponseField>
+
+### mae
+
+```typescript
+function mae(yTrue: Tensor, yPred: Tensor): number
+```
+
+Calculates Mean Absolute Error.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated target values
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  MAE value (always non-negative, 0 is perfect)
+</ResponseField>
+
+### r2Score
+
+```typescript
+function r2Score(yTrue: Tensor, yPred: Tensor): number
+```
+
+Calculates R² (coefficient of determination) score.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated target values
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  R² score (1 is perfect, 0 is baseline, negative is worse than baseline)
+</ResponseField>
+
+### adjustedR2Score
+
+```typescript
+function adjustedR2Score(
+  yTrue: Tensor,
+  yPred: Tensor,
+  nFeatures: number
+): number
+```
+
+Calculates Adjusted R² score.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated target values
+</ParamField>
+
+<ParamField path="nFeatures" type="number">
+  Number of features (predictors) used in the model
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Adjusted R² score
+</ResponseField>
+
+### mape
+
+```typescript
+function mape(yTrue: Tensor, yPred: Tensor): number
+```
+
+Calculates Mean Absolute Percentage Error.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated target values
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  MAPE value as percentage (0 is perfect, lower is better)
+</ResponseField>
+
+### medianAbsoluteError
+
+```typescript
+function medianAbsoluteError(yTrue: Tensor, yPred: Tensor): number
+```
+
+Calculates Median Absolute Error.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated target values
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Median absolute error (always non-negative, 0 is perfect)
+</ResponseField>
+
+### maxError
+
+```typescript
+function maxError(yTrue: Tensor, yPred: Tensor): number
+```
+
+Calculates maximum residual error.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated target values
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Maximum absolute error (always non-negative, 0 is perfect)
+</ResponseField>
+
+### explainedVarianceScore
+
+```typescript
+function explainedVarianceScore(yTrue: Tensor, yPred: Tensor): number
+```
+
+Calculates explained variance score.
+
+<ParamField path="yTrue" type="Tensor">
+  Ground truth (correct) target values
+</ParamField>
+
+<ParamField path="yPred" type="Tensor">
+  Estimated target values
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Explained variance score (1.0 is perfect, lower is worse)
+</ResponseField>
+
+## Clustering Metrics
+
+### silhouetteScore
+
+```typescript
+function silhouetteScore(
+  X: Tensor,
+  labels: Tensor,
+  metric?: "euclidean" | "precomputed",
+  options?: { sampleSize?: number; randomState?: number }
+): number
+```
+
+Computes the mean Silhouette Coefficient over all samples.
+
+<ParamField path="X" type="Tensor">
+  Feature matrix of shape [n_samples, n_features], or a precomputed distance matrix
+</ParamField>
+
+<ParamField path="labels" type="Tensor">
+  Cluster labels for each sample
+</ParamField>
+
+<ParamField path="metric" type="'euclidean' | 'precomputed'">
+  Distance metric (default: 'euclidean')
+</ParamField>
+
+<ParamField path="options.sampleSize" type="number">
+  Number of samples to use for approximation (required when n > 2000)
+</ParamField>
+
+<ParamField path="options.randomState" type="number">
+  Seed for reproducible sampling
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Mean silhouette coefficient in range [-1, 1]
+</ResponseField>
+
+### silhouetteSamples
+
+```typescript
+function silhouetteSamples(
+  X: Tensor,
+  labels: Tensor,
+  metric?: "euclidean" | "precomputed"
+): Tensor
+```
+
+Computes the Silhouette Coefficient for each sample.
+
+<ParamField path="X" type="Tensor">
+  Feature matrix of shape [n_samples, n_features], or a precomputed distance matrix
+</ParamField>
+
+<ParamField path="labels" type="Tensor">
+  Cluster labels for each sample
+</ParamField>
+
+<ParamField path="metric" type="'euclidean' | 'precomputed'">
+  Distance metric (default: 'euclidean')
+</ParamField>
+
+<ResponseField name="returns" type="Tensor">
+  Tensor of silhouette coefficients in range [-1, 1] for each sample
+</ResponseField>
+
+### daviesBouldinScore
+
+```typescript
+function daviesBouldinScore(X: Tensor, labels: Tensor): number
+```
+
+Computes the Davies-Bouldin index.
+
+<ParamField path="X" type="Tensor">
+  Feature matrix of shape [n_samples, n_features]
+</ParamField>
+
+<ParamField path="labels" type="Tensor">
+  Cluster labels for each sample
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Davies-Bouldin index (lower is better, 0 is minimum)
+</ResponseField>
+
+### calinskiHarabaszScore
+
+```typescript
+function calinskiHarabaszScore(X: Tensor, labels: Tensor): number
+```
+
+Computes the Calinski-Harabasz index (Variance Ratio Criterion).
+
+<ParamField path="X" type="Tensor">
+  Feature matrix of shape [n_samples, n_features]
+</ParamField>
+
+<ParamField path="labels" type="Tensor">
+  Cluster labels for each sample
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Calinski-Harabasz index (higher is better)
+</ResponseField>
+
+### adjustedRandScore
+
+```typescript
+function adjustedRandScore(labelsTrue: Tensor, labelsPred: Tensor): number
+```
+
+Computes the Adjusted Rand Index (ARI).
+
+<ParamField path="labelsTrue" type="Tensor">
+  Ground truth cluster labels
+</ParamField>
+
+<ParamField path="labelsPred" type="Tensor">
+  Predicted cluster labels
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Adjusted Rand Index in range [-1, 1]
+</ResponseField>
+
+### adjustedMutualInfoScore
+
+```typescript
+function adjustedMutualInfoScore(
+  labelsTrue: Tensor,
+  labelsPred: Tensor,
+  averageMethod?: "min" | "geometric" | "arithmetic" | "max"
+): number
+```
+
+Computes the Adjusted Mutual Information (AMI) between two clusterings.
+
+<ParamField path="labelsTrue" type="Tensor">
+  Ground truth cluster labels
+</ParamField>
+
+<ParamField path="labelsPred" type="Tensor">
+  Predicted cluster labels
+</ParamField>
+
+<ParamField path="averageMethod" type="'min' | 'geometric' | 'arithmetic' | 'max'">
+  Method to compute the normalizer (default: 'arithmetic')
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Adjusted Mutual Information score, typically in range [0, 1]
+</ResponseField>
+
+### normalizedMutualInfoScore
+
+```typescript
+function normalizedMutualInfoScore(
+  labelsTrue: Tensor,
+  labelsPred: Tensor,
+  averageMethod?: "min" | "geometric" | "arithmetic" | "max"
+): number
+```
+
+Computes the Normalized Mutual Information (NMI) between two clusterings.
+
+<ParamField path="labelsTrue" type="Tensor">
+  Ground truth cluster labels
+</ParamField>
+
+<ParamField path="labelsPred" type="Tensor">
+  Predicted cluster labels
+</ParamField>
+
+<ParamField path="averageMethod" type="'min' | 'geometric' | 'arithmetic' | 'max'">
+  Method to compute the normalizer (default: 'arithmetic')
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Normalized Mutual Information score in range [0, 1]
+</ResponseField>
+
+### fowlkesMallowsScore
+
+```typescript
+function fowlkesMallowsScore(labelsTrue: Tensor, labelsPred: Tensor): number
+```
+
+Computes the Fowlkes-Mallows Index (FMI).
+
+<ParamField path="labelsTrue" type="Tensor">
+  Ground truth cluster labels
+</ParamField>
+
+<ParamField path="labelsPred" type="Tensor">
+  Predicted cluster labels
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Fowlkes-Mallows score in range [0, 1]
+</ResponseField>
+
+### homogeneityScore
+
+```typescript
+function homogeneityScore(labelsTrue: Tensor, labelsPred: Tensor): number
+```
+
+Computes the homogeneity score of a clustering.
+
+<ParamField path="labelsTrue" type="Tensor">
+  Ground truth class labels
+</ParamField>
+
+<ParamField path="labelsPred" type="Tensor">
+  Predicted cluster labels
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Homogeneity score in range [0, 1]
+</ResponseField>
+
+### completenessScore
+
+```typescript
+function completenessScore(labelsTrue: Tensor, labelsPred: Tensor): number
+```
+
+Computes the completeness score of a clustering.
+
+<ParamField path="labelsTrue" type="Tensor">
+  Ground truth class labels
+</ParamField>
+
+<ParamField path="labelsPred" type="Tensor">
+  Predicted cluster labels
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Completeness score in range [0, 1]
+</ResponseField>
+
+### vMeasureScore
+
+```typescript
+function vMeasureScore(
+  labelsTrue: Tensor,
+  labelsPred: Tensor,
+  beta?: number
+): number
+```
+
+Computes the V-measure score of a clustering.
+
+<ParamField path="labelsTrue" type="Tensor">
+  Ground truth class labels
+</ParamField>
+
+<ParamField path="labelsPred" type="Tensor">
+  Predicted cluster labels
+</ParamField>
+
+<ParamField path="beta" type="number">
+  Weight of homogeneity vs completeness (default: 1.0)
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  V-measure score in range [0, 1]
+</ResponseField>

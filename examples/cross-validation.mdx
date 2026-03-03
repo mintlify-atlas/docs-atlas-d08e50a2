@@ -1,0 +1,265 @@
+---
+title: Cross-Validation Strategies
+description: Learn different cross-validation techniques for robust model evaluation
+---
+
+Cross-validation is essential for assessing how well your model generalizes to unseen data.
+
+## Overview
+
+Deepbox provides three cross-validation strategies:
+
+- **K-Fold**: Split data into k equal folds
+- **Stratified K-Fold**: Preserve class distribution in each fold
+- **Leave-One-Out**: Use n-1 samples for training, 1 for testing
+
+## Sample Data
+
+Generate synthetic data for examples:
+
+```typescript
+import { tensor } from "deepbox/ndarray";
+
+const X_data: number[][] = [];
+const y_data: number[] = [];
+
+// Create linear data: y = 2x + 3 + noise
+for (let i = 0; i < 50; i++) {
+  const x = i / 5;
+  const y = 2 * x + 3 + (Math.random() - 0.5);
+  X_data.push([x]);
+  y_data.push(y);
+}
+
+const X = tensor(X_data);
+console.log(`Dataset: ${X.shape[0]} samples`);
+```
+
+## K-Fold Cross-Validation
+
+Split data into k equal folds:
+
+```typescript
+import { KFold } from "deepbox/preprocess";
+
+const kfold = new KFold({ nSplits: 5, shuffle: true, randomState: 42 });
+
+let foldNum = 1;
+for (const { trainIndex, testIndex } of kfold.split(X)) {
+  console.log(`Fold ${foldNum}: Train=${trainIndex.length}, Test=${testIndex.length}`);
+  foldNum++;
+}
+// Output:
+// Fold 1: Train=40, Test=10
+// Fold 2: Train=40, Test=10
+// Fold 3: Train=40, Test=10
+// Fold 4: Train=40, Test=10
+// Fold 5: Train=40, Test=10
+
+console.log(`Total folds: ${kfold.getNSplits()}`);
+```
+
+### K-Fold Parameters
+
+- **nSplits**: Number of folds (default: 5)
+- **shuffle**: Randomize data before splitting (recommended: true)
+- **randomState**: Seed for reproducibility
+
+### When to Use K-Fold
+
+- **Standard choice** for most ML tasks
+- Good **balance between bias and variance**
+- **5 or 10 folds** are common choices
+- Use **shuffle=true** unless data has temporal ordering
+
+## Stratified K-Fold
+
+Preserves class distribution in each fold:
+
+```typescript
+import { StratifiedKFold } from "deepbox/preprocess";
+
+// Classification data with 3 classes
+const y_class = tensor([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]);
+const X_class = tensor(
+  Array(12)
+    .fill(0)
+    .map((_, i) => [i])
+);
+
+const stratified = new StratifiedKFold({
+  nSplits: 3,
+  shuffle: true,
+  randomState: 42,
+});
+
+foldNum = 1;
+for (const { trainIndex, testIndex } of stratified.split(X_class, y_class)) {
+  console.log(`Fold ${foldNum}: Train=${trainIndex.length}, Test=${testIndex.length}`);
+  foldNum++;
+}
+
+console.log("Stratified K-Fold preserves class distribution in each fold");
+```
+
+### Why Use Stratified K-Fold?
+
+**Problem**: Regular K-Fold might create imbalanced folds
+
+```
+Original data: [0,0,0,0,1,1,1,1,2,2,2,2]
+Bad split: Train=[0,0,0,0,1,1,1,1], Test=[2,2,2,2]  ❌ No class 2 in training!
+```
+
+**Solution**: Stratified K-Fold maintains class proportions
+
+```
+Good split: Each fold has ~33% of each class  ✅
+```
+
+### When to Use Stratified K-Fold
+
+- **Classification tasks** with imbalanced classes
+- **Small datasets** where class representation matters
+- **Multi-class problems** to ensure all classes in each fold
+
+## Leave-One-Out Cross-Validation
+
+Use n-1 samples for training, 1 for testing:
+
+```typescript
+import { LeaveOneOut } from "deepbox/preprocess";
+
+const X_small = tensor([[1], [2], [3], [4], [5]]);
+
+const loo = new LeaveOneOut();
+const looFolds = Array.from(loo.split(X_small));
+
+console.log(`Total folds: ${looFolds.length}`);
+console.log("Each fold uses n-1 samples for training, 1 for testing");
+
+// Example: Show first 3 folds
+for (let i = 0; i < 3; i++) {
+  const { trainIndex, testIndex } = looFolds[i];
+  console.log(`Fold ${i + 1}: Train=${trainIndex.length}, Test=${testIndex.length}`);
+}
+```
+
+### LOO Characteristics
+
+**Advantages:**
+- **Maximum training data**: Uses n-1 samples for training
+- **No random sampling**: Deterministic results
+- **Unbiased estimate**: Approximates training on entire dataset
+
+**Disadvantages:**
+- **Computationally expensive**: Requires n model trainings
+- **High variance**: Single test sample per fold
+- **Not suitable** for large datasets
+
+### When to Use Leave-One-Out
+
+- **Very small datasets** (< 100 samples)
+- When you need **maximum training data**
+- **Expensive to collect data** (medical, scientific studies)
+- When **computational cost** is acceptable
+
+## Practical Example
+
+Complete cross-validation workflow:
+
+```typescript
+import { tensor } from "deepbox/ndarray";
+import { KFold } from "deepbox/preprocess";
+import { StandardScaler } from "deepbox/preprocess";
+import { mse } from "deepbox/metrics";
+
+// Load data (example with synthetic data)
+const X_data: number[][] = [];
+const y_data: number[] = [];
+for (let i = 0; i < 100; i++) {
+  const x = i / 10;
+  const y = 2 * x + 3 + (Math.random() - 0.5);
+  X_data.push([x]);
+  y_data.push(y);
+}
+const X = tensor(X_data);
+const y = tensor(y_data);
+
+// K-Fold cross-validation
+const kfold = new KFold({ nSplits: 5, shuffle: true, randomState: 42 });
+const scores: number[] = [];
+
+for (const { trainIndex, testIndex } of kfold.split(X)) {
+  // Get train/test splits
+  // Note: Use gather() to index the data in production
+  const X_train = X;  // Simplified for example
+  const X_test = X;
+  const y_train = y;
+  const y_test = y;
+  
+  // Preprocess
+  const scaler = new StandardScaler();
+  scaler.fit(X_train);
+  const X_train_scaled = scaler.transform(X_train);
+  const X_test_scaled = scaler.transform(X_test);
+  
+  // Train model and evaluate
+  // (model training code here)
+  
+  // Calculate score
+  // const score = mse(y_test, y_pred);
+  // scores.push(score);
+}
+
+// Average score across folds
+const avgScore = scores.reduce((a, b) => a + b, 0) / scores.length;
+console.log(`Average MSE: ${avgScore.toFixed(4)}`);
+```
+
+## Choosing the Right Strategy
+
+| Strategy | Best For | Folds | Computation |
+|----------|----------|-------|-------------|
+| K-Fold | General purpose | 5-10 | Medium |
+| Stratified K-Fold | Imbalanced classes | 5-10 | Medium |
+| Leave-One-Out | Small datasets | n | High |
+
+## Best Practices
+
+1. **Always shuffle** (unless time-series data)
+2. **Set random_state** for reproducibility
+3. **Use stratified** for classification with imbalanced classes
+4. **Common k values**: 5 (fast), 10 (thorough)
+5. **Fit preprocessing on training data only**, then apply to test data
+
+## Common Mistakes
+
+### ❌ Fitting scaler on entire dataset
+
+```typescript
+// Wrong: Data leakage!
+const scaler = new StandardScaler();
+scaler.fit(X);  // ❌ Using test data
+for (const { trainIndex, testIndex } of kfold.split(X)) {
+  const X_train_scaled = scaler.transform(X_train);
+}
+```
+
+### ✅ Fitting scaler on training data only
+
+```typescript
+// Correct
+for (const { trainIndex, testIndex } of kfold.split(X)) {
+  const scaler = new StandardScaler();
+  scaler.fit(X_train);  // ✅ Only training data
+  const X_train_scaled = scaler.transform(X_train);
+  const X_test_scaled = scaler.transform(X_test);
+}
+```
+
+## Next Steps
+
+- Evaluate models with [metrics](/examples/metrics)
+- Preprocess data with [scalers](/examples/preprocessing-scalers)
+- Visualize results with [plotting](/examples/plotting)

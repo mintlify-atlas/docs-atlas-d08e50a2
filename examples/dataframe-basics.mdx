@@ -1,0 +1,269 @@
+---
+title: "DataFrame Basics"
+description: "Learn fundamental DataFrame operations for working with tabular data including creation, selection, filtering, and sorting"
+---
+
+DataFrames are Deepbox's primary data structure for working with tabular data. This example covers the essential operations you'll use in everyday data analysis.
+
+## What You'll Learn
+
+- Creating DataFrames from objects
+- Accessing columns and rows
+- Selecting specific columns
+- Filtering rows based on conditions
+- Sorting data
+- Using head() and tail() for quick inspection
+
+## Complete Example
+
+```typescript
+import { DataFrame } from "deepbox/dataframe";
+
+const expectNumber = (value: unknown): number => {
+  if (typeof value !== "number") {
+    throw new Error("Expected number");
+  }
+  return value;
+};
+
+// Create a DataFrame from an object with column arrays
+const df = new DataFrame({
+  name: ["Alice", "Bob", "Charlie", "David", "Eve"],
+  age: [25, 30, 35, 28, 32],
+  salary: [50000, 60000, 75000, 55000, 70000],
+  department: ["IT", "HR", "IT", "Sales", "HR"],
+});
+
+// Display the complete DataFrame
+console.log("Full DataFrame:");
+console.log(df.toString());
+
+// Display DataFrame dimensions
+console.log(`\nShape: ${df.shape[0]} rows × ${df.shape[1]} columns`);
+```
+
+## Creating DataFrames
+
+The simplest way to create a DataFrame is from an object where keys are column names and values are arrays:
+
+```typescript
+const df = new DataFrame({
+  name: ["Alice", "Bob", "Charlie", "David", "Eve"],
+  age: [25, 30, 35, 28, 32],
+  salary: [50000, 60000, 75000, 55000, 70000],
+  department: ["IT", "HR", "IT", "Sales", "HR"],
+});
+```
+
+### Sample Output
+
+```
+Full DataFrame:
+      name  age  salary department
+     Alice   25   50000         IT
+       Bob   30   60000         HR
+   Charlie   35   75000         IT
+     David   28   55000      Sales
+       Eve   32   70000         HR
+
+Shape: 5 rows × 4 columns
+```
+
+## Accessing Columns
+
+### Single Column
+
+Use `get()` to retrieve a single column as a Series:
+
+```typescript
+const ages = df.get("age");
+console.log("Age column:");
+console.log(ages.toString());
+```
+
+**Output:**
+```
+Age column:
+0    25
+1    30
+2    35
+3    28
+4    32
+```
+
+### Column Names
+
+Access all column names with the `columns` property:
+
+```typescript
+console.log(`Columns: ${df.columns.join(", ")}`);
+// Output: Columns: name, age, salary, department
+```
+
+## Selecting Multiple Columns
+
+Use `select()` to choose specific columns and create a new DataFrame:
+
+```typescript
+const subset = df.select(["name", "salary"]);
+console.log("Selected columns (name, salary):");
+console.log(subset.toString());
+```
+
+**Output:**
+```
+Selected columns (name, salary):
+      name  salary
+     Alice   50000
+       Bob   60000
+   Charlie   75000
+     David   55000
+       Eve   70000
+```
+
+## Filtering Rows
+
+Filter rows based on conditions using the `filter()` method:
+
+```typescript
+// Filter for high earners (salary > 60000)
+const highEarners = df.filter((row) => expectNumber(row.salary) > 60000);
+console.log("Employees with salary > 60000:");
+console.log(highEarners.toString());
+```
+
+**Output:**
+```
+Employees with salary > 60000:
+      name  age  salary department
+   Charlie   35   75000         IT
+       Eve   32   70000         HR
+```
+
+You can use any condition in the filter function:
+
+```typescript
+// Filter by department
+const itDept = df.filter((row) => row.department === "IT");
+
+// Combine conditions
+const youngHighEarners = df.filter(
+  (row) => expectNumber(row.age) < 30 && expectNumber(row.salary) > 55000
+);
+```
+
+## Sorting Data
+
+Sort by any column in ascending or descending order:
+
+```typescript
+// Sort by salary in descending order
+const sortedBySalary = df.sort("salary", false);
+console.log("Sorted by salary (descending):");
+console.log(sortedBySalary.toString());
+```
+
+**Output:**
+```
+Sorted by salary (descending):
+      name  age  salary department
+   Charlie   35   75000         IT
+       Eve   32   70000         HR
+       Bob   30   60000         HR
+     David   28   55000      Sales
+     Alice   25   50000         IT
+```
+
+For ascending order, use `true` or omit the second parameter:
+
+```typescript
+const sortedByAge = df.sort("age", true); // Ascending
+const alsoAscending = df.sort("age");     // Also ascending
+```
+
+## Head and Tail
+
+Quickly inspect the first or last rows:
+
+```typescript
+// First 3 rows
+console.log("First 3 rows:");
+console.log(df.head(3).toString());
+
+// Last 2 rows
+console.log("Last 2 rows:");
+console.log(df.tail(2).toString());
+```
+
+**Output:**
+```
+First 3 rows:
+      name  age  salary department
+     Alice   25   50000         IT
+       Bob   30   60000         HR
+   Charlie   35   75000         IT
+
+Last 2 rows:
+      name  age  salary department
+     David   28   55000      Sales
+       Eve   32   70000         HR
+```
+
+## DataFrame Properties
+
+### Shape
+
+Get the dimensions of your DataFrame:
+
+```typescript
+console.log(df.shape); // [5, 4] - 5 rows, 4 columns
+console.log(`Rows: ${df.shape[0]}, Columns: ${df.shape[1]}`);
+```
+
+### Columns
+
+Get the list of column names:
+
+```typescript
+console.log(df.columns); // ["name", "age", "salary", "department"]
+```
+
+## Common Patterns
+
+### Chain Operations
+
+You can chain multiple operations together:
+
+```typescript
+const result = df
+  .filter((row) => expectNumber(row.salary) > 55000)
+  .sort("age", true)
+  .select(["name", "age", "salary"])
+  .head(3);
+```
+
+### Type Safety
+
+Use type guards when accessing values that might be of different types:
+
+```typescript
+const expectNumber = (value: unknown): number => {
+  if (typeof value !== "number") {
+    throw new Error("Expected number");
+  }
+  return value;
+};
+
+const expectString = (value: unknown): string => {
+  if (typeof value !== "string") {
+    throw new Error("Expected string");
+  }
+  return value;
+};
+```
+
+## Next Steps
+
+- Learn about [GroupBy operations](/examples/dataframe-groupby) for aggregations
+- Explore [Data Analysis & Visualization](/examples/data-analysis) for advanced workflows
+- Check out the [DataFrame API reference](/api/dataframe)

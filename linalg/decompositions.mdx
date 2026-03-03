@@ -1,0 +1,318 @@
+---
+title: Matrix Decompositions
+description: SVD, QR, LU, Cholesky, and eigenvalue decomposition for matrix factorization
+---
+
+Matrix decompositions factorize a matrix into products of simpler matrices, enabling efficient solutions to linear algebra problems.
+
+## Singular Value Decomposition (SVD)
+
+Factorizes any matrix A into three matrices: **A = U Σ V<sup>T</sup>**
+
+```typescript
+import { svd } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+const A = tensor([[1, 2], [3, 4], [5, 6]]);
+const [U, s, Vt] = svd(A);
+
+console.log(U.shape);   // [3, 3] (or [3, 2] if fullMatrices=false)
+console.log(s.shape);   // [2] (singular values)
+console.log(Vt.shape);  // [2, 2]
+
+// Reconstruction: A ≈ U @ diag(s) @ Vt
+```
+
+### Algorithm
+
+**One-sided Jacobi (Hestenes) SVD** - Uses orthogonal rotations on A's columns to directly compute singular values and right singular vectors without forming A<sup>T</sup>A. Substantially more stable for ill-conditioned matrices than the normal-equations approach.
+
+### Parameters
+
+<ParamField path="a" type="Tensor">
+  Input matrix of shape (M, N)
+</ParamField>
+
+<ParamField path="fullMatrices" type="boolean" default="true">
+  - If `true`: U has shape (M, M) and Vt has shape (N, N)
+  - If `false`: U has shape (M, K) and Vt has shape (K, N) where K = min(M, N)
+</ParamField>
+
+### Returns
+
+Tuple `[U, s, Vt]` where:
+- **U**: Left singular vectors (orthogonal matrix)
+- **s**: Singular values in descending order
+- **Vt**: Right singular vectors transposed (orthogonal matrix)
+
+### Properties
+
+- A = U @ diag(s) @ Vt
+- U and V are orthogonal: U<sup>T</sup>U = I, VV<sup>T</sup> = I
+- Singular values are non-negative and sorted in descending order
+
+---
+
+## QR Decomposition
+
+Factorizes matrix A into **A = Q R** where Q is orthogonal and R is upper triangular.
+
+```typescript
+import { qr } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+const A = tensor([[12, -51, 4], [6, 167, -68], [-4, 24, -41]]);
+const [Q, R] = qr(A);
+
+// Verify: A ≈ Q @ R
+// Verify: Q is orthogonal (Q^T @ Q ≈ I)
+```
+
+### Algorithm
+
+**Householder reflections** - Applies a sequence of orthogonal transformations to zero out elements below the diagonal.
+
+### Parameters
+
+<ParamField path="a" type="Tensor">
+  Input matrix of shape (M, N)
+</ParamField>
+
+<ParamField path="mode" type="'reduced' | 'complete'" default="'reduced'">
+  - `'reduced'`: Q has shape (M, K), R has shape (K, N) where K = min(M, N)
+  - `'complete'`: Q has shape (M, M), R has shape (M, N)
+</ParamField>
+
+### Returns
+
+Tuple `[Q, R]` where:
+- **Q**: Orthogonal matrix (Q<sup>T</sup>Q = I)
+- **R**: Upper triangular matrix
+
+---
+
+## LU Decomposition
+
+Factorizes matrix A with partial pivoting: **P A = L U**
+
+```typescript
+import { lu } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+const A = tensor([[2, 1, 1], [4, 3, 3], [8, 7, 9]]);
+const [P, L, U] = lu(A);
+
+// Verify: P @ A ≈ L @ U
+```
+
+### Algorithm
+
+**Gaussian elimination with partial pivoting** - Ensures numerical stability by selecting the largest pivot at each step.
+
+### Parameters
+
+<ParamField path="a" type="Tensor">
+  Input matrix of shape (M, N)
+</ParamField>
+
+### Returns
+
+Tuple `[P, L, U]` where:
+- **P**: Permutation matrix of shape (M, M)
+- **L**: Lower triangular matrix with unit diagonal, shape (M, K) where K = min(M, N)
+- **U**: Upper triangular matrix, shape (K, N)
+
+### Properties
+
+- P @ A = L @ U
+- L has unit diagonal (L[i,i] = 1)
+- Partial pivoting ensures numerical stability
+- Handles rank-deficient matrices gracefully
+
+---
+
+## Cholesky Decomposition
+
+Factorizes symmetric positive definite matrix: **A = L L<sup>T</sup>**
+
+```typescript
+import { cholesky } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+// Positive definite matrix
+const A = tensor([[4, 12, -16], [12, 37, -43], [-16, -43, 98]]);
+const L = cholesky(A);
+
+// Verify: A ≈ L @ L^T
+```
+
+### Algorithm
+
+**Cholesky-Banachiewicz algorithm** - Time complexity O(N³/3), approximately half the cost of LU decomposition.
+
+### Parameters
+
+<ParamField path="a" type="Tensor">
+  Symmetric positive definite matrix of shape (N, N)
+</ParamField>
+
+### Returns
+
+Lower triangular matrix L where A = L @ L<sup>T</sup>
+
+### Requirements
+
+<Warning>
+  The input matrix must be:
+  - **Square**: N × N
+  - **Symmetric**: A = A<sup>T</sup>
+  - **Positive definite**: x<sup>T</sup>Ax > 0 for all x ≠ 0
+</Warning>
+
+### Properties
+
+- Much faster than LU for positive definite matrices
+- No pivoting required due to positive definiteness
+- Determinant: det(A) = (∏ L[i,i])²
+
+---
+
+## Eigenvalue Decomposition
+
+Computes eigenvalues λ and eigenvectors v satisfying: **A v = λ v**
+
+### eig() - General Matrices
+
+```typescript
+import { eig } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+const A = tensor([[1, 2], [2, 1]]);
+const [eigenvalues, eigenvectors] = eig(A);
+
+// Verify: A @ eigenvectors[:,i] ≈ eigenvalues[i] * eigenvectors[:,i]
+```
+
+**Algorithm**:
+- Symmetric matrices: Jacobi iteration (stable, accurate)
+- General matrices: QR iteration with Hessenberg reduction
+
+**Parameters**:
+
+<ParamField path="a" type="Tensor">
+  Square matrix of shape (N, N)
+</ParamField>
+
+<ParamField path="options.maxIter" type="number" default="300">
+  Maximum QR iterations for convergence
+</ParamField>
+
+<ParamField path="options.tol" type="number" default="1e-10">
+  Convergence tolerance for subdiagonal norm
+</ParamField>
+
+**Returns**: Tuple `[eigenvalues, eigenvectors]`
+- **eigenvalues**: Real values of shape (N,)
+- **eigenvectors**: Column vectors of shape (N, N) where eigenvectors[:,i] corresponds to eigenvalues[i]
+
+<Warning>
+  Only real eigenvalues are supported. Matrices with complex eigenvalues will throw `InvalidParameterError`.
+</Warning>
+
+### eigh() - Symmetric Matrices
+
+More efficient for symmetric/Hermitian matrices.
+
+```typescript
+import { eigh } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+const A = tensor([[1, 2], [2, 1]]);  // Symmetric
+const [eigenvalues, eigenvectors] = eigh(A);
+```
+
+**Algorithm**: Jacobi iteration (guaranteed real eigenvalues, orthonormal eigenvectors)
+
+**Properties**:
+- All eigenvalues are real
+- Eigenvectors are orthonormal
+- Faster than `eig()` for symmetric matrices
+
+### eigvals() / eigvalsh()
+
+Compute only eigenvalues (no eigenvectors) for better performance.
+
+```typescript
+import { eigvals, eigvalsh } from 'deepbox/linalg';
+import { tensor } from 'deepbox/ndarray';
+
+const A = tensor([[1, 2], [2, 1]]);
+const λ1 = eigvals(A);   // General matrices
+const λ2 = eigvalsh(A);  // Symmetric matrices (faster)
+```
+
+---
+
+## Mathematical Reference
+
+### Singular Value Decomposition
+
+$$
+A = U \Sigma V^T
+$$
+
+where:
+- U ∈ ℝ<sup>m×m</sup> (or ℝ<sup>m×k</sup>) is orthogonal
+- Σ ∈ ℝ<sup>m×n</sup> is diagonal with σ₁ ≥ σ₂ ≥ ... ≥ σₖ ≥ 0
+- V ∈ ℝ<sup>n×n</sup> (or ℝ<sup>n×k</sup>) is orthogonal
+
+### QR Decomposition
+
+$$
+A = QR
+$$
+
+where Q<sup>T</sup>Q = I and R is upper triangular.
+
+### LU Decomposition
+
+$$
+PA = LU
+$$
+
+where P is a permutation matrix, L is lower triangular with unit diagonal, and U is upper triangular.
+
+### Cholesky Decomposition
+
+$$
+A = LL^T
+$$
+
+where L is lower triangular with positive diagonal elements.
+
+### Eigenvalue Decomposition
+
+$$
+Av = \lambda v
+$$
+
+For symmetric matrices: A = QΛQ<sup>T</sup> where Λ is diagonal with eigenvalues.
+
+---
+
+## Error Handling
+
+All decomposition functions throw:
+
+- `ShapeError` - Invalid input dimensions
+- `DTypeError` - String dtype not supported
+- `DataValidationError` - Non-finite values (NaN, Infinity) or constraint violations
+- `ConvergenceError` - Iterative algorithms failed to converge (eig only)
+- `InvalidParameterError` - Invalid parameters or complex eigenvalues (eig only)
+
+---
+
+## References
+
+- Golub & Van Loan, "Matrix Computations" (4th edition)
+- Algorithm references in source: `/workspace/source/src/linalg/decomposition/`

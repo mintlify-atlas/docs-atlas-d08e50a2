@@ -1,0 +1,293 @@
+---
+title: Sparse Matrices
+description: Efficient storage and operations for matrices with many zeros using CSR format
+---
+
+Sparse matrices are essential for memory-efficient computation when your data contains mostly zeros. Learn how to use Deepbox's CSR (Compressed Sparse Row) matrix format.
+
+## Overview
+
+Sparse matrices are useful for:
+
+- **Large matrices** with many zeros
+- **Graph algorithms** (adjacency matrices)
+- **Natural language processing** (word-document matrices)
+- **Recommendation systems** (user-item matrices)
+- **Scientific computing** (finite element methods)
+
+## Benefits
+
+- **Memory efficient**: Store only non-zero values
+- **Faster operations**: Skip zero computations
+- **Common in ML**: Text vectorization, graph neural networks
+
+## Creating Sparse Matrices
+
+### From COO (Coordinate) Format
+
+```typescript
+import { CSRMatrix } from "deepbox/ndarray";
+
+// Matrix:
+// [1, 0, 0, 2]
+// [0, 3, 0, 0]
+// [0, 0, 4, 0]
+// [5, 0, 0, 6]
+
+const sparse = CSRMatrix.fromCOO({
+  rows: 4,
+  cols: 4,
+  rowIndices: new Int32Array([0, 0, 1, 2, 3, 3]),
+  colIndices: new Int32Array([0, 3, 1, 2, 0, 3]),
+  values: new Float64Array([1, 2, 3, 4, 5, 6]),
+});
+
+console.log("Created 4x4 sparse matrix with 6 non-zero elements");
+console.log(`Sparsity: ${((1 - sparse.nnz / (sparse.rows * sparse.cols)) * 100).toFixed(1)}%`);
+// Output: Sparsity: 62.5%
+```
+
+### Understanding COO Format
+
+**COO (Coordinate) format** specifies:
+- `rows`, `cols`: Matrix dimensions
+- `rowIndices`: Row index for each non-zero value
+- `colIndices`: Column index for each non-zero value
+- `values`: The non-zero values
+
+Example: Value `2` at position `(0, 3)` means row 0, column 3.
+
+## Element Access
+
+Get individual elements:
+
+```typescript
+console.log(`Element at (0,0): ${sparse.get(0, 0)}`);
+// Output: 1
+
+console.log(`Element at (0,3): ${sparse.get(0, 3)}`);
+// Output: 2
+
+console.log(`Element at (1,1): ${sparse.get(1, 1)}`);
+// Output: 3
+
+console.log(`Element at (0,1): ${sparse.get(0, 1)}`);
+// Output: 0 (not stored, returns 0)
+```
+
+## Arithmetic Operations
+
+### Addition
+
+```typescript
+// Create second sparse matrix
+const sparse2 = CSRMatrix.fromCOO({
+  rows: 4,
+  cols: 4,
+  rowIndices: new Int32Array([0, 1, 2, 3]),
+  colIndices: new Int32Array([1, 0, 3, 1]),
+  values: new Float64Array([1, 2, 3, 4]),
+});
+
+const sum = sparse.add(sparse2);
+console.log(`Sum has ${sum.nnz} non-zero elements`);
+// Result combines non-zeros from both matrices
+```
+
+### Scalar Multiplication
+
+```typescript
+const scaled = sparse.scale(2);
+console.log(`Scaled matrix has ${scaled.nnz} non-zero elements`);
+console.log(`Element at (0,0): ${scaled.get(0, 0)} (was ${sparse.get(0, 0)})`);
+// Output: Element at (0,0): 2 (was 1)
+```
+
+### Element-wise Multiplication
+
+```typescript
+const product = sparse.multiply(sparse2);
+console.log(`Hadamard product has ${product.nnz} non-zero elements`);
+// Only positions non-zero in BOTH matrices contribute
+```
+
+## Matrix Operations
+
+### Matrix-Vector Multiplication
+
+```typescript
+import { tensor } from "deepbox/ndarray";
+
+const vec = tensor([1, 2, 3, 4]);
+const result = sparse.matvec(vec);
+
+console.log("Result:", result.toString());
+// Efficiently computes A * v using only non-zero elements
+```
+
+### Matrix-Matrix Multiplication
+
+```typescript
+const B = tensor([
+  [1, 0],
+  [0, 1],
+  [1, 1],
+  [0, 1],
+]);
+
+const matmul = sparse.matmul(B);
+console.log(`Result shape: [${matmul.shape.join(", ")}]`);
+console.log("Result is a dense tensor");
+```
+
+### Transpose
+
+```typescript
+const transposed = sparse.transpose();
+console.log(`Original: ${sparse.rows}x${sparse.cols}`);
+console.log(`Transposed: ${transposed.rows}x${transposed.cols}`);
+console.log(`Non-zero elements preserved: ${transposed.nnz}`);
+```
+
+## Convert to Dense
+
+Convert sparse matrix back to dense format:
+
+```typescript
+const dense = sparse.toDense();
+console.log("Converted to dense tensor");
+console.log(`Shape: [${dense.shape.join(", ")}]`);
+console.log(dense.toString());
+```
+
+## Practical Examples
+
+### Adjacency Matrix (Graph)
+
+```typescript
+import { CSRMatrix } from "deepbox/ndarray";
+
+// Graph with 5 nodes, 6 edges
+// Edges: 0→1, 0→2, 1→3, 2→3, 3→4, 4→0
+
+const adjacency = CSRMatrix.fromCOO({
+  rows: 5,
+  cols: 5,
+  rowIndices: new Int32Array([0, 0, 1, 2, 3, 4]),
+  colIndices: new Int32Array([1, 2, 3, 3, 4, 0]),
+  values: new Float64Array([1, 1, 1, 1, 1, 1]),
+});
+
+console.log(`Graph: ${adjacency.rows} nodes, ${adjacency.nnz} edges`);
+console.log(`Sparsity: ${((1 - adjacency.nnz / (adjacency.rows * adjacency.cols)) * 100).toFixed(1)}%`);
+
+// Check if edge exists
+console.log(`Edge 0→1: ${adjacency.get(0, 1) === 1 ? "exists" : "no"}`);
+console.log(`Edge 0→3: ${adjacency.get(0, 3) === 1 ? "exists" : "no"}`);
+```
+
+### Document-Term Matrix (NLP)
+
+```typescript
+import { CSRMatrix, tensor } from "deepbox/ndarray";
+
+// 4 documents, 6 unique words
+// Most word-document pairs are 0
+
+const docTerm = CSRMatrix.fromCOO({
+  rows: 4,
+  cols: 6,
+  rowIndices: new Int32Array([0, 0, 1, 1, 2, 2, 3, 3]),
+  colIndices: new Int32Array([0, 2, 1, 3, 2, 4, 0, 5]),
+  values: new Float64Array([3, 1, 2, 2, 4, 1, 1, 2]),
+});
+
+console.log(`${docTerm.rows} documents, ${docTerm.cols} words`);
+console.log(`Non-zero entries: ${docTerm.nnz}`);
+console.log(`Sparsity: ${((1 - docTerm.nnz / (docTerm.rows * docTerm.cols)) * 100).toFixed(1)}%`);
+
+// Query vector: search for documents
+const query = tensor([1, 0, 1, 0, 0, 0]);
+const scores = docTerm.matvec(query);
+console.log("Document relevance scores:", scores.toString());
+```
+
+### User-Item Matrix (Recommendations)
+
+```typescript
+// 1000 users, 500 items
+// Most users haven't rated most items
+
+const userItem = CSRMatrix.fromCOO({
+  rows: 1000,
+  cols: 500,
+  rowIndices: new Int32Array([0, 0, 1, 5, 10, 15, 20, 100, 500, 999]),
+  colIndices: new Int32Array([5, 10, 3, 50, 100, 200, 1, 25, 75, 499]),
+  values: new Float64Array([5, 4, 3, 5, 4, 2, 5, 3, 4, 5]),
+});
+
+console.log(`${userItem.rows} users, ${userItem.cols} items`);
+console.log(`Ratings: ${userItem.nnz}`);
+const totalCells = userItem.rows * userItem.cols;
+const sparsity = (1 - userItem.nnz / totalCells) * 100;
+console.log(`Sparsity: ${sparsity.toFixed(2)}%`);
+// Output: Sparsity: ~99.998% (very sparse!)
+```
+
+## When to Use Sparse Matrices
+
+**Use sparse when:**
+- **> 50% zeros** in your matrix
+- **Large matrices** where memory is a concern
+- **Graph data** (adjacency matrices)
+- **Text data** (TF-IDF vectors)
+- **Sparse features** (one-hot encodings)
+
+**Use dense when:**
+- **< 50% zeros** (overhead not worth it)
+- **Small matrices** (< 1000 × 1000)
+- **Dense operations** (frequent access to all elements)
+
+## Performance Comparison
+
+```typescript
+import { CSRMatrix, tensor } from "deepbox/ndarray";
+
+// Dense matrix: 1000x1000 = 1,000,000 elements
+// Memory: 1M × 8 bytes = 8 MB
+
+const dense = tensor(Array(1000).fill(0).map(() => Array(1000).fill(0)));
+
+// Sparse matrix with 1% non-zeros = 10,000 elements
+// Memory: 10K × 8 bytes = 80 KB (100x smaller!)
+
+const indices = Array.from({ length: 10000 }, (_, i) => ({
+  row: Math.floor(i / 10),
+  col: (i * 17) % 1000,
+}));
+
+const sparse = CSRMatrix.fromCOO({
+  rows: 1000,
+  cols: 1000,
+  rowIndices: new Int32Array(indices.map(i => i.row)),
+  colIndices: new Int32Array(indices.map(i => i.col)),
+  values: new Float64Array(10000).fill(1),
+});
+
+console.log("Dense memory: ~8 MB");
+console.log("Sparse memory: ~80 KB (100x smaller)");
+```
+
+## Summary
+
+Sparse matrices provide:
+- **Memory efficiency**: Store only non-zero values
+- **Computational efficiency**: Skip zero computations
+- **Essential for**: Graphs, NLP, recommendations
+- **Easy conversion**: Dense ↔ Sparse as needed
+
+## Next Steps
+
+- Use sparse matrices with [datasets](/examples/datasets)
+- Analyze sparse data with [statistics](/examples/statistics)
+- Visualize patterns with [plotting](/examples/plotting)

@@ -1,0 +1,121 @@
+---
+title: Preprocessing Encoders
+description: Transform categorical and label data into numeric representations using Deepbox's encoding utilities
+---
+
+Learn how to encode categorical data into numeric formats suitable for machine learning algorithms.
+
+## Overview
+
+Deepbox provides five powerful encoders for transforming categorical data:
+
+- **LabelEncoder**: Map string labels to integers
+- **OneHotEncoder**: Create one-hot vectors for categorical features
+- **OrdinalEncoder**: Encode ordinal categories as integers
+- **LabelBinarizer**: Binary indicators for multi-class labels
+- **MultiLabelBinarizer**: Multi-label binary encoding
+
+## LabelEncoder
+
+Convert string labels to integer representations:
+
+```typescript
+import { tensor } from "deepbox/ndarray";
+import { LabelEncoder } from "deepbox/preprocess";
+
+const le = new LabelEncoder();
+le.fit(tensor(["cat", "dog", "bird", "cat", "bird"]));
+
+const encoded = le.transform(tensor(["bird", "cat", "dog"]));
+console.log("Encoded:", encoded.toString());
+// Output: [1, 0, 2]
+
+const decoded = le.inverseTransform(encoded);
+console.log("Decoded:", decoded.toString());
+// Output: ["bird", "cat", "dog"]
+```
+
+## OneHotEncoder
+
+Create one-hot encoded vectors for categorical features:
+
+```typescript
+import { reshape, tensor } from "deepbox/ndarray";
+import { OneHotEncoder } from "deepbox/preprocess";
+
+const ohe = new OneHotEncoder();
+ohe.fit(reshape(tensor(["red", "green", "blue", "red", "blue"]), [5, 1]));
+
+const oneHot = ohe.transform(reshape(tensor(["red", "blue", "green"]), [3, 1]));
+console.log("One-hot encoded shape:", oneHot.shape);
+console.log("One-hot encoded:\n", oneHot.toString());
+// Output: 3x3 matrix with binary indicators
+```
+
+## OrdinalEncoder
+
+Encode ordered categorical features:
+
+```typescript
+import { reshape, tensor } from "deepbox/ndarray";
+import { OrdinalEncoder } from "deepbox/preprocess";
+
+const oe = new OrdinalEncoder();
+oe.fit(reshape(tensor(["low", "medium", "high", "medium", "low"]), [5, 1]));
+
+const ordinal = oe.transform(reshape(tensor(["low", "high", "medium"]), [3, 1]));
+console.log("Ordinal encoded:", ordinal.toString());
+
+const ordinalDecoded = oe.inverseTransform(ordinal);
+console.log("Decoded:", ordinalDecoded.toString());
+```
+
+## LabelBinarizer
+
+Create binary indicator matrices for multi-class labels:
+
+```typescript
+import { tensor } from "deepbox/ndarray";
+import { LabelBinarizer } from "deepbox/preprocess";
+
+const lb = new LabelBinarizer();
+lb.fit(tensor(["cat", "dog", "bird"]));
+
+const binarized = lb.transform(tensor(["cat", "bird", "dog"]));
+console.log("Binarized shape:", binarized.shape);
+console.log("Binarized:\n", binarized.toString());
+
+const binarizedDecoded = lb.inverseTransform(binarized);
+console.log("Decoded:", binarizedDecoded.toString());
+```
+
+## MultiLabelBinarizer
+
+Encode multi-label classifications:
+
+```typescript
+import { MultiLabelBinarizer } from "deepbox/preprocess";
+
+const mlb = new MultiLabelBinarizer();
+mlb.fit([["cat", "dog"], ["bird"], ["cat", "bird", "dog"]]);
+
+const multiEncoded = mlb.transform([["cat", "bird"], ["dog"]]);
+console.log("Multi-label encoded shape:", multiEncoded.shape);
+console.log("Multi-label encoded:\n", multiEncoded.toString());
+```
+
+## When to Use Each Encoder
+
+- **LabelEncoder**: Simple categorical labels (e.g., species names)
+- **OneHotEncoder**: Nominal categories without ordering
+- **OrdinalEncoder**: Ordered categories (e.g., low/medium/high)
+- **LabelBinarizer**: Multi-class classification targets
+- **MultiLabelBinarizer**: Samples with multiple labels
+
+## Next Steps
+
+After encoding your data, you'll typically want to:
+
+- [Scale features](/examples/preprocessing-scalers) for better model performance
+- Apply machine learning algorithms to your encoded data
+- Evaluate results using [metrics](/examples/metrics)

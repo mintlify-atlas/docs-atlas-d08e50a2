@@ -1,0 +1,1006 @@
+---
+title: Operations API
+description: Element-wise operations, reductions, and mathematical functions for tensors
+---
+
+# Operations API
+
+Comprehensive set of operations for tensor manipulation and computation.
+
+## Arithmetic Operations
+
+### add
+
+Element-wise addition with broadcasting.
+
+```typescript
+function add(a: Tensor, b: Tensor): Tensor
+```
+
+<ParamField path="a" type="Tensor" required>
+  First tensor
+</ParamField>
+
+<ParamField path="b" type="Tensor" required>
+  Second tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Element-wise sum (a + b)
+</ResponseField>
+
+**Example:**
+```typescript
+import { add, tensor } from 'deepbox/ndarray';
+
+const a = tensor([1, 2, 3]);
+const b = tensor([4, 5, 6]);
+const result = add(a, b);  // [5, 7, 9]
+```
+
+---
+
+### sub
+
+Element-wise subtraction.
+
+```typescript
+function sub(a: Tensor, b: Tensor): Tensor
+```
+
+<ParamField path="a" type="Tensor" required>
+  First tensor
+</ParamField>
+
+<ParamField path="b" type="Tensor" required>
+  Second tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Element-wise difference (a - b)
+</ResponseField>
+
+**Example:**
+```typescript
+import { sub, tensor } from 'deepbox/ndarray';
+
+const a = tensor([5, 6, 7]);
+const b = tensor([1, 2, 3]);
+const result = sub(a, b);  // [4, 4, 4]
+```
+
+---
+
+### mul
+
+Element-wise multiplication.
+
+```typescript
+function mul(a: Tensor, b: Tensor): Tensor
+```
+
+<ParamField path="a" type="Tensor" required>
+  First tensor
+</ParamField>
+
+<ParamField path="b" type="Tensor" required>
+  Second tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Element-wise product (a * b)
+</ResponseField>
+
+---
+
+### div
+
+Element-wise division.
+
+```typescript
+function div(a: Tensor, b: Tensor): Tensor
+```
+
+<ParamField path="a" type="Tensor" required>
+  Numerator tensor
+</ParamField>
+
+<ParamField path="b" type="Tensor" required>
+  Denominator tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Element-wise quotient (a / b)
+</ResponseField>
+
+---
+
+### pow
+
+Element-wise exponentiation.
+
+```typescript
+function pow(base: Tensor, exponent: Tensor): Tensor
+```
+
+<ParamField path="base" type="Tensor" required>
+  Base tensor
+</ParamField>
+
+<ParamField path="exponent" type="Tensor" required>
+  Exponent tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Element-wise power (base^exponent)
+</ResponseField>
+
+---
+
+### neg
+
+Element-wise negation.
+
+```typescript
+function neg(t: Tensor): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Negated tensor (-t)
+</ResponseField>
+
+---
+
+### abs
+
+Element-wise absolute value.
+
+```typescript
+function abs(t: Tensor): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Absolute values |t|
+</ResponseField>
+
+---
+
+### sign
+
+Element-wise sign (-1, 0, or 1).
+
+```typescript
+function sign(t: Tensor): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Sign of each element
+</ResponseField>
+
+---
+
+### clip
+
+Clip values to a range.
+
+```typescript
+function clip(t: Tensor, min: number, max: number): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="min" type="number" required>
+  Minimum value
+</ParamField>
+
+<ParamField path="max" type="number" required>
+  Maximum value
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Tensor with values clipped to [min, max]
+</ResponseField>
+
+---
+
+### maximum
+
+Element-wise maximum of two tensors.
+
+```typescript
+function maximum(a: Tensor, b: Tensor): Tensor
+```
+
+<ParamField path="a" type="Tensor" required>
+  First tensor
+</ParamField>
+
+<ParamField path="b" type="Tensor" required>
+  Second tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Element-wise maximum
+</ResponseField>
+
+---
+
+### minimum
+
+Element-wise minimum of two tensors.
+
+```typescript
+function minimum(a: Tensor, b: Tensor): Tensor
+```
+
+<ParamField path="a" type="Tensor" required>
+  First tensor
+</ParamField>
+
+<ParamField path="b" type="Tensor" required>
+  Second tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Element-wise minimum
+</ResponseField>
+
+---
+
+## Mathematical Functions
+
+### exp
+
+Element-wise exponential (e^x).
+
+```typescript
+function exp(t: Tensor): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Exponential of each element
+</ResponseField>
+
+---
+
+### log
+
+Element-wise natural logarithm.
+
+```typescript
+function log(t: Tensor): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Natural log of each element
+</ResponseField>
+
+---
+
+### log2
+
+Element-wise base-2 logarithm.
+
+```typescript
+function log2(t: Tensor): Tensor
+```
+
+---
+
+### log10
+
+Element-wise base-10 logarithm.
+
+```typescript
+function log10(t: Tensor): Tensor
+```
+
+---
+
+### log1p
+
+Element-wise log(1 + x).
+
+```typescript
+function log1p(t: Tensor): Tensor
+```
+
+---
+
+### exp2
+
+Element-wise 2^x.
+
+```typescript
+function exp2(t: Tensor): Tensor
+```
+
+---
+
+### expm1
+
+Element-wise exp(x) - 1.
+
+```typescript
+function expm1(t: Tensor): Tensor
+```
+
+---
+
+### sqrt
+
+Element-wise square root.
+
+```typescript
+function sqrt(t: Tensor): Tensor
+```
+
+---
+
+### rsqrt
+
+Element-wise reciprocal square root (1/sqrt(x)).
+
+```typescript
+function rsqrt(t: Tensor): Tensor
+```
+
+---
+
+### square
+
+Element-wise square (x^2).
+
+```typescript
+function square(t: Tensor): Tensor
+```
+
+---
+
+### cbrt
+
+Element-wise cube root.
+
+```typescript
+function cbrt(t: Tensor): Tensor
+```
+
+---
+
+### ceil
+
+Element-wise ceiling.
+
+```typescript
+function ceil(t: Tensor): Tensor
+```
+
+---
+
+### floor
+
+Element-wise floor.
+
+```typescript
+function floor(t: Tensor): Tensor
+```
+
+---
+
+### round
+
+Element-wise rounding.
+
+```typescript
+function round(t: Tensor): Tensor
+```
+
+---
+
+### trunc
+
+Element-wise truncation.
+
+```typescript
+function trunc(t: Tensor): Tensor
+```
+
+---
+
+## Trigonometric Functions
+
+### sin
+
+Element-wise sine.
+
+```typescript
+function sin(t: Tensor): Tensor
+```
+
+---
+
+### cos
+
+Element-wise cosine.
+
+```typescript
+function cos(t: Tensor): Tensor
+```
+
+---
+
+### tan
+
+Element-wise tangent.
+
+```typescript
+function tan(t: Tensor): Tensor
+```
+
+---
+
+### asin
+
+Element-wise arcsine.
+
+```typescript
+function asin(t: Tensor): Tensor
+```
+
+---
+
+### acos
+
+Element-wise arccosine.
+
+```typescript
+function acos(t: Tensor): Tensor
+```
+
+---
+
+### atan
+
+Element-wise arctangent.
+
+```typescript
+function atan(t: Tensor): Tensor
+```
+
+---
+
+### atan2
+
+Element-wise arctangent of y/x.
+
+```typescript
+function atan2(y: Tensor, x: Tensor): Tensor
+```
+
+---
+
+### sinh
+
+Element-wise hyperbolic sine.
+
+```typescript
+function sinh(t: Tensor): Tensor
+```
+
+---
+
+### cosh
+
+Element-wise hyperbolic cosine.
+
+```typescript
+function cosh(t: Tensor): Tensor
+```
+
+---
+
+### tanh
+
+Element-wise hyperbolic tangent.
+
+```typescript
+function tanh(t: Tensor): Tensor
+```
+
+---
+
+### asinh
+
+Element-wise inverse hyperbolic sine.
+
+```typescript
+function asinh(t: Tensor): Tensor
+```
+
+---
+
+### acosh
+
+Element-wise inverse hyperbolic cosine.
+
+```typescript
+function acosh(t: Tensor): Tensor
+```
+
+---
+
+### atanh
+
+Element-wise inverse hyperbolic tangent.
+
+```typescript
+function atanh(t: Tensor): Tensor
+```
+
+---
+
+## Reduction Operations
+
+### sum
+
+Sum elements along an axis.
+
+```typescript
+function sum(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="Axis">
+  Axis or axes along which to sum. If undefined, sums all elements.
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default="false">
+  If true, reduced axes are left as dimensions with size 1
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Sum of elements
+</ResponseField>
+
+**Example:**
+```typescript
+import { sum, tensor } from 'deepbox/ndarray';
+
+const t = tensor([[1, 2, 3], [4, 5, 6]]);
+sum(t);           // 21 (all elements)
+sum(t, 0);        // [5, 7, 9] (column sums)
+sum(t, 1);        // [6, 15] (row sums)
+```
+
+---
+
+### mean
+
+Mean of elements along an axis.
+
+```typescript
+function mean(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="Axis">
+  Axis or axes along which to compute mean
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default="false">
+  If true, reduced axes are left as dimensions with size 1
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Mean of elements
+</ResponseField>
+
+---
+
+### max
+
+Maximum of elements along an axis.
+
+```typescript
+function max(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="Axis">
+  Axis or axes along which to find maximum
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default="false">
+  If true, reduced axes are left as dimensions with size 1
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Maximum elements
+</ResponseField>
+
+---
+
+### min
+
+Minimum of elements along an axis.
+
+```typescript
+function min(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+<ParamField path="t" type="Tensor" required>
+  Input tensor
+</ParamField>
+
+<ParamField path="axis" type="Axis">
+  Axis or axes along which to find minimum
+</ParamField>
+
+<ParamField path="keepdims" type="boolean" default="false">
+  If true, reduced axes are left as dimensions with size 1
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Minimum elements
+</ResponseField>
+
+---
+
+### prod
+
+Product of elements along an axis.
+
+```typescript
+function prod(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+---
+
+### variance
+
+Variance of elements along an axis.
+
+```typescript
+function variance(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+---
+
+### std
+
+Standard deviation of elements along an axis.
+
+```typescript
+function std(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+---
+
+### median
+
+Median of elements along an axis.
+
+```typescript
+function median(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+---
+
+### all
+
+Test whether all elements along an axis are true.
+
+```typescript
+function all(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+---
+
+### any
+
+Test whether any element along an axis is true.
+
+```typescript
+function any(t: Tensor, axis?: Axis, keepdims?: boolean): Tensor
+```
+
+---
+
+### cumsum
+
+Cumulative sum along an axis.
+
+```typescript
+function cumsum(t: Tensor, axis?: number): Tensor
+```
+
+---
+
+### cumprod
+
+Cumulative product along an axis.
+
+```typescript
+function cumprod(t: Tensor, axis?: number): Tensor
+```
+
+---
+
+### diff
+
+Calculate differences along an axis.
+
+```typescript
+function diff(t: Tensor, n?: number, axis?: number): Tensor
+```
+
+---
+
+## Comparison Operations
+
+### equal
+
+Element-wise equality comparison.
+
+```typescript
+function equal(a: Tensor, b: Tensor): Tensor
+```
+
+<ResponseField name="return" type="Tensor">
+  Boolean tensor (dtype='bool') with true where a == b
+</ResponseField>
+
+---
+
+### notEqual
+
+Element-wise inequality comparison.
+
+```typescript
+function notEqual(a: Tensor, b: Tensor): Tensor
+```
+
+---
+
+### greater
+
+Element-wise greater-than comparison.
+
+```typescript
+function greater(a: Tensor, b: Tensor): Tensor
+```
+
+<ResponseField name="return" type="Tensor">
+  Boolean tensor with true where a > b
+</ResponseField>
+
+---
+
+### greaterEqual
+
+Element-wise greater-than-or-equal comparison.
+
+```typescript
+function greaterEqual(a: Tensor, b: Tensor): Tensor
+```
+
+---
+
+### less
+
+Element-wise less-than comparison.
+
+```typescript
+function less(a: Tensor, b: Tensor): Tensor
+```
+
+---
+
+### lessEqual
+
+Element-wise less-than-or-equal comparison.
+
+```typescript
+function lessEqual(a: Tensor, b: Tensor): Tensor
+```
+
+---
+
+### isnan
+
+Test element-wise for NaN.
+
+```typescript
+function isnan(t: Tensor): Tensor
+```
+
+---
+
+### isinf
+
+Test element-wise for infinity.
+
+```typescript
+function isinf(t: Tensor): Tensor
+```
+
+---
+
+### isfinite
+
+Test element-wise for finite values.
+
+```typescript
+function isfinite(t: Tensor): Tensor
+```
+
+---
+
+## Logical Operations
+
+### logicalAnd
+
+Element-wise logical AND.
+
+```typescript
+function logicalAnd(a: Tensor, b: Tensor): Tensor
+```
+
+---
+
+### logicalOr
+
+Element-wise logical OR.
+
+```typescript
+function logicalOr(a: Tensor, b: Tensor): Tensor
+```
+
+---
+
+### logicalXor
+
+Element-wise logical XOR.
+
+```typescript
+function logicalXor(a: Tensor, b: Tensor): Tensor
+```
+
+---
+
+### logicalNot
+
+Element-wise logical NOT.
+
+```typescript
+function logicalNot(t: Tensor): Tensor
+```
+
+---
+
+## Manipulation Operations
+
+### concatenate
+
+Join tensors along an existing axis.
+
+```typescript
+function concatenate(tensors: Tensor[], axis?: number): Tensor
+```
+
+<ParamField path="tensors" type="Tensor[]" required>
+  Array of tensors to concatenate
+</ParamField>
+
+<ParamField path="axis" type="number" default="0">
+  Axis along which to concatenate
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Concatenated tensor
+</ResponseField>
+
+---
+
+### stack
+
+Join tensors along a new axis.
+
+```typescript
+function stack(tensors: Tensor[], axis?: number): Tensor
+```
+
+<ParamField path="tensors" type="Tensor[]" required>
+  Array of tensors to stack
+</ParamField>
+
+<ParamField path="axis" type="number" default="0">
+  Axis in result along which to stack
+</ParamField>
+
+<ResponseField name="return" type="Tensor">
+  Stacked tensor with one additional dimension
+</ResponseField>
+
+---
+
+### split
+
+Split tensor into multiple sub-tensors.
+
+```typescript
+function split(t: Tensor, numOrIndices: number | number[], axis?: number): Tensor[]
+```
+
+---
+
+### tile
+
+Repeat tensor along each axis.
+
+```typescript
+function tile(t: Tensor, reps: number[]): Tensor
+```
+
+---
+
+### repeat
+
+Repeat elements of a tensor.
+
+```typescript
+function repeat(t: Tensor, repeats: number, axis?: number): Tensor
+```
+
+---
+
+## Sorting
+
+### sort
+
+Sort tensor along an axis.
+
+```typescript
+function sort(t: Tensor, axis?: number): Tensor
+```
+
+---
+
+### argsort
+
+Return indices that would sort the tensor.
+
+```typescript
+function argsort(t: Tensor, axis?: number): Tensor
+```

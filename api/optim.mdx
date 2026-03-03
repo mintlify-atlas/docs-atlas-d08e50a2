@@ -1,0 +1,656 @@
+---
+title: Optimizers & Schedulers
+description: Optimization algorithms and learning rate schedulers in Deepbox
+---
+
+## Optimizer
+
+Base class for all optimizers. This abstract class provides the foundation for implementing optimization algorithms used in training machine learning models.
+
+```typescript
+import { SGD } from 'deepbox/optim';
+
+const optimizer = new SGD(model.parameters(), { lr: 0.01 });
+
+// Training loop
+for (let epoch = 0; epoch < 100; epoch++) {
+  optimizer.zeroGrad();
+  const loss = computeLoss();
+  loss.backward();
+  optimizer.step();
+}
+```
+
+### Methods
+
+#### zeroGrad
+
+```typescript
+zeroGrad(): void
+```
+
+Zero out the gradients of all optimized parameters. This method should be called at the beginning of each training iteration.
+
+#### step
+
+```typescript
+abstract step(closure?: () => number): number | undefined
+```
+
+Perform a single optimization step (parameter update).
+
+<ParamField path="closure" type="() => number" optional>
+  Optional closure that reevaluates the model and returns the loss. Used by some optimizers (e.g., LBFGS).
+</ParamField>
+
+<ParamField path="returns" type="number | undefined">
+  Loss value if closure is provided, undefined otherwise
+</ParamField>
+
+#### addParamGroup
+
+```typescript
+addParamGroup(paramGroup: ParamGroup<Options>): void
+```
+
+Add a parameter group to the optimizer.
+
+<ParamField path="paramGroup" type="ParamGroup<Options>" required>
+  Parameter group to add with optional per-group options
+</ParamField>
+
+```typescript
+const optimizer = new SGD(model.backbone.parameters(), { lr: 0.001 });
+optimizer.addParamGroup({
+  params: model.classifier.parameters(),
+  lr: 0.01
+});
+```
+
+#### stateDict
+
+```typescript
+stateDict(): object
+```
+
+Get the current state of the optimizer for checkpointing.
+
+#### loadStateDict
+
+```typescript
+loadStateDict(stateDict: Record<string, unknown>): void
+```
+
+Load optimizer state from a state dictionary.
+
+---
+
+## SGD
+
+Stochastic Gradient Descent (SGD) optimizer. Implements vanilla SGD with optional momentum, weight decay, and Nesterov acceleration.
+
+```typescript
+import { SGD } from 'deepbox/optim';
+import { Module } from 'deepbox/nn';
+
+const model: Module = ...;
+const optimizer = new SGD(model.parameters(), {
+  lr: 0.01,
+  momentum: 0.9,
+  weightDecay: 5e-4,
+  nesterov: true
+});
+```
+
+### Constructor
+
+```typescript
+new SGD(
+  params: Iterable<GradTensor> | ReadonlyArray<ParamGroup<SGDOptions>>,
+  options?: {
+    lr?: number;
+    momentum?: number;
+    dampening?: number;
+    weightDecay?: number;
+    nesterov?: boolean;
+  }
+)
+```
+
+<ParamField path="params" type="Iterable<GradTensor> | ReadonlyArray<ParamGroup<SGDOptions>>" required>
+  Iterable of parameters or parameter groups to optimize
+</ParamField>
+
+<ParamField path="options.lr" type="number" default="0.01">
+  Learning rate
+</ParamField>
+
+<ParamField path="options.momentum" type="number" default="0">
+  Momentum factor
+</ParamField>
+
+<ParamField path="options.dampening" type="number" default="0">
+  Dampening for momentum
+</ParamField>
+
+<ParamField path="options.weightDecay" type="number" default="0">
+  Weight decay (L2 penalty)
+</ParamField>
+
+<ParamField path="options.nesterov" type="boolean" default="false">
+  Enable Nesterov momentum
+</ParamField>
+
+### Methods
+
+#### getLearningRate
+
+```typescript
+getLearningRate(groupIdx?: number): number
+```
+
+Get the current learning rate for a parameter group.
+
+#### setLearningRate
+
+```typescript
+setLearningRate(lr: number): void
+```
+
+Set the learning rate for all parameter groups.
+
+---
+
+## Adam
+
+Adam (Adaptive Moment Estimation) optimizer. Computes adaptive learning rates for each parameter by maintaining running averages of both the gradients and their squared values.
+
+```typescript
+import { Adam } from 'deepbox/optim';
+
+const optimizer = new Adam(model.parameters(), {
+  lr: 0.001,
+  beta1: 0.9,
+  beta2: 0.999
+});
+```
+
+### Constructor
+
+```typescript
+new Adam(
+  params: Iterable<GradTensor> | ReadonlyArray<ParamGroup<AdamOptions>>,
+  options?: {
+    lr?: number;
+    beta1?: number;
+    beta2?: number;
+    eps?: number;
+    weightDecay?: number;
+    amsgrad?: boolean;
+  }
+)
+```
+
+<ParamField path="params" type="Iterable<GradTensor> | ReadonlyArray<ParamGroup<AdamOptions>>" required>
+  Iterable of parameters or parameter groups to optimize
+</ParamField>
+
+<ParamField path="options.lr" type="number" default="0.001">
+  Learning rate
+</ParamField>
+
+<ParamField path="options.beta1" type="number" default="0.9">
+  First moment decay rate (exponential decay rate for the first moment estimates)
+</ParamField>
+
+<ParamField path="options.beta2" type="number" default="0.999">
+  Second moment decay rate (exponential decay rate for the second moment estimates)
+</ParamField>
+
+<ParamField path="options.eps" type="number" default="1e-8">
+  Numerical stability constant
+</ParamField>
+
+<ParamField path="options.weightDecay" type="number" default="0">
+  Weight decay coefficient (L2 penalty)
+</ParamField>
+
+<ParamField path="options.amsgrad" type="boolean" default="false">
+  Enable AMSGrad variant
+</ParamField>
+
+---
+
+## AdamW
+
+AdamW (Adam with decoupled Weight decay) optimizer. AdamW fixes the weight decay implementation in Adam by decoupling it from the gradient-based update.
+
+```typescript
+import { AdamW } from 'deepbox/optim';
+
+const optimizer = new AdamW(model.parameters(), {
+  lr: 0.001,
+  weightDecay: 0.01,
+  beta1: 0.9,
+  beta2: 0.999
+});
+```
+
+### Constructor
+
+```typescript
+new AdamW(
+  params: Iterable<GradTensor> | ReadonlyArray<ParamGroup<AdamWOptions>>,
+  options?: {
+    lr?: number;
+    beta1?: number;
+    beta2?: number;
+    eps?: number;
+    weightDecay?: number;
+    amsgrad?: boolean;
+  }
+)
+```
+
+<ParamField path="params" type="Iterable<GradTensor> | ReadonlyArray<ParamGroup<AdamWOptions>>" required>
+  Iterable of parameters or parameter groups to optimize
+</ParamField>
+
+<ParamField path="options.lr" type="number" default="0.001">
+  Learning rate
+</ParamField>
+
+<ParamField path="options.beta1" type="number" default="0.9">
+  First moment decay rate
+</ParamField>
+
+<ParamField path="options.beta2" type="number" default="0.999">
+  Second moment decay rate
+</ParamField>
+
+<ParamField path="options.eps" type="number" default="1e-8">
+  Numerical stability constant
+</ParamField>
+
+<ParamField path="options.weightDecay" type="number" default="0.01">
+  Weight decay coefficient (higher default than Adam)
+</ParamField>
+
+<ParamField path="options.amsgrad" type="boolean" default="false">
+  Enable AMSGrad variant
+</ParamField>
+
+---
+
+## Adagrad
+
+Adagrad (Adaptive Gradient Algorithm) optimizer. Adagrad adapts the learning rate for each parameter based on the historical sum of squared gradients.
+
+```typescript
+import { Adagrad } from 'deepbox/optim';
+
+const optimizer = new Adagrad(model.parameters(), {
+  lr: 0.01,
+  eps: 1e-10
+});
+```
+
+### Constructor
+
+```typescript
+new Adagrad(
+  params: Iterable<GradTensor> | ReadonlyArray<ParamGroup<AdagradOptions>>,
+  options?: {
+    lr?: number;
+    eps?: number;
+    weightDecay?: number;
+    lrDecay?: number;
+  }
+)
+```
+
+<ParamField path="params" type="Iterable<GradTensor> | ReadonlyArray<ParamGroup<AdagradOptions>>" required>
+  Iterable of parameters or parameter groups to optimize
+</ParamField>
+
+<ParamField path="options.lr" type="number" default="0.01">
+  Learning rate
+</ParamField>
+
+<ParamField path="options.eps" type="number" default="1e-10">
+  Numerical stability constant
+</ParamField>
+
+<ParamField path="options.weightDecay" type="number" default="0">
+  Weight decay coefficient
+</ParamField>
+
+<ParamField path="options.lrDecay" type="number" default="0">
+  Learning rate decay
+</ParamField>
+
+---
+
+## RMSprop
+
+RMSprop (Root Mean Square Propagation) optimizer. RMSprop adapts the learning rate for each parameter by dividing by a running average of recent gradient magnitudes.
+
+```typescript
+import { RMSprop } from 'deepbox/optim';
+
+const optimizer = new RMSprop(model.parameters(), {
+  lr: 0.01,
+  alpha: 0.99,
+  momentum: 0.9,
+  centered: true
+});
+```
+
+### Constructor
+
+```typescript
+new RMSprop(
+  params: Iterable<GradTensor> | ReadonlyArray<ParamGroup<RMSpropOptions>>,
+  options?: {
+    lr?: number;
+    alpha?: number;
+    eps?: number;
+    weightDecay?: number;
+    momentum?: number;
+    centered?: boolean;
+  }
+)
+```
+
+<ParamField path="params" type="Iterable<GradTensor> | ReadonlyArray<ParamGroup<RMSpropOptions>>" required>
+  Iterable of parameters or parameter groups to optimize
+</ParamField>
+
+<ParamField path="options.lr" type="number" default="0.01">
+  Learning rate
+</ParamField>
+
+<ParamField path="options.alpha" type="number" default="0.99">
+  Smoothing constant for moving average of squared gradients
+</ParamField>
+
+<ParamField path="options.eps" type="number" default="1e-8">
+  Numerical stability constant
+</ParamField>
+
+<ParamField path="options.weightDecay" type="number" default="0">
+  Weight decay coefficient
+</ParamField>
+
+<ParamField path="options.momentum" type="number" default="0">
+  Momentum factor
+</ParamField>
+
+<ParamField path="options.centered" type="boolean" default="false">
+  Use centered RMSprop variant
+</ParamField>
+
+---
+
+## Learning Rate Schedulers
+
+Learning rate schedulers adjust the learning rate during training according to a predefined schedule.
+
+### StepLR
+
+Decays the learning rate by gamma every stepSize epochs.
+
+**Formula**: `lr = baseLr * gamma^(epoch // stepSize)`
+
+```typescript
+import { SGD, StepLR } from 'deepbox/optim';
+
+const optimizer = new SGD(model.parameters(), { lr: 0.1 });
+const scheduler = new StepLR(optimizer, { stepSize: 30, gamma: 0.1 });
+
+for (let epoch = 0; epoch < 100; epoch++) {
+  train();
+  scheduler.step();
+}
+```
+
+#### Constructor
+
+```typescript
+new StepLR(
+  optimizer: Optimizer,
+  options: {
+    stepSize: number;
+    gamma?: number;
+    lastEpoch?: number;
+  }
+)
+```
+
+<ParamField path="optimizer" type="Optimizer" required>
+  Wrapped optimizer
+</ParamField>
+
+<ParamField path="options.stepSize" type="number" required>
+  Period of learning rate decay
+</ParamField>
+
+<ParamField path="options.gamma" type="number" default="0.1">
+  Multiplicative factor of learning rate decay
+</ParamField>
+
+<ParamField path="options.lastEpoch" type="number" default="-1">
+  The index of last epoch
+</ParamField>
+
+### ExponentialLR
+
+Decays the learning rate exponentially every epoch.
+
+**Formula**: `lr = baseLr * gamma^epoch`
+
+```typescript
+import { ExponentialLR } from 'deepbox/optim';
+
+const scheduler = new ExponentialLR(optimizer, { gamma: 0.95 });
+```
+
+#### Constructor
+
+```typescript
+new ExponentialLR(
+  optimizer: Optimizer,
+  options: {
+    gamma: number;
+    lastEpoch?: number;
+  }
+)
+```
+
+<ParamField path="options.gamma" type="number" required>
+  Multiplicative factor of learning rate decay
+</ParamField>
+
+### CosineAnnealingLR
+
+Sets the learning rate using a cosine annealing schedule.
+
+**Formula**: `lr = etaMin + (baseLr - etaMin) * (1 + cos(π * epoch / T_max)) / 2`
+
+```typescript
+import { CosineAnnealingLR } from 'deepbox/optim';
+
+const scheduler = new CosineAnnealingLR(optimizer, {
+  T_max: 100,
+  etaMin: 0.001
+});
+```
+
+#### Constructor
+
+```typescript
+new CosineAnnealingLR(
+  optimizer: Optimizer,
+  options: {
+    T_max: number;
+    etaMin?: number;
+    lastEpoch?: number;
+  }
+)
+```
+
+<ParamField path="options.T_max" type="number" required>
+  Maximum number of iterations
+</ParamField>
+
+<ParamField path="options.etaMin" type="number" default="0">
+  Minimum learning rate
+</ParamField>
+
+### MultiStepLR
+
+Decays the learning rate by gamma once the epoch reaches one of the milestones.
+
+```typescript
+import { MultiStepLR } from 'deepbox/optim';
+
+const scheduler = new MultiStepLR(optimizer, {
+  milestones: [30, 80],
+  gamma: 0.1
+});
+```
+
+#### Constructor
+
+```typescript
+new MultiStepLR(
+  optimizer: Optimizer,
+  options: {
+    milestones: number[];
+    gamma?: number;
+    lastEpoch?: number;
+  }
+)
+```
+
+<ParamField path="options.milestones" type="number[]" required>
+  List of epoch indices at which to decay the learning rate
+</ParamField>
+
+<ParamField path="options.gamma" type="number" default="0.1">
+  Multiplicative factor of learning rate decay
+</ParamField>
+
+### ReduceLROnPlateau
+
+Reduces learning rate when a metric has stopped improving.
+
+```typescript
+import { ReduceLROnPlateau } from 'deepbox/optim';
+
+const scheduler = new ReduceLROnPlateau(optimizer, {
+  mode: 'min',
+  factor: 0.1,
+  patience: 10
+});
+
+for (let epoch = 0; epoch < 100; epoch++) {
+  const valLoss = validate();
+  scheduler.step(valLoss);
+}
+```
+
+#### Constructor
+
+```typescript
+new ReduceLROnPlateau(
+  optimizer: Optimizer,
+  options?: {
+    mode?: 'min' | 'max';
+    factor?: number;
+    patience?: number;
+    threshold?: number;
+    cooldown?: number;
+    minLr?: number;
+  }
+)
+```
+
+<ParamField path="options.mode" type="'min' | 'max'" default="'min'">
+  Whether to minimize or maximize the metric
+</ParamField>
+
+<ParamField path="options.factor" type="number" default="0.1">
+  Factor by which to reduce the learning rate
+</ParamField>
+
+<ParamField path="options.patience" type="number" default="10">
+  Number of epochs with no improvement before reducing lr
+</ParamField>
+
+<ParamField path="options.threshold" type="number" default="1e-4">
+  Threshold for measuring improvement
+</ParamField>
+
+<ParamField path="options.cooldown" type="number" default="0">
+  Number of epochs to wait before resuming normal operation after lr reduction
+</ParamField>
+
+<ParamField path="options.minLr" type="number" default="0">
+  Minimum learning rate
+</ParamField>
+
+### OneCycleLR
+
+Implements the 1cycle policy: lr starts at maxLr/divFactor, increases to maxLr over pctStart of the training, then decreases to maxLr/finalDivFactor.
+
+```typescript
+import { OneCycleLR } from 'deepbox/optim';
+
+const scheduler = new OneCycleLR(optimizer, {
+  maxLr: 0.1,
+  totalSteps: 1000,
+  pctStart: 0.3
+});
+```
+
+#### Constructor
+
+```typescript
+new OneCycleLR(
+  optimizer: Optimizer,
+  options: {
+    maxLr: number;
+    totalSteps: number;
+    pctStart?: number;
+    divFactor?: number;
+    finalDivFactor?: number;
+    annealStrategy?: 'cos' | 'linear';
+    lastEpoch?: number;
+  }
+)
+```
+
+<ParamField path="options.maxLr" type="number" required>
+  Maximum learning rate
+</ParamField>
+
+<ParamField path="options.totalSteps" type="number" required>
+  Total number of training steps
+</ParamField>
+
+<ParamField path="options.pctStart" type="number" default="0.3">
+  Percentage of cycle spent increasing learning rate
+</ParamField>
+
+<ParamField path="options.divFactor" type="number" default="25">
+  Initial learning rate divisor
+</ParamField>
+
+<ParamField path="options.finalDivFactor" type="number" default="1e4">
+  Final learning rate divisor
+</ParamField>
+
+<ParamField path="options.annealStrategy" type="'cos' | 'linear'" default="'cos'">
+  Annealing strategy
+</ParamField>

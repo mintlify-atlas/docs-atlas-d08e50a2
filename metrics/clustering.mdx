@@ -1,0 +1,312 @@
+---
+title: Clustering Metrics
+description: Evaluation metrics for clustering algorithms including silhouette score, Davies-Bouldin index, Calinski-Harabasz score, and more.
+---
+
+Clustering metrics evaluate the quality of cluster assignments by measuring intra-cluster cohesion and inter-cluster separation.
+
+## Internal Validation Metrics
+
+Internal metrics evaluate clustering quality using only the features and cluster assignments, without ground truth labels.
+
+### silhouetteScore
+
+Computes the mean Silhouette Coefficient over all samples. Higher values indicate better-defined clusters.
+
+```typescript
+import { silhouetteScore, tensor } from 'deepbox';
+
+const X = tensor([[1, 2], [1.5, 1.8], [5, 8], [8, 8], [1, 0.6], [9, 11]]);
+const labels = tensor([0, 0, 1, 1, 0, 1]);
+const score = silhouetteScore(X, labels); // ~0.55
+```
+
+**Signature:**
+```typescript
+silhouetteScore(
+  X: Tensor,
+  labels: Tensor,
+  metric?: 'euclidean' | 'precomputed',
+  options?: { sampleSize?: number; randomState?: number }
+): number
+```
+
+**Parameters:**
+- `X`: Feature matrix [n_samples, n_features] or precomputed distance matrix
+- `labels`: Cluster labels for each sample
+- `metric`: Distance metric (default: 'euclidean')
+- `options.sampleSize`: Approximate with sampling for large datasets (required when n > 2000)
+- `options.randomState`: Seed for reproducible sampling
+
+**Range:** [-1, 1]
+- 1: Perfect clustering (samples far from neighboring clusters)
+- 0: Overlapping clusters
+- -1: Samples assigned to wrong clusters
+
+**Time Complexity:** O(n²) where n is the number of samples
+
+---
+
+### silhouetteSamples
+
+Computes the Silhouette Coefficient for each individual sample.
+
+```typescript
+import { silhouetteSamples, tensor } from 'deepbox';
+
+const X = tensor([[1, 2], [1.5, 1.8], [5, 8], [8, 8]]);
+const labels = tensor([0, 0, 1, 1]);
+const scores = silhouetteSamples(X, labels);
+// Returns per-sample silhouette values
+```
+
+**Signature:**
+```typescript
+silhouetteSamples(
+  X: Tensor,
+  labels: Tensor,
+  metric?: 'euclidean' | 'precomputed'
+): Tensor
+```
+
+**Returns:** Tensor of silhouette coefficients for each sample
+
+---
+
+### daviesBouldinScore
+
+Computes the Davies-Bouldin index - measures the average similarity ratio of each cluster with its most similar cluster.
+
+```typescript
+import { daviesBouldinScore, tensor } from 'deepbox';
+
+const X = tensor([[1, 2], [1.5, 1.8], [5, 8], [8, 8]]);
+const labels = tensor([0, 0, 1, 1]);
+const score = daviesBouldinScore(X, labels); // Lower is better
+```
+
+**Signature:**
+```typescript
+daviesBouldinScore(X: Tensor, labels: Tensor): number
+```
+
+**Range:** [0, ∞)
+- 0: Perfect clustering (minimum value)
+- Lower values indicate better clustering
+
+**Time Complexity:** O(n * d + k² * d) where n is samples, d is features, k is clusters
+
+---
+
+### calinskiHarabaszScore
+
+Computes the Calinski-Harabasz index (Variance Ratio Criterion) - ratio of between-cluster to within-cluster dispersion.
+
+```typescript
+import { calinskiHarabaszScore, tensor } from 'deepbox';
+
+const X = tensor([[1, 2], [1.5, 1.8], [5, 8], [8, 8]]);
+const labels = tensor([0, 0, 1, 1]);
+const score = calinskiHarabaszScore(X, labels); // Higher is better
+```
+
+**Signature:**
+```typescript
+calinskiHarabaszScore(X: Tensor, labels: Tensor): number
+```
+
+**Range:** [0, ∞)
+- Higher values indicate better-defined clusters
+
+**Time Complexity:** O(n * d) where n is samples and d is features
+
+---
+
+## External Validation Metrics
+
+External metrics compare clustering results against ground truth labels.
+
+### adjustedRandScore
+
+Computes the Adjusted Rand Index (ARI) - similarity between two clusterings, adjusted for chance.
+
+```typescript
+import { adjustedRandScore, tensor } from 'deepbox';
+
+const labelsTrue = tensor([0, 0, 1, 1, 2, 2]);
+const labelsPred = tensor([0, 0, 1, 1, 1, 2]);
+const ari = adjustedRandScore(labelsTrue, labelsPred); // ~0.24
+```
+
+**Signature:**
+```typescript
+adjustedRandScore(labelsTrue: Tensor, labelsPred: Tensor): number
+```
+
+**Range:** [-1, 1]
+- 1: Perfect agreement
+- 0: Random labeling
+- Negative: Worse than random
+
+**Time Complexity:** O(n + k₁ * k₂) where k₁, k₂ are cluster counts
+
+---
+
+### adjustedMutualInfoScore
+
+Computes the Adjusted Mutual Information (AMI) between two clusterings.
+
+```typescript
+import { adjustedMutualInfoScore, tensor } from 'deepbox';
+
+const labelsTrue = tensor([0, 0, 1, 1, 2, 2]);
+const labelsPred = tensor([0, 0, 1, 1, 1, 2]);
+const ami = adjustedMutualInfoScore(labelsTrue, labelsPred);
+```
+
+**Signature:**
+```typescript
+adjustedMutualInfoScore(
+  labelsTrue: Tensor,
+  labelsPred: Tensor,
+  averageMethod?: 'min' | 'geometric' | 'arithmetic' | 'max'
+): number
+```
+
+**Parameters:**
+- `averageMethod`: Method to compute the normalizer (default: 'arithmetic')
+
+**Time Complexity:** O(n + k₁ * k₂ * min(k₁, k₂))
+
+---
+
+### normalizedMutualInfoScore
+
+Computes the Normalized Mutual Information (NMI) between two clusterings.
+
+```typescript
+import { normalizedMutualInfoScore, tensor } from 'deepbox';
+
+const labelsTrue = tensor([0, 0, 1, 1, 2, 2]);
+const labelsPred = tensor([0, 0, 1, 1, 1, 2]);
+const nmi = normalizedMutualInfoScore(labelsTrue, labelsPred);
+```
+
+**Signature:**
+```typescript
+normalizedMutualInfoScore(
+  labelsTrue: Tensor,
+  labelsPred: Tensor,
+  averageMethod?: 'min' | 'geometric' | 'arithmetic' | 'max'
+): number
+```
+
+**Range:** [0, 1]
+- 1: Perfect correlation
+- 0: No mutual information
+
+---
+
+### fowlkesMallowsScore
+
+Computes the Fowlkes-Mallows Index (FMI) - geometric mean of pairwise precision and recall.
+
+```typescript
+import { fowlkesMallowsScore, tensor } from 'deepbox';
+
+const labelsTrue = tensor([0, 0, 1, 1, 2, 2]);
+const labelsPred = tensor([0, 0, 1, 1, 1, 2]);
+const fmi = fowlkesMallowsScore(labelsTrue, labelsPred);
+```
+
+**Signature:**
+```typescript
+fowlkesMallowsScore(labelsTrue: Tensor, labelsPred: Tensor): number
+```
+
+**Range:** [0, 1] where 1 indicates perfect agreement
+
+---
+
+### homogeneityScore
+
+Computes homogeneity - whether all clusters contain only members of a single class.
+
+```typescript
+import { homogeneityScore, tensor } from 'deepbox';
+
+const labelsTrue = tensor([0, 0, 1, 1, 2, 2]);
+const labelsPred = tensor([0, 0, 1, 1, 1, 2]);
+const h = homogeneityScore(labelsTrue, labelsPred);
+```
+
+**Signature:**
+```typescript
+homogeneityScore(labelsTrue: Tensor, labelsPred: Tensor): number
+```
+
+**Range:** [0, 1] where 1 is perfectly homogeneous
+
+---
+
+### completenessScore
+
+Computes completeness - whether all members of a given class are assigned to the same cluster.
+
+```typescript
+import { completenessScore, tensor } from 'deepbox';
+
+const labelsTrue = tensor([0, 0, 1, 1, 2, 2]);
+const labelsPred = tensor([0, 0, 1, 1, 1, 2]);
+const c = completenessScore(labelsTrue, labelsPred);
+```
+
+**Signature:**
+```typescript
+completenessScore(labelsTrue: Tensor, labelsPred: Tensor): number
+```
+
+**Range:** [0, 1] where 1 is perfectly complete
+
+---
+
+### vMeasureScore
+
+Computes the V-measure - harmonic mean of homogeneity and completeness.
+
+```typescript
+import { vMeasureScore, tensor } from 'deepbox';
+
+const labelsTrue = tensor([0, 0, 1, 1, 2, 2]);
+const labelsPred = tensor([0, 0, 1, 1, 1, 2]);
+const v = vMeasureScore(labelsTrue, labelsPred, 1.0);
+```
+
+**Signature:**
+```typescript
+vMeasureScore(labelsTrue: Tensor, labelsPred: Tensor, beta?: number): number
+```
+
+**Parameters:**
+- `beta`: Weight of homogeneity vs completeness (default: 1.0)
+  - `beta > 1`: Weights completeness more
+  - `beta < 1`: Weights homogeneity more
+
+**Range:** [0, 1] where 1 is perfect
+
+---
+
+## Comparison Table
+
+| Metric | Type | Ground Truth Required | Best Value | Complexity |
+|--------|------|----------------------|------------|------------|
+| Silhouette | Internal | No | 1 | O(n²) |
+| Davies-Bouldin | Internal | No | 0 | O(n*d + k²*d) |
+| Calinski-Harabasz | Internal | No | Higher | O(n*d) |
+| Adjusted Rand | External | Yes | 1 | O(n + k²) |
+| Adjusted MI | External | Yes | 1 | O(n + k₁*k₂*min(k₁,k₂)) |
+| Normalized MI | External | Yes | 1 | O(n + k²) |
+| Fowlkes-Mallows | External | Yes | 1 | O(n + k²) |
+| Homogeneity | External | Yes | 1 | O(n + k²) |
+| Completeness | External | Yes | 1 | O(n + k²) |
+| V-Measure | External | Yes | 1 | O(n + k²) |
